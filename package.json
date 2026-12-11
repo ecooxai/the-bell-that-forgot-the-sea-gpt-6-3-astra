@@ -1,0 +1,25 @@
+{
+  "name": "the-bell-that-forgot-the-sea",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An original real-time-with-pause adventure in Aoi.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "build": "node tools/measure.mjs build npm run compile",
+    "compile": "tsc --noEmit && vite build",
+    "check": "node tools/measure.mjs types tsc --noEmit",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test": "node tools/measure.mjs browser node tools/smoke.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "playwright-core": "1.66.0",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}
