@@ -14,6 +14,8 @@ import './shell/style.css'
 const element = <T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 const stage=element('stage'), shell=element('shell'), mount=element('hud')
 const params=new URLSearchParams(location.search)
+const icon=document.querySelector<HTMLLinkElement>('link[rel=icon]')
+if(icon)icon.href='data:image/svg+xml,'+encodeURIComponent(crest.replaceAll('currentColor','#268b96'))
 const debug=import.meta.env.DEV && params.get('debug')==='1'
 const rig=new Rig()
 const game=new Game()
@@ -22,9 +24,9 @@ const demo=new Game()
 demo.state.selected=[]
 demo.state.units=demo.state.units.filter(u=>u.faction==='party')
 for(const u of demo.state.units){
-  if(u.kind==='nagi')Object.assign(u,{x:.02,z:11.35,yaw:.23})
-  if(u.kind==='ren')Object.assign(u,{x:-1.24,z:10.48,yaw:.44})
-  if(u.kind==='mio')Object.assign(u,{x:1.32,z:10.32,yaw:-.11})
+  if(u.kind==='nagi')Object.assign(u,{x:.095,z:11.23,yaw:.18})
+  if(u.kind==='ren')Object.assign(u,{x:-1.16,z:10.17,yaw:.37})
+  if(u.kind==='mio')Object.assign(u,{x:1.24,z:10.2,yaw:-.19})
 }
 const sound=new Sound()
 const scene=new Scene()
@@ -61,7 +63,7 @@ if(debug) Object.assign(window,{aoi:screen})
 if(import.meta.env.DEV) {
   const badge=document.createElement('aside')
   badge.id='iteration'
-  badge.textContent='I · 01    /    13 of 100'
+  badge.textContent='Iteration 02   ·   40/100'
   stage.appendChild(badge)
 }
 function resize(){
@@ -253,7 +255,9 @@ function openSettings(){
     }
   })
 }
+window.addEventListener('pointerdown',()=>stage.classList.remove('keyboard'),{capture:true})
 window.addEventListener('keydown',event=>{
+  if(event.key==='Tab')stage.classList.add('keyboard')
   if(event.defaultPrevented||event.repeat ||event.key!=='Escape')return
   if(mode==='settings')closeSettings()
   else if(mode==='confirm')openTitle()
@@ -286,6 +290,7 @@ function frame(dt:number){
 function animate(t:number){
   requestAnimationFrame(animate)
   if(document.hidden||screen.manual||!ready||mode==='settings'||mode==='confirm'){last=t;return}
+  if(mode==='title'&&t-last<32)return
   const dt=Math.min(Math.max((t-last)/1000,0),.1)
   last=t
   try{frame(dt)}catch(error){

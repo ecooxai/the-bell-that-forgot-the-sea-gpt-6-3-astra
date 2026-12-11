@@ -5,3 +5,4 @@ Numbers are project-specific working assessments, not independent ratings. Times
 | Round | First capture UTC | Elapsed minutes | Score | Findings and next changes |
 |---|---|---:|---:|---|
 | 01 | 23:03:50.867 | 9.33 | 13/100 | Hardware WebGPU renders original hero heads and a scene blockout. Settings fit the phone view. Models are incomplete, title spacing overlaps scenery and gameplay controls are still pending. Restage the three travelers, finish bodies, add audio and integrate the HUD. |
+| 02 | 23:16:46.929 | 22.27 | 40/100 | All three travelers have animated bodies. The harbor gained its sky, ships and tiled ground. The score is playable, and the initial browser consent tests passed. Temporary scenery and pending HUD work still prevent a full player journey. Finish the scene, integrate controls and check the adventure through normal input. |

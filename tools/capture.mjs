@@ -14,7 +14,7 @@ const capture=async title=>{
   const utc=new Date(),mins=(utc-start)/60000
   const shot=dir+'/'+title+'.png'
   await p.screenshot({path:shot,timeout:16000})
-  const state=await p.evaluate(()=>({mode:document.getElementById('stage')?.dataset.mode,viewSize:[document.querySelector('canvas').width,document.querySelector('canvas').height],backend:window.aoi?.backend,draws:window.aoi?.renderer?.info.render.drawCalls}))
+  const state=await p.evaluate(()=>({mode:document.getElementById('stage')?.dataset.mode,viewSize:[document.querySelector('canvas').width,document.querySelector('canvas').height],backend:window.aoi?.backend}))
   const info={tag,title,utc:utc.toISOString(),minutes:+mins.toFixed(3),shot,...state}
   console.log(info)
   appendFileSync('tmp/iterations/index.jsonl',JSON.stringify(info)+'\n')

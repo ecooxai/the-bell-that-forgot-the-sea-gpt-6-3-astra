@@ -27,7 +27,7 @@ body{display:grid;place-items:center;overscroll-behavior:none;background:radial-
 .progress:before{content:'';display:block;width:45%;height:100%;background:#268b96;animation:toll 1.8s ease-in-out infinite alternate}
 @keyframes toll{to{transform:translate(122%)}}
 .front{width:100%;height:100%;display:flex;flex-flow:column;justify-content:space-between;align-items:center;padding:5cqh 12px 4cqh;text-align:center;
-  background:linear-gradient(to bottom,#eaf8fdf5 0%,#eaf8fdd8 22%,#eaf8fd98 29%,transparent 37%,transparent 64%,#10283e44 76%,#10283ef0 100%)}
+  background:linear-gradient(to bottom,#eaf8fdb8 0%,#eaf8fda3 22%,#eaf8fd83 29%,transparent 37%,transparent 64%,#10283e44 76%,#10283ef0 100%)}
 .front .logo{color:var(--ink)}
 .front .seal{width:clamp(30px,min(13cqw,9cqh),114px)}
 .front h1,.sheet h2{font-family:Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.045em;text-wrap:balance;line-height:.98}
@@ -67,3 +67,19 @@ body{display:grid;place-items:center;overscroll-behavior:none;background:radial-
 .short .front{gap:4cqh}
 .reduced #shell *{transition:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){.progress:before{animation:none}}
+
+#shell :focus:not(:focus-visible){outline:none}
+#stage:not(.keyboard) #shell :focus-visible{outline:none}
+.secondary button+button{position:relative}
+.secondary button+button:before{content:'';position:absolute;width:1px;height:1em;background:currentColor;opacity:.28;top:calc(50% - .5em);left:-2px}
+@container (max-width:340px){
+  #shell{padding:8px}
+  .sheet{font-size:13px;padding:14px}
+  .sheet h2{font-size:24px}
+  .sheet label{gap:4px;padding:6px 0}
+  .sheet .actions{font-size:13px;gap:5px}
+  .sheet .actions button{padding:5px 8px!important}
+  .secondary{max-width:100%;gap:0;flex-wrap:wrap;justify-content:center}
+  #shell .secondary button{padding-inline:.5em}
+  #shell .front .primary{min-width:83%;padding-block:.5em}
+}

@@ -47,6 +47,7 @@ const progressions={
 }
 export type Track=keyof typeof progressions
 export const isTrack=(s:string):s is Track=>Object.prototype.hasOwnProperty.call(progressions,s)
+export const beatSeconds=(track:Track)=>30/progressions[track].bpm
 const scale=[0,3,5,7,10]
 const pitch=(degree:number,offset=0)=>293.664768*2**((scale[(degree%5+5)%5]+offset)/12+Math.floor(degree/5))
 const rand=(n:number)=>{const x=Math.sin(n*338.151+9.97)*137812.53;return x-Math.floor(x)}
@@ -81,7 +82,7 @@ export class Orchestra {
   constructor(private ctx:Context){
     this.themes=gain(ctx,.45)
     this.effects=gain(ctx,.6)
-    const bus=gain(ctx,.87),wet=gain(ctx,.33)
+    const bus=gain(ctx,1.24),wet=gain(ctx,.33)
     const limiter=ctx.createDynamicsCompressor()
     limiter.threshold.value=-12
     limiter.ratio.value=5
@@ -147,7 +148,7 @@ export class Orchestra {
   /** Schedule one score event. The returned duration is in seconds. */
   step(track:Track,index:number,t:number){
     const tune=progressions[track]
-    const beat=30/tune.bpm,bar=Math.floor(index/6),i=index%6
+    const beat=beatSeconds(track),bar=Math.floor(index/6),i=index%6
     const pos=bar%tune.lead.length,cycle=Math.floor(bar/tune.lead.length)
     const chord=tune.bass[bar%tune.bass.length],offset=tune.transpose
     const f=(degree:number)=>pitch(degree,offset)

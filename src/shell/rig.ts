@@ -85,8 +85,8 @@ export class Rig {
     }
     if(isTitle) {
       if(!reducedMotion)this.titleT+=dt
-      const angle=.14+.11*Math.sin(this.titleT*.12)
-      const r=8.45*Math.max(1,.75/this.ratio)
+      const angle=.123+.08*Math.sin(this.titleT*.12)
+      const r=this.wide?8.5*Math.max(1,1.52/this.ratio):9.95*Math.max(1,.75/this.ratio)
       camera.position.set(r*Math.sin(angle),1.28+.095*r+.11*Math.sin(this.titleT*.25),10.65+r*Math.cos(angle))
       camera.lookAt(0,this.wide?1.09:1.32,10.63)
     } else {
