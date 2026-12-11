@@ -63,7 +63,7 @@ if(debug) Object.assign(window,{aoi:screen})
 if(import.meta.env.DEV) {
   const badge=document.createElement('aside')
   badge.id='iteration'
-  badge.textContent='Iteration 02   ·   40/100'
+  badge.textContent='Iteration 03   ·   52/100'
   stage.appendChild(badge)
 }
 function resize(){

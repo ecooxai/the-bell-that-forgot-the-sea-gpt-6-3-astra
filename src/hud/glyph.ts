@@ -1,0 +1,51 @@
+/** Stroke glyphs are authored on a 24-unit grid. They inherit the HUD ink. */
+const marks:Record<string,string>={
+  pause:'M8 5v14m8-14v14',
+  play:'M6 4l13 8-13 8Z',
+  map:'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15m6-12v15',
+  journal:'M4 4c3-1 5-1 8 1 3-2 5-2 8-1v15c-3-1-5-1-8 1-3-2-5-2-8-1ZM12 5v15M6.5 9h3m-3 3h3',
+  bag:'M5 9q0-4 7-4t7 4l1 9q0 3-8 3t-8-3ZM9 5V3q3-2 6 0v2M5 10q7 5 14 0m-7 2v3',
+  menu:'M4 6h16M4 12h16M4 18h16',
+  close:'M5 5l14 14M5 19L19 5',
+  aim:'M12 2v5m0 10v5M2 12h5m10 0h5M5 12a7 7 0 1014 0 7 7 0 10-14 0',
+  navigate:'M12 2l8 19-8-4-8 4Z',
+  compass:'M9 9l9-4-4 10-9 4ZM9 9l5 6M12 2a10 10 0 110 20 10 10 0 010-20',
+  menuDot:'M4 12h1m6.5 0h1m6.5 0h1',
+  hand:'M6 12V7a1.6 1.6 0 013 0v4-7a1.5 1.5 0 013 0v7-6a1.5 1.5 0 013 0v6-4a1.5 1.5 0 013 0v7q0 7-6 7c-5 0-7-4-9-8q0-3 3-1l3 3',
+  camp:'M4 20L14 3M20 20L10 3M2 20h20m-14 0 4-7 4 7',
+  tea:'M7 3h10M9 4v5q-10 12 3 12t3-12V4M6 14q3-2 6 0t6 0',
+  all:'M8.5 7a3.5 3.5 0 107 0 3.5 3.5 0 10-7 0M6 19v-2q0-4 6-4t6 4v2M5 6a3 3 0 000 6q-3 0-3 5M19 6a3 3 0 010 6q3 0 3 5',
+  plus:'M12 3v18M3 12h18', minus:'M3 12h18',
+  queue:'M3 6h10M3 11h10M3 16h6m7-5v10m-5-5h10',
+  arrow:'M4 12h16M14 6l6 6-6 6',
+  info:'M12 2a10 10 0 110 20 10 10 0 010-20m0 5v.5M10 11h2v6m-2 0h4',
+  log:'M5 5h14M5 10h14M5 15h14M5 20h7',
+  check:'M4 12l5 5L20 6',
+  lock:'M6 10h12v10H6ZM8 10V7a4 4 0 018 0v3m-4 4v2',
+  thread:'M3 20L19 4l2 1-2 3L6 21M3 14l7 7M4 4c11-2 3 14 16 12',
+  gale:'M3 8h11c6 0 5-7 1-5M3 12h14c6 0 6 7 1 6M6 16h3c5 0 3 6 0 5',
+  tempo:'M3 7l7 5-7 5m7-10 7 5-7 5m6-13 6 8-6 8',
+  oath:'M12 2l8 4v6q-2 7-8 10-6-3-8-10V6ZM12 6v11M8 10h8',
+  clapper:'M5 4l5-2 7 7-2 5ZM11 10L3 19l2 2 9-9M20 3v3m2 9-3 1m-4 2 2 3',
+  shelter:'M2 16q10-18 20 0M6 20v-4q0-4 6-4t6 4v4M12 2v3',
+  chime:'M12 3q7 0 7 11l2 2H3l2-2Q5 3 12 3ZM9 19q3 4 6 0m-3-12v6m-3-3h6',
+  rain:'M12 2l3 6-3 6-3-6ZM5 8l2 4-2 4-2-4Zm14 0 2 4-2 4-2-4ZM9 17l-2 4m8-4-2 4',
+  coda:'M8 17V6l11-3v12M8 17a3 3 0 10-6 0 3 3 0 106 0m11-2a3 3 0 10-6 0 3 3 0 106 0',
+  wedge:'M3 16l9-10 9 10M8 18l4-4 4 4',
+  line:'M3 9h18M3 15h18',
+  spread:'M3 8l9 8 9-8M3 13V8h5m8 0h5v5',
+  gate:'M3 21V10a9 9 0 0118 0v11M7 12h10m-4-4 4 4-4 4',
+  memory:'M12 2l7 10-7 10-7-10ZM12 5v14',
+  chest:'M3 10q0-5 4-5h10q4 0 4 5v9H3Zm0 2h18m-9-2v5',
+  bell:'M12 3q7 0 7 11l2 2H3l2-2Q5 3 12 3ZM9 19q3 4 6 0',
+  talk:'M3 4h18v13H9l-5 4v-4H3ZM7 9h10m-10 4h5',
+  target:'M3 3l18 18M21 3L3 21M15 18l4-4M5 14l4 4',
+  sound:'M3 9h4l5-5v16l-5-5H3Zm13 0q3 3 0 6m3-9q6 6 0 12',
+  star:'M12 2q1 9 10 10-9 1-10 10Q11 13 2 12 11 11 12 2Z',
+  save:'M3 3h14l4 4v14H3ZM7 3v6h9V3M7 21v-8h10v8'
+}
+export const icon=(id:string)=>'<svg class="ao-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(id==='pause'?'3.5':'1.75')+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(marks[id]??marks.star)+'"/></svg>'
+export const esc=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+export const button=(action:string,title:string,body:string,cls='')=>
+  '<button type="button" data-act="'+esc(action)+'" class="'+cls+'" aria-label="'+esc(title)+'" title="'+esc(title)+'">'+body+'</button>'
+export const chip=(action:string,label:string,mark:string,cls='')=>button(action,label,icon(mark)+'<span>'+esc(label)+'</span>','ao-chip '+cls)

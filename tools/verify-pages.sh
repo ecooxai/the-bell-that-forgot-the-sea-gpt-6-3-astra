@@ -13,4 +13,4 @@ until [[ "$(curl -fsSL --max-time 10 "${base}revision.txt?r=${rev:0:10}" 2>/dev/
   sleep 6
 done
 echo "Live $rev at $base"
-URL="$base" npm test
+URL="$base" flock -w 180 tmp/gpu.lock npm test

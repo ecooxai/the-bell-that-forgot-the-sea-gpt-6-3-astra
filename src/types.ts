@@ -50,7 +50,7 @@ export interface GameState {
   area:number; time:number; units:Unit[]; props:SceneProp[]; fx:FX[]; hazards:Hazard[]
   selected:string[]; paused:boolean; combat:boolean; story:Story
   dialogue:Dialogue|null; defeat:boolean; ending:string; log:LogEntry[]
-  formation:Formation; partyAI:boolean; itemsCD:number; combo:number
+  preview?:Point&{r:number;color:string}; formation:Formation; partyAI:boolean; itemsCD:number; combo:number
   target:string; serial:number; sceneId:number; sound:LogEntry[]; autoPause:boolean
 }
 export interface HudHooks {

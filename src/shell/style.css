@@ -27,7 +27,7 @@ body{display:grid;place-items:center;overscroll-behavior:none;background:radial-
 .progress:before{content:'';display:block;width:45%;height:100%;background:#268b96;animation:toll 1.8s ease-in-out infinite alternate}
 @keyframes toll{to{transform:translate(122%)}}
 .front{width:100%;height:100%;display:flex;flex-flow:column;justify-content:space-between;align-items:center;padding:5cqh 12px 4cqh;text-align:center;
-  background:linear-gradient(to bottom,#eaf8fdb8 0%,#eaf8fda3 22%,#eaf8fd83 29%,transparent 37%,transparent 64%,#10283e44 76%,#10283ef0 100%)}
+  background:linear-gradient(to bottom,#eaf8fdb8 0%,#eaf8fdb5 22%,#eaf8fdb0 29%,transparent 37%,transparent 64%,#10283e44 76%,#10283ef0 100%)}
 .front .logo{color:var(--ink)}
 .front .seal{width:clamp(30px,min(13cqw,9cqh),114px)}
 .front h1,.sheet h2{font-family:Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.045em;text-wrap:balance;line-height:.98}

@@ -1,9 +1,341 @@
+import type {Hero,Option} from '../types'
 import {Engine} from './engine'
-export class Campaign extends Engine{
-  newGame(){this.fresh();this.checkpoint()}
-  protected interact(id:string):void{this.log(id)}
-  protected afterVictory():void{}
-  protected narrativeBeat():void{}
-  choose(index:number){return false}
-  objective(){return {text:'Find Itsuki',detail:'Meet the quay scribe.',id:'itsuki'}}
+import {MAPS} from '../maps'
+import {epilogue,objective,quests,campTitle} from './chapters'
+import {distance,makeUnit,PARTY,RELICS,relic} from './codex'
+
+const option=(label:string,next:string,note?:string):Option=>({label,next,note})
+const leave=option('Leave','close')
+const cont=(next:string)=>option('Continue',next)
+const end=option('Continue','close')
+export class Campaign extends Engine {
+  newGame(){
+    const autoPause=this.state.autoPause
+    this.fresh()
+    this.state.autoPause=autoPause
+    this.story.journal.push('A boat without oars brought a letter to Kite Quay. It bears my own name and a postmark ten winters old.')
+    this.log('A letter addressed to Nagi has washed ashore. Find Itsuki.','quest')
+    this.checkpoint()
+  }
+  objective(){return objective(this.state)}
+  quests(){return quests(this.state)}
+  epilogue(){return epilogue(this.state)}
+  private say(key:string,speaker:string,line:string,...options:Option[]){
+    this.state.dialogue={key,speaker,line,options:options.length?options:[end]}
+    this.keyboard={x:0,z:0}
+  }
+  private close(){
+    this.state.dialogue=null
+    this.checkpoint()
+  }
+  private spend(id:string){
+    const p=this.state.props.find(p=>p.id===id)
+    if(p)p.active=false
+    this.flags['used_'+id]=true
+  }
+  private clearGroup(ids:string[]){return ids.every(id=>this.flags['down_'+id])}
+  protected interact(id:string){
+    if(this.state.combat)return
+    const p=this.state.props.find(p=>p.id===id)
+    if(p&&!p.active)return
+    this.sound('page')
+    this.route(id)
+  }
+  choose(index:number){
+    const choice=this.state.dialogue?.options[index]
+    if(!choice)return false
+    this.sound('page');this.route(choice.next)
+    return true
+  }
+  talk(hero:Hero){
+    if(this.busy||this.state.combat||!PARTY.includes(hero))return false
+    this.route('talk_'+hero);return true
+  }
+  camp(){
+    if(this.busy||this.state.combat)return this.reject('Make camp between encounters.')
+    this.route('camp');return true
+  }
+  private shop(){
+    const options=RELICS.filter(x=>x.price&&!this.story.gifts.includes(x.id)).map(x=>
+      option(x.title+' · '+x.price+' shells','buy_'+x.id,x.description))
+    options.push(option('Tide tea · 8 shells','buy_tea','Restores health and focus. Can also revive.'))
+    this.say('market','Itsuki','I prefer old stamps, but shells will do. You have '+this.story.coins+' shells.',...options,leave)
+  }
+  private buy(id:string){
+    const price=id==='tea'?8:relic(id)?.price
+    if(!price||price>this.story.coins){
+      this.say('short','Itsuki','A little short, I’m afraid. Try one of the old mooring chests.',option('Back to the stall','market'),leave)
+      return
+    }
+    this.story.coins-=price
+    if(id==='tea'){this.story.tonics++;this.sound('loot')}else this.grant(id)
+    this.shop()
+  }
+  private chest(id:string){
+    if(this.flags['used_'+id])return this.close()
+    const table:Record<string,[string,string]>={
+      cache0:['knot','A knot tied by a sailor on her first crossing. The cut ends are still warm.'],
+      cache1:['shell','A porcelain ear wrapped in sailcloth. Hold it to your chest and the tide keeps time with your heart.'],
+      cache2:['feather','A kite feather, blue as the water below. Every barb bears the name of someone who made it home.']
+    }
+    const [gift,line]=table[id]
+    this.spend(id)
+    this.grant(gift);this.reward(5,10);this.story.tonics++
+    this.say(id,'Mooring chest',line,option('Take '+relic(gift)!.title,'close',relic(gift)!.description+' Also 10 shells and tea.'))
+  }
+  private route(key:string):void{
+    const s=this.state,f=this.flags
+    const say=(speaker:string,line:string,...options:Option[])=>this.say(key,speaker,line,...options)
+    if(key.startsWith('buy_'))return this.buy(key.slice(4))
+    if(key.startsWith('cache'))return this.chest(key)
+    switch(key){
+      case 'close':return this.close()
+      case 'itsuki':
+        if(f.commission){
+          const opts=[]
+          if(f.ledger&&!f.confessed)opts.push(option('Why is your seal in the ledger?','confront','Ask about the substitution.'))
+          if(f.answered)opts.push(option('What opens the northern gate?','tuneHint'))
+          opts.push(option('Trade keepsakes and tea','market',this.story.coins+' shells'),option('Rest at the sail loft','inn'),leave)
+          return say('Itsuki',f.confessed?'I’ve spent all morning practising my signature. This time it goes on the confession.':'Tell me you found that boat’s owner. The post office is running out of excuses.',...opts)
+        }
+        return say('Itsuki','A boat with no oars. A letter with no sender. I could send it back, but the sea has never once signed for a delivery.',
+          option('The address is mine. Open it.','letter'),option('Then how did it get here?','postmark'))
+      case 'postmark':return say('Itsuki','Look under the stamp. That bell means the old route, before we rose above the sea. The last boat left ten winters ago.',cont('letter'))
+      case 'letter':return say('The letter','Dear Nagi, you have had my name for ten years. I would quite like it back. My sister is still setting two places at supper.',
+        option('I’ve never taken anyone’s name.','debt'),option('What happened ten winters ago?','debt'))
+      case 'debt':return say('Itsuki','Every winter the tide bell takes one name to keep Aoi in the air. First the ink goes, then the face. In the end the person goes too. Unless someone remembers.',
+        option('Where can we find a witness?','commission'),option('Who decided that was fair?','fair'))
+      case 'fair':return say('Ren','The council. A different century, the same signatures. I carried their lists for years without reading a single one.',cont('commission'))
+      case 'commission':
+        this.flag('commission','Itsuki recognised the old ferry stamp. Find Ume at the western dock.',10)
+        return say('Itsuki','Ume still runs the western ferry. Show her the stamp. And Nagi, there is a reason the tide brought this back today. The bell rings again at sunset.',
+          option('Find Ume','close','Tap a name to approach. Use the map to locate people and gates.'),option('Browse the stall first','market'))
+      case 'market':return this.shop()
+      case 'inn':
+        this.recover(true);this.sound('heal')
+        return say('The sail loft','Clean canvas. Plum tea in three chipped cups. For a moment the only bell you can hear belongs to a cat.',option('Fully rested','close'))
+      case 'confront':return say('Itsuki','There’s a page missing. Nagi, you were nine. The council drew your name. A ferryman came to me that night with his little sister’s ink and asked to buy your place.',
+        option('Tell the quay what you did.','speakTruth','Bright pledge · Skills hit 8% harder.'),option('Help us keep the town safe.','guardTown','Quiet pledge · Begin each fight with a barrier.'))
+      case 'speakTruth':case 'guardTown':
+        this.flag(key==='speakTruth'?'windPledge':'guardPledge')
+        this.flag('confessed','Itsuki admitted replacing my name with Toma’s. He entrusted us with the Keeper’s seal.',18,8)
+        this.grant('seal')
+        return say('Itsuki',key==='speakTruth'?'Then I’ll nail the ledger to the post office door. Take my seal. Nobody should have to ask me twice.':'The old moorings still hold. I’ll have the harbour hands run out the ropes. Take my seal. They know it.',
+          option('Keep the seal','close','Equip it to resist 22% of incoming steel and echo damage.'))
+      case 'tuneHint':return say('Itsuki','An old boatman’s round. First you cast off the rope. Then the wind fills the sail. Last the buoy rings you home. Low, high, middle.')
+      case 'ume':
+        if(f.reunited)return say('Ume','I heard him singing half a mile offshore. Still misses that last note. Best sound in the world.',option('Ask about the gate','tuneHint'),leave)
+        if(!f.commission)return say('Ume','That seal on your letter is older than my boat. Ask Itsuki up the quay. He’ll know how to open it.')
+        if(!f.heard){
+          this.flag('heard','Ume sets supper for two. Find the lost ledger by the northwestern wind wheel.',8)
+          return say('Ume','Every night I make two bowls of rice. Every morning I throw one away. Yesterday I thought, if I’m losing my wits, why does the second bowl have someone else’s initials?',
+            option('Show her the letter','boat'),option('Ask about the initials','initials'))
+        }
+        if(!f.ledger)return say('Ume','The blue ledger blew out of my boat. Look for it under the wind wheel, northwest of here. Mind the salt husks.')
+        if(!f.answered)return this.route('name')
+        if(f.east&&f.west)return this.route('reunion')
+        return say('Ume','The reeds on each bank caught half a song. If you bring me both halves, I think I could sing my brother all the way home.',option('Ask about the gate','tuneHint'),leave)
+      case 'initials':return say('Ume','Just a T. Cut in with a fish knife. I never could carve a straight line.',cont('boat'))
+      case 'boat':return say('Ume','That’s my stamp. I kept the passenger rolls, even after they went blank. The blue ledger blew up to the wind wheel in the northwest. Bring it here.',
+        option('I’ll bring it back','close','Space pauses combat. Give each ally an order before resuming.'))
+      case 'ledger':
+        if(!f.heard)return say('Salt-stiff pages','There are two bowls inked on the cover. The western ferryman might know what they mean.')
+        this.flag('ledger','Under the salt, two names share one line. Tell Ume her brother was called Toma.',14)
+        this.spend('ledger')
+        return say('The ferry ledger','Winter crossing, ten years past. A line pressed so hard the paper tore. Under a smear of blue ink you can read two names.',
+          option('Hold it to the light','ledger2'))
+      case 'ledger2':return say('Mio','“Nagi, child fare.” Someone struck that out and wrote “Toma, ferryman.” And here, in tiny letters, “Please tell my sister I got the leak fixed.”',
+        option('Tell Ume','close'),option('Inspect the seal','ledger3'))
+      case 'ledger3':return say('Ren','Itsuki sealed the change himself. He owes you an explanation. We should speak to him before we leave the quay.')
+      case 'name':return say('Ume','Toma. Of course. He’s my older brother. He can mend a mast with three nails and a prayer. But he never did fix that leak.',
+        option('Read her the last line','answer'),option('Let her read it herself','answer'))
+      case 'answer':
+        this.flag('answered','Ume remembers Toma. A verse from either reed will open the Hollow Belfry. Both might save him.',20,12)
+        return say('Ume','He fixed it. Ten years I’ve been carrying that ridiculous bucket. Take the north causeway. A verse of our ferry song lies in each bank of glass reeds.',
+          option('How do we open the gate?','tuneHint'),option('Can we bring him home?','bringHome'),option('Set out','close'))
+      case 'bringHome':return say('Ume','One verse buys passage. Two might buy a life. Bring both back to me before you answer the tide bell.')
+      case 'reunion':return say('Ume','The low note in my left ear, the high one in my right. It’s like standing between my brother and the sea. Will you sing the last bar?',
+        option('Take the last note together','returnBrother'),option('Listen to the water first','listen'))
+      case 'listen':return say('Nagi','There’s a knock under the pier. Two more. A boat against the wood. Or someone asking to come in.',cont('returnBrother'))
+      case 'returnBrother':
+        this.flag('reunited','Ume sang Toma ashore. His Last Fare can revive its bearer. The shared ending is now possible.',36,18)
+        this.grant('coin');this.recover(true)
+        return say('Toma’s voice','Ume? Is that my bucket? … No, don’t come out here. I’ve got the rope. I’ve got it. Just keep singing.',
+          option('Give them the dock','reunion2','Last Fare · Revive once per fight. Party fully rested.'))
+      case 'reunion2':return say('Mio','A wet footprint on dry stone. Then another. One voice brought his name back. Think what the whole quay could do for the bell.')
+      case 'toGarden':
+        if(!f.answered)return say('North crossing','The ferry rope needs a witness mark. Finish Ume’s request at the western dock.')
+        if(!this.clearGroup(['q1','q2','q3']))return say('North crossing','The causeway sways under the salt husks. Clear the northern path before crossing.')
+        return say('North crossing','The causeway stretches over a sheet of cloud. Beyond it, the reeds ring like glasses on a tray.',option('Cross to Glassreed Walk','crossWalk'),leave)
+      case 'crossWalk':
+        this.flag('enteredWalk','At Glassreed Walk, each bank keeps half a song.')
+        this.travel(1);return
+      case 'toQuay':return say('South crossing','Ume’s little blue boat is moored on the far side.',option('Return to Kite Quay','backQuay'),leave)
+      case 'backQuay':return this.travel(0,true)
+      case 'toWalk':return say('South crossing','You can still carry the song back to Ume before the final toll.',option('Return to Glassreed Walk','backWalk'),leave)
+      case 'backWalk':return this.travel(1,true)
+      case 'reedEast':
+        if(!this.clearGroup(['e1','e2']))return say('East reed','Two sentries still hold the waterline.')
+        return say('Ren','The reed just spoke in my voice. “By order of the council, surrender one name.” I used to say it so quickly nobody had time to answer.',
+          option('Let it finish','renVerse'),option('Offer Ren your hand','renHand'))
+      case 'renHand':
+        this.flag('renHand')
+        return say('Ren','Thank you. Give me a moment. A man can hold up a gate for an hour and still need a hand with a straw.',cont('renVerse'))
+      case 'renVerse':
+        this.flag('east','East verse. Cast off the rope on the lowest note, then lift the sail on the highest.',24,8)
+        this.spend('reedEast')
+        return say('A voice in the reed','Cast off low where the dark ropes go. Hoist up high where the white sails fly. The last line trails away like a wave drawn back.',
+          option('Carry the east verse','close','Ren has more to say in his party record.'))
+      case 'reedWest':
+        if(!this.clearGroup(['w1','w2']))return say('West reed','The western sentries have not yet fallen silent.')
+        return say('Mio','I heard this song in the shrine nursery. They told us the missing notes were for the dead. But listen to the breath between them.',
+          option('Breathe with her','mioVerse'),option('Who taught you?','mioPast'))
+      case 'mioPast':
+        this.flag('mioPast')
+        return say('Mio','A man with a leaking boat. He paid for his tea with songs. I couldn’t remember his face until Ume said his name.',cont('mioVerse'))
+      case 'mioVerse':
+        this.flag('west','West verse. After the high sail, the buoy calls the boat home on the middle note.',24,8)
+        this.spend('reedWest')
+        return say('Two voices','Hoist up high where the white sails fly. Then halfway down, hear the buoy call home. Mio is still singing when the reed falls quiet.',
+          option('Carry the west verse','close','Mio has more to say in her party record.'))
+      case 'toBelfry':{
+        if(!f.east&&!f.west)return say('Glass gate','The gate has no handle. A reed on each bank hums part of a tune. Bring at least one verse.')
+        if(!this.clearGroup(['g1','g2','g3']))return say('Glass gate','Three sentries guard this crossing. Their lights must go out before the gate will open.')
+        const options=[]
+        if(!f.tuned)options.push(option('Play the ferry song','tune1','Fit three notes to the verses in your journal.'))
+        else options.push(option('Enter the Hollow Belfry','enterBelfry'))
+        if(!f.trialClear)options.push(option('Challenge the old ferrymen','trial','Optional battle · Win a keepsake and 24 shells.'))
+        if(f.east&&f.west&&!f.reunited)options.push(option('Take the song to Ume first','close','Return through the southern gate.'))
+        options.push(leave)
+        return say('Glass gate',f.tuned?'The path to the bell lies open. No one has to go alone.':'Three bells hang from the lintel. A scratched inscription reads, “No fares after sunset. Songs accepted in lieu of payment.”',...options)
+      }
+      case 'tune1':
+        return say('First note','The boat is tied to the dock. The ferryman reaches down for the rope.',
+          option('Low','tune2'),option('Middle','dissonance'),option('High','dissonance'),leave)
+      case 'tune2':
+        return say('Second note','The rope falls away. The sail catches a gust, bright against the clouds.',
+          option('Low','dissonance'),option('Middle','dissonance'),option('High','tune3'),leave)
+      case 'tune3':
+        return say('Last note','At the mouth of the harbour the buoy swings between sky and sea.',
+          option('Low','dissonance'),option('Middle','tuned'),option('High','dissonance'),leave)
+      case 'dissonance':return say('Mio','Wait. We start with the rope down low. The sail goes all the way up. Then the buoy calls us halfway home.',
+        option('Try the first note again','tune1'),leave)
+      case 'tuned':
+        this.flag('tuned','The ferry song opened the Hollow Belfry. The way back remains open.',18)
+        this.sound('rank')
+        return say('Glass gate','Low, high, middle. The glass turns clear and the whole sea comes into view.',option('Cross to the Hollow Belfry','enterBelfry'),option('Stay in the garden','close'))
+      case 'trial':
+        return say('The old ferrymen','Once, the tide ran against us for seven days and seven nights. We rowed in shifts. Our question is simple. Who takes the oar when you fall?',
+          option('Stand together','trialStart','Four echoes · Rest and equip your party before accepting.'),leave)
+      case 'trialStart':
+        this.flags.trial=true
+        s.dialogue=null;s.paused=false
+        for(const [i,x] of [-3.9,-1.65,1.65,3.9].entries()){
+          const u=makeUnit({kind:i===0||i===3?'wisp':'wraith',id:'t'+i,x,z:i===0||i===3?-9:-10.65,yaw:Math.PI},2)
+          u.name=i===0||i===3?'Lantern bearers':'Oar bearer'
+          s.units.push(u);this.fx('burst',u,'#b7e8ff',1.6,1)
+        }
+        this.log('The old ferrymen rise.','battle')
+        return
+      case 'enterBelfry':
+        if(!f.reunited)this.flags.deferred=true
+        this.flag('enteredBelfry','The Keeper guards the bell. Win the right to decide what happens to Aoi.')
+        this.travel(2);return
+      case 'keeperIntro':return say('The Keeper','Nagi of Kite Quay. Nine years old. Paid in full. Your receipt is ten winters overdue.',
+        option('You sent the letter.','keeperLetter'),option('What have you done with Toma?','keeperToma'))
+      case 'keeperToma':return say('The Keeper',f.reunited?'A woman with a very loud voice took him away. I can still hear her singing.':'I kept him as I keep them all. A hundred thousand people sleeping with their teeth against the brass.',
+        cont('keeperLetter'))
+      case 'keeperLetter':return say('The Keeper','Toma folded the paper. I sent it. I have been keeping this city aloft for four hundred years. I am so very tired of writing receipts.',
+        option('We can take the weight together.','mercy','The Keeper yields some strength and its second barrier.'),option('Then stand aside.','resolve','The party begins this fight with haste.'))
+      case 'mercy':case 'resolve':
+        this.flag('challenged','The Keeper sent Toma’s letter. It wants this winter to be the last.')
+        if(key==='mercy')this.flag('mercy')
+        else this.flag('resolve')
+        return say('The Keeper','There is one order I cannot disobey. Guard the bell. Please make it quick.',
+          option('Face the Keeper','close','Break a cast with Bellbreaker. Spread out for the second toll.'))
+      case 'bell':{
+        if(!f.keeper)return say('The tide bell','A hand of hammered bronze covers the clapper. Face the Keeper first.')
+        const choices=[option('Break the bell','shore','Free all names. Aoi must return to the sea.'),
+          option('Sign the ledger','courier','Spare the city. Nagi takes the Keeper’s place.')]
+        if(f.reunited)choices.push(option('Ask the harbour to sing','choir','Let every neighbour share the burden.'))
+        else choices.push(option('Find another way','otherWay','The two verses can still reach Ume.'))
+        choices.push(leave)
+        s.dialogue=null;this.write('ending')
+        return say('Nagi','The bell is warm. Under my hand, thousands of voices wait for me to decide what their names are worth.',...choices)
+      }
+      case 'otherWay':return say('Mio','A name survives if someone remembers it. Gather both verses from the reeds and bring them back to Ume. If there’s a third way, it starts on the quay.')
+      case 'shore':return say('Ren',f.guardPledge?'Itsuki has the old moorings ready. It’ll be a hard landing. I’ll go first.':'The sea has had four centuries to forget us. We might lose the lower houses. We’ll have to build them again.',
+        option('Let the city down','finish_shore'),option('Take your hand away','bell'))
+      case 'courier':return say('Mio','If you sign, I’ll forget you. Give me one thing to remember, even if I never know who gave it to me.',
+        option('Leave her the red scarf','finish_courier'),option('Take your hand away','bell'))
+      case 'choir':return say('Ume, from the quay','Nagi! Tell that great brass fool the entire harbour is here. Half of us can’t carry a tune. Will that do?',
+        option('Count them in','finish_choir'),option('Wait a moment','bell'))
+      case 'finish_shore':case 'finish_courier':case 'finish_choir':
+        s.dialogue=null;s.ending=key.slice(7);s.paused=false
+        this.fx('aura',this.object('bell')!,'#ffdb87',6,2)
+        this.sound('victory')
+        return
+      case 'camp':{
+        const used=f['rested_'+s.area]
+        const choices=[option(used?'Brew tea for the party':'Share a meal',used?'teaCamp':'rest',used?'Use 1 tide tea to recover fully.':'Restore the whole party once in this area.')]
+        for(const hero of PARTY)choices.push(option('Talk to '+this.unit(hero)!.name,'talk_'+hero))
+        choices.push(leave)
+        return say(campTitle(s),'Ren unfolds a small square of oilcloth. Mio has brought a stove, two spoons and a third spoon that is mostly handle.',...choices)
+      }
+      case 'rest':case 'teaCamp':
+        if(key==='teaCamp'){
+          if(!this.story.tonics)return say('Ren','No tea left. Itsuki sells it on the quay.')
+          this.story.tonics--
+        }
+        this.flags['rested_'+s.area]=true;this.recover(true);this.sound('heal')
+        return say(campTitle(s),['A brass kettle sings on the quay. Ren catches Nagi stealing the largest plum and very carefully looks away.',
+          'Salt collects on your boots as the soup simmers. Mio sets aside a fourth bowl for a man she almost remembers.',
+          'The broth tastes faintly of copper. Three spoons tap three bowls, low, high, middle.'][s.area],option('Return fully rested','close'))
+      case 'talk_nagi':
+        return say('Nagi',f.ledger?'Ten years since a stranger bought me a life. I spent most of today wondering how to repay him. Now I think I’ll start by learning how he takes his tea.':
+          'You know what people write at the bottom of letters? “Forgive my handwriting.” As though the people who love them wouldn’t know a single crooked stroke anywhere.')
+      case 'talk_ren':
+        if(!f.east)return say('Ren','A shield should be just wide enough for two. Any wider, and you stop looking at the person beside you.')
+        if(f.renBond)return say('Ren','Hearing my own voice in that reed was bad enough. Hearing you answer it made the difference.')
+        return say('Ren',f.renHand?'Your hand was shaking when you helped me. I thought I was the only one afraid.':'I stood at a hundred doors carrying the council’s lists. I remember the paint on each one. I can’t remember what I told myself.',
+          option('Start with the first door.','renBond'),option('The next order is yours to refuse.','renFuture'))
+      case 'renBond':case 'renFuture':
+        this.flag('renBond','Ren has made a new oath. He gains 14 maximum health.',10)
+        this.recalculate(this.unit('ren')!)
+        return say('Ren',key==='renBond'?'Green paint. A little brass fish for a knocker. I’ll go back and tell them who I was.':'Good. Then I refuse to carry that ledger one more step without you.',
+          option('Stand with Ren','close','Ren gains 14 maximum health.'))
+      case 'talk_mio':
+        if(!f.west)return say('Mio','Put your ear to a reed and you’ll hear a voice. The shrine calls it a miracle. I call it a very long conversation.')
+        if(f.mioBond)return say('Mio','I’m keeping the little tune we made. I like that it ends before it resolves.')
+        return say('Mio',f.mioPast?'Toma’s face came back when I sang. How many other people are waiting behind the notes?':'Every nursery song I know ends with a breath. What if each of those silences once had a name?',
+          option('Then let’s write a new ending.','mioSong'),option('Let the silence be part of it.','mioQuiet'))
+      case 'mioSong':case 'mioQuiet':
+        this.flag('mioBond','Mio found a place for the silence. She gains 12 maximum focus.',10)
+        this.recalculate(this.unit('mio')!)
+        return say('Mio',key==='mioSong'?'Try it again. Lower this time. There, that’s it. A tune just big enough to go in your pocket.':'All right. Two notes, then room for somebody else to answer.',
+          option('Keep the tune','close','Mio gains 12 maximum focus.'))
+      default:return this.close()
+    }
+  }
+  protected afterVictory(){
+    const s=this.state,f=this.flags
+    if(s.area===0&&this.clearGroup(['q1','q2','q3']))this.flag('crossingClear','The northern causeway is safe. Follow the blue ledger to the wind wheel.')
+    if(s.area===1&&f.trial&&!f.trialClear&&this.clearGroup(['t0','t1','t2','t3'])){
+      this.flag('trialClear','The old ferrymen yielded their oars. A little silver reed lay between them.',16,24)
+      if(!this.story.gifts.includes('reed'))this.grant('reed')
+      else this.reward(0,36)
+      this.recover(true)
+    }
+    if(s.area===2&&f.down_kami){
+      this.flag('keeper','The Keeper laid down its guard. The final choice is ours.')
+      this.recover(true)
+      this.log('The tide bell is within reach.','quest')
+    }
+  }
+  protected narrativeBeat(){
+    if(this.state.area===2&&!this.flags.challenged&&!this.state.combat&&this.party().some(u=>u.z<5.2)){
+      for(const u of this.party())u.orders=[]
+      this.route('keeperIntro')
+    }
+  }
 }

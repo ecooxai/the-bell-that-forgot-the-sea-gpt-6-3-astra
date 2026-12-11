@@ -123,7 +123,7 @@ export class Engine{
   protected write(slot:SaveSlot){
     const s=this.state
     if(s.ending||s.defeat)return false
-    const raw=JSON.stringify({schema:1,at:Date.now(),state:{...s,sound:[],fx:s.fx.filter(f=>f.kind==='danger')}})
+    const raw=JSON.stringify({schema:1,at:Date.now(),state:{...s,preview:undefined,sound:[],fx:s.fx.filter(f=>f.kind==='danger')}})
     this.memory[slot]=raw
     try{
       if(!globalThis.localStorage)return false

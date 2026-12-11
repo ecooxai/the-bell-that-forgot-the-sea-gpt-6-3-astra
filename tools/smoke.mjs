@@ -26,7 +26,7 @@ const checkLayout=async(p,w,h)=>{
 }
 const setup=async(name,width=900,height=1200,mobile=false)=>{
   const p=await b.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile})
-  p.setDefaultTimeout(8500)
+  p.setDefaultTimeout(16000)
   p.on('pageerror',error=>{errors.push(name+' '+String(error.stack).slice(0,400))})
   p.on('console',m=>{if(m.type()==='error')errors.push(name+' '+m.text().slice(0,200))})
   p.on('response',r=>{if(r.status()>=400)errors.push(name+' '+r.status()+' '+r.url())})

@@ -251,6 +251,7 @@ export class Game extends Campaign {
         if(u.orders[0]?.kind==='use'||u.orders[0]?.kind==='move')u.orders=[]
         if(u.anim==='run')this.animate(u,'idle')
         u.cooldowns.revived=0
+        if(this.flags.resolve&&s.area===2)u.buff=10
         if(this.flags.guardPledge){u.shield=12;u.ward=7}
       }
       s.combat=true;s.target=enemy.id;s.paused=s.autoPause
