@@ -1,0 +1,68 @@
+import * as T from 'three/webgpu'
+import {createRenderer} from '../src/renderer'
+import {Actor} from '../src/world/actors'
+import {inkMaterial} from '../src/world/ink'
+import {World} from '../src/world'
+import {initialState,makeUnit} from '../src/game/codex'
+import {MAPS} from '../src/maps'
+
+export async function createStudio(backend,width,height){
+  const {renderer}=await createRenderer(document.querySelector('canvas'),backend)
+  renderer.setSize(width,height)
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,width/height,.035,180)
+  scene.background=new T.Color('#add8e6')
+  const mat=inkMaterial()
+  const stage=new T.Group()
+  scene.add(stage)
+  let world
+  let actors=[]
+  return async ({subject,angle,motion,time,distance,cam})=>{
+    for(const a of actors)a.dispose()
+    actors=[]
+    world?.dispose()
+    world=null
+    const state=initialState()
+    state.time=time
+    if(subject.startsWith('area')){
+      const area=Number(subject.slice(4)), map=MAPS[area]
+      state.area=area
+      state.units=[...state.units.slice(0,3),...map.units.map(u=>makeUnit(u,area))]
+      state.props=map.props.map(p=>({...p,active:true}))
+      for(const u of state.units)if(u.faction==='party'){u.anim=motion;u.animTime=time}
+      world=new World(scene)
+      const r=distance||29
+      camera.position.set(Math.sin(angle)*r*.72,r*.694,Math.cos(angle)*r*.72+7)
+      camera.lookAt(0,.6,7)
+    }else{
+      scene.fog=null
+      const kinds=subject.split('+')
+      for(let j=0;j<kinds.length;j++){
+        const kind=kinds[j]
+        const actor=new Actor(kind,mat)
+        actors.push(actor)
+        stage.add(actor.root)
+        const u=makeUnit({id:kind+j,kind,x:1.45*(j-(kinds.length-1)*.5),z:0,yaw:angle},0)
+        u.anim=motion;u.animTime=time
+        if(motion==='dead')u.hp=0
+        for(let frame=0;frame<16;frame++)actor.update(u,state,1/60)
+      }
+      const r=distance||Math.max(4.55,kinds.length*3.42*height/width)*(subject==='warden'?1.92:1)
+      const y=subject==='warden'?1.9:distance&&distance<2?1.64:1.01
+      camera.position.set(0,y+.15,r)
+      camera.lookAt(0,y,0)
+    }
+    if(cam){
+      camera.position.set(cam[0],cam[1],cam[2])
+      camera.lookAt(cam[3],cam[4],cam[5])
+      camera.fov=cam[6]||30
+      camera.updateProjectionMatrix()
+    }
+    camera.updateMatrixWorld()
+    world?.update(state,.016,camera)
+    for(let j=0;j<3;j++){
+      await new Promise(resolve=>requestAnimationFrame(resolve))
+      renderer.render(scene,camera)
+    }
+    return {draws:renderer.info.render.drawCalls,triangles:renderer.info.render.triangles}
+  }
+}

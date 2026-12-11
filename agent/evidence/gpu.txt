@@ -1,0 +1,6 @@
+mixed failed adapter timeout
+intel {"gl":"ANGLE (Intel, Mesa Intel(R) UHD Graphics 620 (KBL GT2), OpenGL ES 3.2)","gpu":["intel","gen-9",false]}
+nvidia {"gl":"ANGLE (NVIDIA Corporation, NVIDIA GeForce MX110/PCIe/SSE2, OpenGL ES 3.2)","gpu":["google","swiftshader",true]}
+auto {"gpu":null}
+cpu {"gpu":null}
+[measure] {"label":"gpu","utc":"2026-12-11T22:59:15.143Z","s":52.599,"status":0,"systemAverageCPU":58.5,"systemPeakCPU":90.2,"systemPeakUsedMiB":18216,"processTreePeakRSSMiB":928,"file":"tmp/measure/gpu-2026-12-11T22-59-15-143Z.csv"}

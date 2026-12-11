@@ -1,0 +1,622 @@
+import type {Point, Unit, Order, Hero, Formation, Hazard} from '../types'
+import {Campaign} from './campaign'
+import {skillById,PARTY,isHero,clamp,distance,COLORS,armor,makeUnit,NAMES,PROP_NAMES} from './codex'
+import type {School,Skill} from './codex'
+import {visible,resolve,steer,separate} from './motion'
+
+const DT=1/30
+const group=(id:string)=>id==='kami'?'b':id[0]
+const position=(p:Point)=>({x:p.x,z:p.z})
+const face=(a:Unit,b:Point)=>{if(distance(a,b)>.03)a.yaw=Math.atan2(b.x-a.x,b.z-a.z)}
+const positive=(n:number)=>Math.max(0,n)
+const alive=(u?:Unit):u is Unit=>!!u&&u.hp>0
+const timerKeys=['reload','recovery','stunned','marked','slowed','taunt','ward','buff'] as const
+const safePoint=(p:Point)=>Number.isFinite(p.x)&&Number.isFinite(p.z)
+export class Game extends Campaign {
+  /** All logic, including the wind-up on enemy attacks, advances at 30 Hz. */
+  advance(dt:number){
+    if(this.frozen||!Number.isFinite(dt))return
+    this.residual+=clamp(dt,0,.25)
+    while(this.residual>=DT-1e-9){
+      this.residual-=DT
+      this.tick()
+      if(this.frozen){this.residual=0;return}
+    }
+  }
+  pause(value=!this.state.paused){
+    if(this.busy)return false
+    this.state.paused=value
+    this.keyboard={x:0,z:0};this.sound('pause')
+    return true
+  }
+  select(id:string,add=false){
+    const u=this.unit(id),s=this.state
+    if(!u||u.faction!=='party'||this.busy)return false
+    if(add&&s.selected.includes(id)){
+      if(s.selected.length>1)s.selected=s.selected.filter(k=>k!==id)
+    }else s.selected=add?[id,...s.selected]:[id]
+    this.sound('tap')
+    return true
+  }
+  selectAll(){
+    if(this.busy)return false
+    this.state.selected=this.party().map(u=>u.id);this.sound('tap')
+    return true
+  }
+  formation(value:Formation){
+    if(this.busy)return false
+    this.state.formation=value;this.sound('tap');return true
+  }
+  direction(x:number,z:number){
+    const d=Math.hypot(x,z)
+    this.keyboard=!this.frozen&&d>.01&&Number.isFinite(d)?{x:x/d,z:z/d}:{x:0,z:0}
+  }
+  private order(u:Unit,order:Order,queue=false){
+    if(queue&&u.orders.length>=5)return this.reject(u.name+' has five orders already.')
+    if(!queue)u.orders=[]
+    u.orders.push(order)
+    return true
+  }
+  clear(hold=false){
+    if(this.busy)return false
+    for(const u of this.selected()){
+      u.orders=hold?[{kind:'hold',...position(u)}]:[]
+      u.intent=hold?'Holding position':''
+    }
+    this.state.target='';this.sound('tap')
+    return true
+  }
+  undo(){
+    for(const u of this.selected())u.orders.pop()
+    this.sound('tap')
+  }
+  /** The first selected member occupies the tap. Other members take rows relative to travel. */
+  private destinations(dest:Point,units:Unit[],queue:boolean){
+    const leader=units.find(u=>u.id===this.state.selected[0])??units[0]
+    const from=(queue?leader.orders.at(-1):null)??leader
+    const d=distance(dest,from)
+    const dx=d>.1?(dest.x-from.x)/d:0,dz=d>.1?(dest.z-from.z)/d:-1
+    const spacing=this.state.formation==='spread'?2.95:1.35
+    const depth=this.state.formation==='line'?0:this.state.formation==='spread'?1.85:1.28
+    let n=0
+    return units.map(u=>{
+      if(u===leader)return resolve(this.state.area,dest,u.r)
+      const k=n++?-1:1
+      const point=resolve(this.state.area,{x:dest.x+dz*spacing*k-dx*depth,z:dest.z-dx*spacing*k-dz*depth},u.r)
+      if(distance(point,dest)>spacing+depth+1.8)return resolve(this.state.area,dest,u.r)
+      return point
+    })
+  }
+  move(p:Point,queue=false){
+    if(this.busy||!safePoint(p))return false
+    const units=this.selected()
+    if(!units.length)return this.reject('Select a standing ally.')
+    const dest=this.destinations(p,units,queue)
+    let ok=false
+    units.forEach((u,i)=>{if(this.order(u,{kind:'move',...dest[i]},queue))ok=true})
+    if(ok){
+      this.fx('ping',resolve(this.state.area,p,.35),'#f7fcff',.83,.8)
+      this.sound('move')
+    }
+    return ok
+  }
+  attack(id:string,queue=false){
+    const target=this.unit(id)
+    if(this.busy||!alive(target)||target.faction!=='foe')return false
+    const units=this.selected()
+    if(!units.length)return this.reject('Choose a standing ally.')
+    let ok=false
+    for(const u of units)if(this.order(u,{kind:'attack',target:id,...position(target)},queue))ok=true
+    if(ok){this.state.target=id;this.sound('tap')}
+    return ok
+  }
+  use(id:string,queue=false){
+    if(this.busy)return false
+    const obj=this.object(id)
+    if(!obj)return false
+    if('faction' in obj&&obj.faction==='foe')return this.attack(id,queue)
+    if('faction' in obj&&obj.faction==='party')return this.select(id,queue)
+    if(this.state.combat)return this.reject('Finish the encounter first.')
+    if(!('faction' in obj)&&!obj.active)return this.reject('Already collected.')
+    const units=this.selected()
+    if(!units.length)return this.reject('Choose a standing ally.')
+    const leader=units.find(u=>u.id===this.state.selected[0])??units[0]
+    const dest=this.destinations(obj,units,queue)
+    let ok=false
+    units.forEach((u,i)=>{
+      if(u===leader)ok=this.order(u,{kind:'use',target:id,...position(obj)},queue)
+      else this.order(u,{kind:'move',...dest[i]},queue)
+    })
+    if(ok){
+      this.sound('move')
+      this.fx('ping',obj,'#fff1ad',1,.8)
+      this.log('Approaching '+('name' in obj?obj.name:PROP_NAMES[id]),'hint')
+    }
+    return ok
+  }
+  nearest(){
+    const leader=this.leader()
+    if(!leader)return
+    const candidates=[...this.state.props.filter(p=>p.active&&!this.state.combat),
+      ...this.state.units.filter(u=>u.hp>0&&(this.state.combat?u.faction==='foe':u.faction==='friend'))]
+    return candidates.sort((a,b)=>distance(a,leader)-distance(b,leader))[0]
+  }
+  ready(id:string,queue=false){
+    const skill=skillById(id)
+    if(!skill)return 'Unknown art.'
+    const u=this.unit(skill.hero)!
+    if(!u.hp)return u.name+' has fallen.'
+    if(skill.rank>this.story.rank)return 'Requires rank '+skill.rank+'.'
+    if(u.cooldowns[id]>.01&&!queue)return 'Ready in '+Math.ceil(u.cooldowns[id])+'s.'
+    const reserved=queue?u.orders.reduce((sum,o)=>sum+(o.spell?this.cost(u,skillById(o.spell)!):0),0):0
+    if(u.mp-reserved<this.cost(u,skill))return 'Need '+this.cost(u,skill)+' focus.'
+    return ''
+  }
+  cast(spellId:string,target:string|Point,queue=false){
+    if(this.busy)return false
+    const spell=skillById(spellId)
+    if(!spell)return false
+    const why=this.ready(spellId,queue)
+    if(why)return this.reject(why)
+    const u=this.unit(spell.hero)!
+    const obj=spell.aim==='self'?u:typeof target==='string'?this.unit(target):undefined
+    if(spell.aim==='foe'&&(!alive(obj)||obj.faction!=='foe'))return this.reject('Choose a living enemy.')
+    if(spell.aim==='ally'&&obj?.faction!=='party')return this.reject('Choose an ally, including a fallen one.')
+    if(spell.aim==='foe'&&obj)this.state.target=obj.id
+    const p=obj??(typeof target==='string'?null:target)
+    if(!p||!safePoint(p))return false
+    const point=spell.aim==='ground'?resolve(this.state.area,p,.04):position(p)
+    const ok=this.order(u,{kind:'spell',spell:spell.id,target:spell.aim==='ground'?undefined:obj?.id,...point},queue)
+    if(ok){
+      this.sound('tap')
+      this.log(u.name+' · '+spell.title+(this.state.paused?' queued':''),'hint')
+    }
+    return ok
+  }
+  tonic(id=this.state.selected[0]){
+    const u=this.unit(id)
+    if(!u||u.faction!=='party'||this.busy)return false
+    if(this.story.tonics<1)return this.reject('Out of tide tea.')
+    if(this.state.itemsCD>0)return this.reject('Tea ready in '+Math.ceil(this.state.itemsCD)+'s.')
+    if(u.hp===u.maxHp&&u.mp===u.maxMp)return this.reject('Already at full strength.')
+    this.story.tonics--
+    this.state.itemsCD=this.state.combat?12:0
+    this.heal(u,66)
+    u.mp=Math.min(u.maxMp,u.mp+28);u.stunned=0;u.slowed=0
+    this.sound('heal');this.log('Tide tea · '+u.name+' regains health and focus.','loot')
+    this.checkpoint()
+    return true
+  }
+  private refresh(u:Unit){
+    u.animTime+=DT
+    for(const key of timerKeys)u[key]=positive(u[key]-DT)
+    for(const key in u.cooldowns)u.cooldowns[key]=positive(u.cooldowns[key]-DT)
+    if(u.ward<=0)u.shield=0
+    if(!alive(u))return
+    if(u.recovery<=0&&u.anim!=='run')this.animate(u,'idle')
+    if(u.faction==='party'){
+      const regen=(this.state.combat?1.8:6)+(this.has(u,'shell')?1:0)
+      u.mp=Math.min(u.maxMp,u.mp+regen*DT)
+    }
+  }
+  private tick(){
+    const s=this.state
+    s.time+=DT;s.itemsCD=positive(s.itemsCD-DT)
+    for(const fx of s.fx)fx.age+=DT
+    s.fx=s.fx.filter(fx=>fx.age<fx.duration)
+    for(const u of s.units)this.refresh(u)
+    this.narrativeBeat()
+    if(this.frozen)return
+    for(const enemy of this.enemies()){
+      if(enemy.active)continue
+      const trigger=this.party().some(u=>distance(u,enemy)<(enemy.kind==='warden'?7.4:5.25)&&visible(s.area,u,enemy))
+      if(trigger)this.alert(enemy)
+      if(this.frozen)return
+    }
+    this.resolveHazards()
+    if(!this.party().length){this.defeat();return}
+    const manual=!!(this.keyboard.x||this.keyboard.z)
+    for(const u of this.party()){
+      if(manual&&s.selected.includes(u.id)){
+        u.orders=[]
+        if(!this.disabled(u)){
+          const d=.38
+          this.walk(u,{x:u.x+this.keyboard.x*d,z:u.z+this.keyboard.z*d})
+          u.intent='Moving'
+        }
+      }else this.act(u)
+      if(this.frozen)return
+    }
+    for(const u of this.enemies(true)){
+      this.foeTurn(u)
+      if(this.frozen)return
+    }
+    separate(s.area,s.units)
+    if(!this.party().length){this.defeat();return}
+    if(s.combat&&!this.enemies(true).length)this.victory()
+    if(s.target&&!alive(this.unit(s.target)))s.target=''
+  }
+  private disabled(u:Unit){return u.stunned>0||u.recovery>0||u.hp<=0}
+  private alert(enemy:Unit){
+    if(!alive(enemy)||enemy.active)return
+    const s=this.state
+    if(!s.combat){
+      // Store the encounter before attacking. Retry pauses on first contact.
+      const prev=s.paused
+      s.paused=true
+      this.write('battle')
+      s.paused=prev
+      for(const u of this.party()){
+        u.active=true
+        if(u.orders[0]?.kind==='use'||u.orders[0]?.kind==='move')u.orders=[]
+        if(u.anim==='run')this.animate(u,'idle')
+        u.cooldowns.revived=0
+        if(this.flags.guardPledge){u.shield=12;u.ward=7}
+      }
+      s.combat=true;s.target=enemy.id;s.paused=s.autoPause
+      this.keyboard={x:0,z:0}
+      this.sound('danger');this.log(s.paused?'Contact · Give orders, then resume.':'Contact · Pause to give orders.','battle')
+    }
+    for(const u of this.enemies())if(group(u.id)===group(enemy.id)&&!u.active){
+      u.active=true
+      u.reload=.6
+      u.cooldowns.special=u.kind==='warden'?2.8:u.kind==='wisp'?3.7:5.4
+      if(u.kind==='warden'&&this.flags.mercy)u.hp=Math.min(u.hp,Math.round(u.maxHp*.86))
+    }
+  }
+  private walk(u:Unit,p:Point){
+    const speed=u.speed*(u.buff>0?1.35:1)*(u.slowed>0?.5:1)
+    if(steer(this.state.area,u,p,speed,DT)){
+      this.animate(u,'run');return true
+    }
+    this.animate(u,'idle')
+    return false
+  }
+  private approach(u:Unit,p:Point,range:number){
+    const d=distance(u,p)
+    if(d<=range&&(d<=1.6||visible(this.state.area,u,p))){
+      face(u,p)
+      if(u.anim==='run')this.animate(u,'idle')
+      return true
+    }
+    if(!this.walk(u,p)){
+      if(distance(u,p)<range+.18)return true
+      u.orders.shift()
+    }
+    return false
+  }
+  private act(u:Unit){
+    if(this.disabled(u))return
+    const first=u.orders[0]
+    if(first){
+      const target=first.target?this.object(first.target):undefined
+      if(first.target&&!target){u.orders.shift();return}
+      if(first.kind==='hold'){
+        u.intent='Holding position';this.animate(u,'idle')
+        const target=this.closest(u,this.enemies(true))
+        if(target&&distance(u,target)<=u.range+target.r*.4)this.strike(u,target)
+        return
+      }
+      if(first.kind==='move'){
+        u.intent='Moving'
+        if(distance(u,first)<.22||!this.walk(u,first)){
+          u.orders.shift();this.animate(u,'idle')
+        }
+        return
+      }
+      if(first.kind==='use'&&target){
+        if(this.state.combat){u.orders.shift();return}
+        u.intent='Approaching'
+        if(this.approach(u,target,1.52+target.r)){
+          u.orders.shift();u.intent=''
+          this.interact(target.id)
+        }
+        return
+      }
+      if(first.kind==='attack'){
+        const foe=this.unit(first.target!)
+        if(!alive(foe)){u.orders.shift();return}
+        this.attackTurn(u,foe)
+        return
+      }
+      if(first.kind==='spell'){
+        this.skillTurn(u,first)
+        return
+      }
+      u.orders.shift()
+    }
+    if(this.state.combat&&this.state.partyAI){
+      const focus=this.unit(this.state.target)
+      const enemy=alive(focus)&&focus.active?focus:this.closest(u,this.enemies(true))
+      if(enemy){this.attackTurn(u,enemy);return}
+    }
+    this.animate(u,'idle');u.intent=''
+  }
+  private attackTurn(u:Unit,t:Unit){
+    u.intent='Attacking '+t.name
+    if(this.approach(u,t,u.range+t.r*.45))this.strike(u,t)
+  }
+  private closest(u:Unit,list:Unit[]){
+    let best:Unit|undefined,score=Infinity
+    for(const other of list){
+      const d=distance(u,other)
+      if(d<score){score=d;best=other}
+    }
+    return best
+  }
+  private strike(u:Unit,t:Unit){
+    if(u.reload>0)return
+    if(t.faction==='foe')this.alert(t)
+    if(this.frozen)return
+    face(u,t);u.reload=u.delay/(u.buff>0?1.4:1);u.recovery=.35
+    this.animate(u,'attack',true)
+    const ranged=u.range>3
+    this.fx(ranged?'bolt':'cut',u,COLORS[u.kind],ranged?.25:u.r*2.6,.35,t)
+    this.sound(ranged?'magic':'hit')
+    this.damage(t,u.power,ranged?'echo':'steel',u)
+  }
+  private skillTurn(u:Unit,o:Order){
+    const skill=skillById(o.spell!)!
+    const t=o.target?this.unit(o.target):undefined
+    if(skill.aim==='foe'&&!alive(t)){u.orders.shift();return}
+    const p=t??o
+    u.intent=skill.title
+    if(skill.aim!=='self'&&!this.approach(u,p,skill.range+(t?.r??0)*.35))return
+    if(u.cooldowns[skill.id]>.01||u.mp<this.cost(u,skill))return
+    if(skill.aim==='foe'&&t)this.alert(t)
+    if(skill.aim==='ground'&&skill.id!=='shelter'){
+      for(const foe of this.enemies())if(distance(foe,p)<=this.radius(u,skill)+foe.r*.35)this.alert(foe)
+    }
+    if(this.frozen)return
+    u.orders.shift();u.mp-=this.cost(u,skill)
+    u.cooldowns[skill.id]=skill.cd*(this.has(u,'reed')?.75:1)
+    u.recovery=.55;u.reload=Math.max(u.reload,.4)
+    this.animate(u,'cast',true)
+    this.execute(u,skill,p,t)
+    this.log(u.name+' · '+skill.title,'spell')
+  }
+  private execute(u:Unit,skill:Skill,p:Point,t?:Unit){
+    const radius=this.radius(u,skill)
+    const allies=this.party().filter(a=>distance(p,a)<=radius+a.r*.35)
+    const foes=this.enemies().filter(a=>distance(p,a)<=radius+a.r*.35)
+    const power=(n:number)=>Math.round(n*(1+(this.story.rank-1)*.11)*(this.has(u,'jet')?1.2:1)*(this.flags.windPledge?1.08:1))
+    this.sound(skill.id==='chime'?'heal':skill.id==='shelter'||skill.id==='oath'?'shield':'magic')
+    switch(skill.id){
+      case 'thread':
+        if(!t)return
+        this.fx('bolt',u,'#ff7373',.33,.42,t)
+        this.damage(t,power(22),'echo',u);t.marked=8
+        if(this.trained(u,'red'))for(const a of this.enemies())if(distance(t,a)<=3){this.alert(a);a.marked=8}
+        break
+      case 'gale':
+        this.fx('arc',p,'#43ebe5',radius,.58)
+        for(const a of foes){
+          const marked=a.marked>0
+          this.damage(a,power(30),'steel',u)
+          if(marked&&a.hp>0){
+            a.marked=0
+            this.damage(a,power(30),'true',u)
+            this.float(a,'Rupture','#fff295')
+            this.state.combo++
+          }
+        }
+        break
+      case 'tempo':
+        this.fx('aura',p,'#6ff3ce',radius,1)
+        for(const a of allies)a.buff=8
+        break
+      case 'oath':
+        this.fx('ward',u,'#ffc75e',radius,.65)
+        this.protect(u,48+(this.trained(u,'tower')?18:0))
+        for(const a of foes){
+          this.alert(a);a.taunt=6;a.threat=u.id
+        }
+        break
+      case 'clapper':
+        if(!t)return
+        this.fx('cut',u,'#ffd868',1.9,.55,t)
+        this.damage(t,power(this.trained(u,'breaker')?68:34),'steel',u)
+        this.interrupt(t,2.6+(this.trained(u,'breaker')?1:0))
+        break
+      case 'shelter':
+        this.fx('ward',p,'#ffe7a2',radius,.85)
+        for(const a of allies){
+          a.stunned=a.slowed=0
+          this.protect(a,40+(this.trained(u,'tower')?18:0))
+        }
+        break
+      case 'chime':
+        if(!t)return
+        this.heal(t,54+(this.story.rank-1)*5)
+        t.slowed=t.stunned=0
+        if(this.trained(u,'choir'))for(const a of this.party())if(a!==t)this.heal(a,24)
+        break
+      case 'rain':
+        this.fx('burst',p,'#92e9ff',radius,.95)
+        for(const a of foes){
+          this.damage(a,power(this.trained(u,'storm')?42:28),'echo',u)
+          a.marked=6;a.slowed=6
+        }
+        break
+      case 'coda':
+        if(!t)return
+        this.fx('bolt',u,'#ffafde',.42,.5,t)
+        this.damage(t,power(40),'echo',u)
+        if(t.marked>0){
+          this.interrupt(t,1.3)
+          for(const a of this.party())a.mp=Math.min(a.maxMp,a.mp+12)
+          this.state.combo++
+        }
+        break
+    }
+  }
+  private heal(u:Unit,n:number){
+    const hp=u.hp
+    if(!hp){
+      u.hp=Math.ceil(u.maxHp*.4)
+      u.active=this.state.combat
+      this.animate(u,'idle')
+    }else u.hp=Math.min(u.maxHp,u.hp+n)
+    this.float(u,'+'+(u.hp-hp),'#65ffd6')
+    this.fx('heal',u,'#6dffca',1.35,.8)
+  }
+  private protect(u:Unit,n:number){
+    u.shield=Math.max(u.shield,n);u.ward=8
+    this.fx('ward',u,'#ffda79',1,.7)
+    this.float(u,'+'+n+' ward','#ffdc92')
+  }
+  private damage(u:Unit,n:number,school:School,attacker:Unit){
+    if(!alive(u))return
+    const hit=Math.max(1,Math.round(n*(1-armor(u,school))*(this.has(u,'seal')&&school!=='true'?.78:1)*(u.marked>0?1.25:1)))
+    const absorbed=Math.min(u.shield,hit)
+    u.shield-=absorbed
+    u.hp=Math.max(0,u.hp-hit+absorbed)
+    if(absorbed===hit)this.float(u,'Guard','#ffdc90')
+    else this.float(u,'−'+(hit-absorbed),u.faction==='party'?'#ffb9ad':school==='true'?'#ffed94':'#ffffff')
+    if(u.faction==='foe'&&u.taunt===0)u.threat=attacker.id
+    if(u.hp>0){
+      if(u.recovery<=0&&u.stunned<=0){
+        this.animate(u,'hurt',true)
+        u.recovery=.105
+      }
+      return
+    }
+    if(this.has(u,'coin')&&!u.cooldowns.revived){
+      u.cooldowns.revived=86400;u.hp=Math.round(u.maxHp*.45)
+      this.fx('heal',u,'#91fff0',1.65,1)
+      this.log(u.name+' spends the Last Fare and stands again.','rank')
+      return
+    }
+    this.animate(u,'dead')
+    u.orders=[];u.active=false;u.intent='Fallen';u.stunned=u.shield=u.marked=0
+    this.cancelCasts(u)
+    if(u.faction==='foe'){
+      this.flags['down_'+u.id]=true
+      this.log(u.name+' dissolved','kill')
+    }else{
+      this.log(u.name+' fell · Use Homecoming or tea.','warn')
+      if(this.state.selected.includes(u.id)){
+        this.state.selected=this.state.selected.filter(id=>id!==u.id)
+        if(!this.state.selected.length)this.state.selected=this.party().map(a=>a.id)
+      }
+    }
+  }
+  private cancelCasts(u:Unit){
+    const s=this.state
+    const danger=s.hazards.filter(h=>h.owner===u.id)
+    s.hazards=s.hazards.filter(h=>h.owner!==u.id)
+    if(danger.length)s.fx=s.fx.filter(f=>!danger.some(h=>h.id===f.id))
+    return !!danger.length
+  }
+  private interrupt(u:Unit,duration:number){
+    if(!alive(u))return
+    const cast=this.cancelCasts(u)
+    if(cast)this.log(u.name+' interrupted','spell')
+    u.stunned=duration*(u.kind==='warden'?.35:1)
+    u.recovery=0;u.intent='Stunned'
+    this.animate(u,'hurt',true)
+    this.float(u,cast?'Interrupt':'Stun','#f8eb82')
+  }
+  private hazard(u:Unit,p:Point,kind:Hazard['kind'],r:number,total:number,power:number){
+    const fx=this.fx('danger',p,kind==='drain'?'#b888ee':'#ff685f',r,total)
+    this.state.hazards.push({id:fx.id,kind,owner:u.id,x:p.x,z:p.z,r,total,left:total,power})
+    this.animate(u,'cast',true);u.recovery=total;u.reload=total+.3
+    const title=kind==='drain'?'Hush':kind==='crash'?'Reef break':'Undertow'
+    u.intent=title
+    this.log(title+' · Leave the circle or interrupt.','danger')
+    this.sound('danger')
+  }
+  private resolveHazards(){
+    const s=this.state
+    for(const h of s.hazards){
+      h.left-=DT
+      if(h.left>0)continue
+      const owner=this.unit(h.owner)
+      if(!alive(owner))continue
+      this.fx('burst',h,h.kind==='drain'?'#dc9bef':'#ff997b',h.r,.5)
+      this.sound('magic')
+      for(const u of this.party())if(distance(u,h)<h.r){
+        this.damage(u,h.power,h.kind==='crash'?'steel':'echo',owner)
+        if(h.kind==='drain'&&u.hp>0)u.mp=positive(u.mp-12)
+        if(h.kind==='nova'&&u.hp>0)u.slowed=2
+      }
+    }
+    s.hazards=s.hazards.filter(h=>h.left>0)
+  }
+  private foeTurn(u:Unit){
+    if(this.disabled(u))return
+    const party=this.party()
+    if(!party.length)return
+    let t=this.unit(u.threat)
+    if(!alive(t)||t.faction!=='party'||u.taunt<=0&&(distance(u,t)>u.range+1.5||u.kind==='wisp')){
+      t=u.kind==='wisp'?party.reduce((a,b)=>a.hp/a.maxHp<=b.hp/b.maxHp?a:b):this.closest(u,party)!
+    }
+    u.threat=t.id
+    if(u.kind==='warden')this.bossPhase(u)
+    if(!u.cooldowns.special){
+      const inRange=distance(u,t)<(u.kind==='wisp'||u.kind==='warden'?8:3)
+      if(inRange){
+        face(u,t)
+        if(u.kind==='warden'){
+          const n=u.hp/u.maxHp
+          u.cooldowns.special=n>.62?7.5:n>.28?6:4.4
+          if(n<.62&&!u.cooldowns.volley){
+            u.cooldowns.volley=12
+            for(const a of party)this.hazard(u,a,'nova',1.95,2.35,37)
+          }else this.hazard(u,u,'crash',4.35,2.15,62)
+        }else if(u.kind==='wisp'){
+          this.hazard(u,t,'drain',2.15,2.25,13+5*this.state.area)
+          u.cooldowns.special=9.5
+        }else{
+          this.hazard(u,u,'crash',2.65,1.85,19+8*this.state.area)
+          u.cooldowns.special=8.2
+        }
+        return
+      }
+    }
+    this.attackTurn(u,t)
+  }
+  private bossPhase(u:Unit){
+    if(u.hp<=u.maxHp*.62&&!this.flags.shattered){
+      this.flags.shattered=true
+      this.log('Second toll · The Keeper targets every ally. Spread out!','danger')
+      this.fx('burst',u,'#eac5ff',4,.7)
+      if(!this.flags.mercy)this.protect(u,85)
+    }
+    if(u.hp<=u.maxHp*.28&&!this.flags.flood){
+      this.flags.flood=true
+      this.log('Last toll · The Keeper calls the drowned.','danger')
+      u.power+=8;u.speed+=.65;u.delay=1.28
+      const count=this.flags.reunited?1:2
+      for(let i=0;i<count;i++){
+        const p=resolve(this.state.area,{x:u.x+(i?-2.8:2.8),z:u.z+1.3},.46)
+        const add=makeUnit({kind:'wraith',id:'b_echo'+i,...p},1)
+        add.active=true;add.cooldowns.special=3.7;add.reload=1.2;add.name='Bell echo'
+        this.state.units.push(add)
+        this.fx('burst',p,'#f993af',1.3,.9)
+      }
+    }
+  }
+  private defeat(){
+    this.state.defeat=true
+    this.state.paused=false
+    this.sound('defeat')
+  }
+  private victory(){
+    const s=this.state
+    s.combat=false;s.paused=false
+    this.recover(false)
+    const defeated=s.units.filter(u=>u.faction==='foe'&&!u.hp&&!this.flags['xp_'+u.id])
+    let xp=0,shells=0
+    for(const u of defeated){
+      this.flags['xp_'+u.id]=true
+      xp+=u.kind==='warden'?75:u.kind==='wraith'?18:14
+      shells+=u.kind==='warden'?30:6
+    }
+    this.reward(xp,shells)
+    this.sound('victory')
+    this.log('Clear · All allies recover some health and focus.','victory')
+    this.afterVictory()
+    this.checkpoint()
+  }
+}

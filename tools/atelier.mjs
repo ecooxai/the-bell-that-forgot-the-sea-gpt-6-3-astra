@@ -1,0 +1,30 @@
+// Standalone capture harness. Uses the same game renderer and actor state as the client.
+// node tools/measure.mjs atelier node tools/atelier.mjs nagi,ren,mio 0,1.57,3.14
+import {browser} from './chromium.mjs'
+import {mkdirSync,writeFileSync} from 'node:fs'
+const [subjects='nagi', angles='0', label='study', motion='idle', distance='0'] = process.argv.slice(2)
+const width=Number(process.env.W||820),height=Number(process.env.H||820)
+const backend=process.env.BACKEND||'webgpu'
+const chrome=await browser()
+const dir='tmp/atelier'
+mkdirSync(dir,{recursive:true})
+try {
+  const page=await chrome.newPage({viewport:{width,height}})
+  page.on('pageerror',e=>console.log('Page error',e.message.slice(0,500)))
+  page.on('console',m=>{if(m.type()!=='debug')console.log(m.type(),m.text().slice(0,700))})
+  await page.route('**/atelier',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body style="margin:0"><canvas></canvas>'}))
+  await page.goto('http://127.0.0.1:5173/atelier')
+  await page.evaluate(async({backend,width,height})=>{
+    const {createStudio}=await import('/tools/atelier.ts')
+    window.studio=await createStudio(backend,width,height)
+  },{backend,width,height})
+  for(const subject of subjects.split(',')) for(const angle of angles.split(',')) {
+    const options={subject,angle:Number(angle),motion,distance:Number(distance),time:Number(process.env.TIME||1.91),
+      cam:process.env.CAM?.split(',').map(Number)}
+    const stats=await page.evaluate(options=>window.studio(options),options)
+    const file=dir+'/'+label+'-'+subject+'-'+angle
+    await page.screenshot({path:file+'.png',type:'png'})
+    writeFileSync(file+'.json',JSON.stringify({options,backend,width,height,stats,utc:new Date().toISOString()}))
+    console.log(file,stats)
+  }
+} finally {await chrome.close()}
