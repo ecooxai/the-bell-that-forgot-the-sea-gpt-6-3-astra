@@ -15,6 +15,12 @@ const glasssong=[
   '5..765','3.4.5.','8.7.54','3...--',
   '2.1.0.','1..234','53.2.1','0.....'
 ]
+const post=[
+  '-0.2.3','1..0..','2.3.4.','5..32.',
+  '-3.4.5','7..5..','4.32.1','0...--',
+  '5..734','5.4.32','3.2.10','1..2..',
+  '4.532.','3..1.2','10.1.2','0.....'
+]
 const belfry=[
   '0..-3.','2...--','1..-2.','4.....',
   '3..-1.','2...--','0..-1.','0.....'
@@ -40,6 +46,7 @@ const ending=[
 const progressions={
   quay:  {bpm:102, lead:quaysong,    bass:[0,-2,-3,-1,0,-4,-2,0], transpose:0},
   walk:  {bpm:86,  lead:glasssong,   bass:[-2,-4,-3,0,-2,-1,-3,0], transpose:5},
+  post:  {bpm:81,  lead:post,        bass:[-3,-2,-4,0,-3,-1,-4,0], transpose:-2},
   belfry:{bpm:76,  lead:belfry,      bass:[0,-3,-1,-4,-2,-3,-1,0], transpose:-5},
   battle:{bpm:143, lead:battle,      bass:[0,0,-2,-1,0,-4,-2,-1], transpose:0},
   boss:  {bpm:158, lead:finalBattle, bass:[0,-4,-3,0,-2,-3,-1,0], transpose:-2},
@@ -154,7 +161,7 @@ export class Orchestra {
     const f=(degree:number)=>pitch(degree,offset)
     const active=track==='boss'||track==='battle'
     const quiet=track==='belfry'
-    const airy=track==='walk'||track==='ending'
+    const airy=track==='walk'||track==='ending'||track==='post'
     const voice=this.themes
     const wobble=(rand(index+88)-.5)*.013
     if(i===0){

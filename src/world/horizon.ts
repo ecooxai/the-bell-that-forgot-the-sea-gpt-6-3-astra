@@ -1,16 +1,19 @@
 import * as T from 'three/webgpu'
-import {mix, positionLocal, positionWorld, uniform, vec3, dot, smoothstep, sin, cos} from 'three/tsl'
-import { PI, TAU, Ink, seeded, type P } from './ink'
+import {abs, cameraPosition,max,mix, positionLocal, positionWorld, uniform, vec3, dot, smoothstep, sin, cos} from 'three/tsl'
+import { PI, TAU, Ink, inkMaterial, seeded, type P } from './ink'
 import { boat, tower, brass, gold, lacquer, slate, plaster, bell, lantern } from './architecture'
+import { underQuay } from './post'
+import { fringe, pine } from './fringe'
 import { rim } from './ground'
 
 export const skies=[
   {zenith:'#53b8f1',haze:'#caebfc',cloud:'#fffaf0',sun:'#fff4b1',water:'#148bb7',shallow:'#5dd2d4'},
   {zenith:'#359bbb',haze:'#cbf1e7',cloud:'#fcffef',sun:'#ffefae',water:'#2789aa',shallow:'#70d3bd'},
-  {zenith:'#665799',haze:'#ffba96',cloud:'#ffd3ae',sun:'#ffedac',water:'#60568e',shallow:'#df8c93'}
+  {zenith:'#665799',haze:'#ffba96',cloud:'#ffd3ae',sun:'#ffedac',water:'#60568e',shallow:'#df8c93'},
+  {zenith:'#20264e',haze:'#6977ac',cloud:'#aac5e8',sun:'#c3ffff',water:'#153662',shallow:'#26768e'}
 ]
 
-function field(area:number,mat:T.Material) {
+function field(area:number,mat:T.Material,clusters:{mesh:T.Mesh;x:number;z:number}[]) {
   const a=new Ink(),random=seeded(33+area)
   const tone=skies[area]
   // Stratified cliffs keep the player island suspended above the salt sea.
@@ -26,21 +29,22 @@ function field(area:number,mat:T.Material) {
         a.loft(j%2?'#466982':'#6c93a0',[[-1.54+random()*.551,.04,.04,x*.483,z*.479],
           [-.68,.251,.205,x*.927,z*.946],[-.16,.269,.213,x,z]],5)
       }
-      if(area!==2)for(let j=0;j<4;j++){
-        const t=j*TAU/4+.214
-        a.loft(j%2?'#316378':'#386c77',[[0,.106,.106,.64*Math.sin(t),.64*Math.cos(t)],[.34+random()*.31,.008,.008,.64*Math.sin(t),.64*Math.cos(t)]],6)
+      if(area!==2)for(let j=0;j<3;j++){
+        const t=j*TAU/3+.214+random()*.67
+        pine(a,.642*Math.sin(t),-.009,.647*Math.cos(t),.263+.427*random(),514+j*61,area===1)
       }
     },[r,r*w,r])
   }
+  if(area===3){underQuay(a,clusters,mat);return a.mesh(mat)}
   for(let j=0;j<20;j++){
     const t=.326+j*TAU/20,d=32+random()*44
     const x=Math.sin(t)*d,z=-Math.cos(t)*d
     const r=2.15+random()*6.7,y=-3+random()*9.73
-    if(z<0&&Math.abs(x)<12)continue
+    if(z<0&&Math.abs(x)<16||area===1&&d<40)continue
     crag(x,y,z,r)
     if(j%4===0) {
       const s=.28+r*.057
-      if(area===0)a.at([x,y,z],t,()=>tower(a),[s,s,s])
+      if(area===0&&j%8===0)a.at([x,y,z],t,()=>tower(a),[s,s,s])
       else a.loft('#8e918e',[[y,1.33,1.33,x,z],[y+6,.88,.88,x,z],[y+10,.091,.091,x,z]],6)
     }
   }
@@ -114,15 +118,19 @@ function foundations(index:number,mat:T.Material){
     const p=(u:number,y:number,scale=1):P=>[(l[0]+(r[0]-l[0])*u)*scale,y,(l[1]+(r[1]-l[1])*u)*scale]
     a.quad(index===0?'#76483e':'#526476',p(0,-.024),p(1,-.024),p(1,-1.46),p(0,-1.46),true)
     a.quad('#44657b',p(0,-1.364),p(1,-1.364),p(1,-3.923,.818),p(0,-3.923,.818),true)
-    a.stick(index===1?'#a2bda8':'#674247',p(0,-.098),p(1,-.098),.126,.126,6)
+    if(index!==1)a.stick('#674247',p(0,-.098),p(1,-.098),.126,.126,6)
     a.stick(brass,p(0,-.36,1.004),p(1,-.36,1.004),.067,.067,6)
     const count=Math.max(1,Math.round(Math.hypot(r[0]-l[0],r[1]-l[1])/2.99))
     for(let k=0;k<count;k++){
       const u=k/count, v=(k+1)/count
       const gap=Math.abs(p((u+v)*.5,0)[0])<1.91&&(j===0||j===4)
       if(index===1){
-        const [x,_,z]=p(u,-.28)
-        a.loft('#789485',[[-1.82,.443,.45,x,z],[-.32,.59,.414,x,z],[.362*random(),.424,.44,x,z]],6)
+        if(random()<.61){
+          const [x,_,z]=p(u,-.28,1.016+random()*.021)
+          const size=.21+random()*.349
+          a.orb('#739683',x,-.026,z,size,.114+random()*.269,size*.919,7)
+          a.orb('#7cb26d',x+.167,.061,z,size*.768,.211*random(),size*.646,7)
+        }
       }else{
         const m=index===0?'#76483e':'#60374b'
         a.stick(m,p(u,-.224,.991),p(u,.7,.991),.106,.098,7)
@@ -144,7 +152,11 @@ export class Horizon {
   root=new T.Group()
   private sky:T.Mesh
   private waterTime=uniform(0)
+  private tint=uniform(new T.Color('#ffffff'))
+  private shift=uniform(0)
   private boats:T.Mesh[]=[]
+  private clusters:{mesh:T.Mesh;x:number;z:number}[]=[]
+  private heading=new T.Vector3()
   constructor(public area:number,mat:T.Material){
     const palette=skies[area],tone=(c:string)=>{
       const color=new T.Color(c)
@@ -154,35 +166,62 @@ export class Horizon {
     const ray=positionLocal.normalize()
     const sun=dot(ray,vec3(.333,.236,-.913).normalize())
     const gradient=mix(tone(palette.haze),tone(palette.zenith),smoothstep(-.075,.48,ray.y))
-    skyM.colorNode=mix(mix(gradient,tone(palette.sun),smoothstep(.941,.997,sun).mul(.39)),
+    const skyColor=mix(mix(gradient,tone(palette.sun),smoothstep(.941,.997,sun).mul(.39)),
       tone(palette.sun),smoothstep(area===2?.993:.9983,area===2?.9933:.9986,sun))
+    skyM.colorNode=mix(skyColor,this.tint,this.shift.mul(.81))
     this.sky=new T.Mesh(new T.SphereGeometry(147,28,15),skyM)
     this.sky.renderOrder=-12
     this.root.add(this.sky)
     const seaM=new T.MeshBasicNodeMaterial()
     const p=positionWorld, phase=this.waterTime
     const swell=sin(p.x.mul(.31).add(phase)).add(cos(p.z.mul(.42).sub(phase))).mul(.221).add(.5)
-    const gleam=sin(p.x.mul(1.983).add(phase).add(cos(p.z.mul(1.13)))).mul(.33).add(cos(p.z.mul(5.34).add(phase).add(sin(p.x.mul(.75)))))
+    const tide=sin(p.x.mul(.58).sub(p.z.mul(.91)).add(phase.mul(.81)))
+    const short=sin(p.x.mul(2.14).add(phase.mul(1.241)).add(cos(p.z.mul(1.624))))
+    const ripple=cos(p.z.mul(5.34).add(phase).add(tide.mul(1.63)).add(short.mul(.52)))
+    const gleam=short.mul(.47).add(ripple).add(tide.mul(.39))
     const ground=mix(tone(palette.water),tone(palette.shallow),swell)
-    seaM.colorNode=mix(ground,tone('#e3fffa'),smoothstep(1.24,1.285,gleam).mul(.79))
+    seaM.colorNode=mix(ground,tone(area===3?'#69bcce':'#e3fffa'),smoothstep(1.465,1.702,gleam).mul(.707))
     const sea=new T.Mesh(new T.PlaneGeometry(240,240),seaM)
-    sea.rotation.x=-PI/2;sea.position.y=-6.71
-    this.root.add(sea,foundations(area,mat),field(area,mat))
+    sea.rotation.x=-PI/2;sea.position.y=area===3?-.226:-6.71
+    // Extend the view ray through every high, off-map fragment down to
+    // sea level. If it lands on a playable tile the fragment is a foreground
+    // obstruction (for example the underside of a pier on a phone).
+    const backdrop=inkMaterial()
+    const rayToFragment=positionWorld.sub(cameraPosition)
+    const drop=positionWorld.y.div(max(rayToFragment.y.negate(),.001))
+    const landing=positionWorld.add(rayToFragment.mul(drop))
+    const outside=max(abs(landing.x).sub(16.55),abs(landing.z).sub(18.55))
+    backdrop.maskNode=positionWorld.y.lessThan(.135).or(rayToFragment.y.greaterThanEqual(0)).or(outside.greaterThan(0))
+    this.root.add(sea,foundations(area,mat),field(area,backdrop,this.clusters),fringe(area,backdrop))
+    for(const c of this.clusters)this.root.add(c.mesh)
     if(area===0)for(let j=0;j<4;j++){
       const a=new Ink()
       boat(a,j%2?'#34a9a5':'#f86949')
-      const m=a.mesh(mat)
+      const m=a.mesh(backdrop)
       m.scale.setScalar([.866,1.139,1.221,1.374][j])
       m.rotation.y=[.348,1.31,-1.049,.344][j]
       this.root.add(m);this.boats.push(m)
     }
   }
+  transition(color:string,value:number) {
+    this.tint.value.set(color)
+    this.shift.value=value
+  }
   update(camera:T.Camera,time:number){
     this.sky.position.copy(camera.position)
+    if(this.clusters.length){
+      camera.getWorldDirection(this.heading)
+      this.heading.y=0;this.heading.normalize()
+      for(const c of this.clusters){
+        // Remove whole foreground roofs, including the fascia beyond the
+        // near dock. They return as an unbroken skyline when viewed in orbit.
+        c.mesh.visible=this.heading.x*c.x+this.heading.z*c.z>-13
+      }
+    }
     this.waterTime.value=time*.62
     this.boats.forEach((m,j)=>{
-      m.position.set([-11,18.9,-19.3,2.49][j]+Math.sin(time*.24+j)*.81,
-        [5.49,2.1,1.8,3.9][j]+.283*Math.sin(time*.82+j),[-25.5,4.3,6.04,26.8][j]+.59*Math.sin(time*.15+j))
+      m.position.set([-11,19.6,-19.9,2.49][j]+Math.sin(time*.24+j)*.81,
+        [5.49,.138,.159,3.9][j]+.283*Math.sin(time*.82+j),[-25.5,6.931,3.494,26.8][j]+.59*Math.sin(time*.15+j))
       m.rotation.z=Math.sin(time*.87+j)*.051
     })
   }

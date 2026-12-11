@@ -18,11 +18,12 @@ try {
     const {createStudio}=await import('/tools/atelier.ts')
     window.studio=await createStudio(backend,width,height)
   },{backend,width,height})
-  for(const subject of subjects.split(',')) for(const angle of angles.split(',')) {
-    const options={subject,angle:Number(angle),motion,distance:Number(distance),time:Number(process.env.TIME||1.91),
+  const poses=process.env.POSES?JSON.parse(process.env.POSES):[[motion,Number(process.env.TIME||1.91)]]
+  for(const subject of subjects.split(',')) for(const angle of angles.split(',')) for(const [act,time] of poses){
+    const options={subject,angle:Number(angle),motion:act,distance:Number(distance),time,
       cam:process.env.CAM?.split(',').map(Number)}
     const stats=await page.evaluate(options=>window.studio(options),options)
-    const file=dir+'/'+label+'-'+subject+'-'+angle
+    const file=dir+'/'+label+'-'+subject+'-'+angle+(poses.length>1?'-'+act+'-'+time:'')
     await page.screenshot({path:file+'.png',type:'png'})
     writeFileSync(file+'.json',JSON.stringify({options,backend,width,height,stats,utc:new Date().toISOString()}))
     console.log(file,stats)

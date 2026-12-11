@@ -16,6 +16,8 @@ export class Rig {
   private center = new Vector3()
   private panOffset = new Vector2()
   private dragHold = 0
+  // A tactical order should not move its own target out from under the pointer.
+  private pausedFocus:Point|null=null
   private yaw = initialYaw
   private desiredYaw = initialYaw
   private radius = 1
@@ -69,20 +71,49 @@ export class Rig {
       this.dragHold=4.5
     }
   }
-  follow=()=>{this.dragHold=0}
+  follow=()=>{if(!this.pausedFocus)this.dragHold=0}
   resetCamera=()=>{
+    this.pausedFocus=null
     this.desiredYaw=initialYaw
     this.desiredRadius=1
     this.dragHold=0
     this.panOffset.set(0,0)
   }
+  private endingShot(state:GameState,reduced:boolean){
+    const camera=this.camera
+    const t=reduced?1:clamp(state.endingTime/6,0,1),ease=t*t*(3-2*t)
+    if(state.area===2){
+      const sailing=state.ending==='sails'
+      const scale=clamp(.96/this.ratio,1,1.82)
+      const x=lerp(-2.6,2.9,ease)
+      const y=lerp(2.8,3.7,ease)
+      const z=lerp(3.4,sailing?7.7:5.3,ease)
+      const targetY=lerp(2.35,sailing?3.6:2.82,ease)
+      camera.position.set(x*scale,y+(scale-1)*.54,-11+(z+11)*scale)
+      camera.lookAt(0,targetY,-11)
+    }else{
+      const view=state.afterword
+      const group=view==='party',west=view==='ume'
+      const x=west?-5.9:group?0:2.8, z=west?1.8:group?7.3:9.4
+      const r=(group?8.15:5.55)*clamp((group?.79:.56)/this.ratio,1,1.52)
+      const yaw=(west?.28:group?-.13:-.24)+(ease-.5)*.14
+      camera.position.set(x+Math.sin(yaw)*r,group?2.52:2.18,z+Math.cos(yaw)*r)
+      camera.lookAt(x,group?.48:.66,z)
+    }
+    camera.updateMatrixWorld(true)
+  }
   update(state:GameState,dt:number,isTitle:boolean,reducedMotion=false) {
     const camera=this.camera
+    state.reducedMotion=reducedMotion
+    const cinematic=!isTitle&&!!state.ending
+    const field=cinematic?35:32
+    if(camera.fov!==field){camera.fov=field;camera.updateProjectionMatrix()}
     if(this.title!==isTitle){
       this.title=isTitle
       this.sceneId=-1
       this.fitView()
     }
+    if(cinematic){this.endingShot(state,reducedMotion);return}
     if(isTitle) {
       if(!reducedMotion)this.titleT+=dt
       const angle=.123+.08*Math.sin(this.titleT*.12)
@@ -95,8 +126,11 @@ export class Rig {
       const ease=snap||reducedMotion?1:1-Math.exp(-dt*11)
       this.yaw=lerp(this.yaw,this.desiredYaw,ease)
       this.radius=lerp(this.radius,this.desiredRadius,ease)
-      this.dragHold-=dt
-      if(this.dragHold<=0)this.panOffset.multiplyScalar(1-ease*.43)
+      if(!state.paused){
+        this.pausedFocus=null
+        this.dragHold-=dt
+        if(this.dragHold<=0)this.panOffset.multiplyScalar(1-ease*.43)
+      }
       let count=0,x=0,z=0,lead:Point|undefined
       for(const id of state.selected) {
         const unit=state.units.find(u=>u.id===id && u.hp>0)
@@ -109,7 +143,9 @@ export class Rig {
         const u=state.units.find(u=>u.faction==='party' && u.hp>0) || state.units[0]
         count=1;x=u?.x??0;z=u?.z??0
       }
-      this.v.set(clamp(x/count+this.panOffset.x,-14,14),.62,clamp(z/count+this.panOffset.y,-16,16))
+      if(state.paused&&!this.pausedFocus)this.pausedFocus={x:x/count,z:z/count}
+      const focusX=this.pausedFocus?.x??x/count,focusZ=this.pausedFocus?.z??z/count
+      this.v.set(clamp(focusX+this.panOffset.x,-14,14),.62,clamp(focusZ+this.panOffset.y,-16,16))
       this.center.lerp(this.v,ease)
       const dist=27.5*clamp(.8/this.ratio,.86,1.42)*this.radius
       const pitch=.795+clamp((this.radius-.95)*.39,-.28,.18)

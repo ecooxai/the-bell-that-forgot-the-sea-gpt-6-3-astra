@@ -33,6 +33,10 @@ export function inkMaterial() {
 }
 
 export class Ink {
+  constructor(public coarse=false) {}
+  private sides(n:number) {
+    return this.coarse&&n>5 ? Math.max(5,Math.round(n*.66)) : n
+  }
   p:number[] = []
   i:number[] = []
   c:number[] = []
@@ -55,7 +59,7 @@ export class Ink {
   }
   private brush(color:string, ink=0) {
     this.tone = tint(color)
-    this.stroke = ink
+    this.stroke = this.coarse&&ink<.0032?0:ink
     return this.p.length/3
   }
   private point(x:number,y:number,z:number,gain=1) {
@@ -77,6 +81,7 @@ export class Ink {
     for(let k=1;k<n-1;k++) this.i.push(a,a+k+1,a+k, b,b+k,b+k+1)
   }
   loft(color:string, rings:Ring[], n=12, ink=0, cap=true, gradient=0) {
+    n=this.sides(n)
     const a = this.brush(color,ink)
     rings.forEach(([y,w,d=w,x=0,z=0],j)=>{
       for(let k=0;k<n;k++) {
@@ -88,6 +93,7 @@ export class Ink {
     if(cap)this.caps(a,n,rings.length-1)
   }
   orb(c:string, x:number,y:number,z:number, w:number,h=w,d=w, n=10, ink=0, rings=Math.ceil(n*.58),gradient=0) {
+    if(this.coarse)rings=Math.max(3,Math.round(rings*.69))
     const lines:Ring[]=[]
     for(let j=0;j<=rings;j++) {
       const ang = (j/rings-.5)*PI*.995
@@ -96,6 +102,7 @@ export class Ink {
     this.loft(c,lines,n,ink,true,gradient)
   }
   path(c:string, pts:Section[], n=8, ink=0, cap=true, gradient=0) {
+    n=this.sides(n)
     const a = this.brush(c,ink)
     const t=new V(), u=new V(1,0,0), v=new V()
     for(let j=0;j<pts.length;j++) {
@@ -115,6 +122,7 @@ export class Ink {
     if(cap)this.caps(a,n,pts.length-1)
   }
   lock(color:string,pts:Section[],n=8,ink=0,samples=2) {
+    if(this.coarse)samples=1
     const curve:Section[]=[]
     for(let j=0;j<pts.length-1;j++){
       const p=pts[Math.max(0,j-1)], a=pts[j], b=pts[j+1], q=pts[Math.min(pts.length-1,j+2)]
@@ -137,6 +145,7 @@ export class Ink {
   }
   /** Ring lies in XY by default. A pitch of PI/2 places it in XZ. */
   ring(c:string,x:number,y:number,z:number,r:number,t:number,n=24, pitch=0, start=0, sweep=TAU,depth=t) {
+    if(this.coarse)n=Math.max(8,Math.round(n*.67))
     const out:Section[]=[]
     for(let k=0;k<=n;k++) {
       const a=start+sweep*k/n
@@ -147,6 +156,7 @@ export class Ink {
   }
   /** Surface sampled in UV order. Positive normal follows dU cross dV. */
   patch(c:string,m:number,n:number, fn:(u:number,v:number)=>P, both=false, gradient=0) {
+    if(this.coarse&&m>6)m=Math.round(m*.667)
     const a=this.brush(c), first=this.i.length
     for(let j=0;j<=n;j++)for(let k=0;k<=m;k++){
       const [x,y,z]=fn(k/m,j/n)

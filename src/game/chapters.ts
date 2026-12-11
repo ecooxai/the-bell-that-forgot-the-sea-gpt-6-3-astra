@@ -1,11 +1,16 @@
 import type {GameState,Hero} from '../types'
-import {MAPS} from '../maps'
 import {NAMES,PROP_NAMES} from './codex'
 export type Objective={text:string;detail:string;id:string}
 export interface Quest extends Objective {done:boolean;chapter:string}
 export function objective(s:GameState):Objective {
   const f=s.story.flags
   if(s.combat){
+    const seals=s.units.filter(u=>u.hp>0&&(u.id==='b1'||u.id==='b2'))
+    if(seals.length)return {
+      text:seals.length===2?'Break both Brass seals':'Break the last Brass seal',
+      detail:'While a Brass seal remains, the Keeper resists 65% of damage. Target the flying seals with steel first.',
+      id:seals[0].id
+    }
     const enemy=s.units.find(u=>u.id===s.target&&u.hp>0&&u.active)??s.units.find(u=>u.faction==='foe'&&u.hp>0&&u.active)
     return {text:enemy?.kind==='warden'?'Silence the Keeper':'Clear the echoes',id:enemy?.id??'',
       detail:'Move out of red circles or interrupt with Bellbreaker. Glass Rain marks a group for Crosswind.'}
@@ -24,6 +29,12 @@ export function objective(s:GameState):Objective {
     if(!f.east||!f.west)return {text:'Find the other verse',detail:'Gather both to take the song back to Ume, or continue to the north gate with one.',id:f.east?'reedWest':'reedEast'}
     if(!f.reunited&&!f.deferred)return {text:'Take the song to Ume',detail:'Go south to Kite Quay for the shared ending, or head north to choose another fate.',id:'toQuay'}
     return {text:'Reach the Hollow Belfry',detail:'Fight through the northern sentries and play the gate’s three notes.',id:'toBelfry'}
+  }
+  if(s.area===3){
+    const lamp=['lanternTide','lanternMoon','lanternWind'].find(id=>!f[id])
+    if(lamp)return {text:'Light the '+lamp.slice(7)+' lamp',detail:'Sort the three undelivered letters. Keep red wax dry. Keep cloth out of the wind. Moonlight answers blue silk.',id:lamp}
+    if(!f.lostMail)return {text:'Open the dispatch box',detail:'The three postmarks have turned the locks. Read the last letter on the north pier.',id:'lostMail'}
+    return {text:'Return to the surface',detail:'Take the charter back up the mail lift in the south.',id:'fromPost'}
   }
   if(!f.keeper)return {text:'Face the Keeper',detail:'Keep Ren between the Keeper and your allies. Disperse when the bell tolls twice.',id:'kami'}
   return {text:'Answer the tide bell',detail:'The northern bell awaits your decision. You can still return to the lower islands.',id:'bell'}
@@ -53,16 +64,27 @@ export function quests(s:GameState):Quest[] {
   if(f.enteredWalk)add('A price beyond gold','The salt oath',
     f.trialClear?'The oath is paid. The crossing is yours.':'At the northern gate, accept a duel with the old ferrymen for shells and a keepsake.',
     s.area===1?'toBelfry':s.area===0?'toGarden':'toWalk',f.trialClear)
+  if(f.enteredWalk)add('Below the islands','The Sunken Post',
+    f.lostMail?'The charter unlocks a fourth decision at the tide bell.':
+    s.area===3?'No red wax near water. No cloth in the wind. The moon answers only blue silk.':
+    'Find the old mail lift on the southwest bank of Glassreed Walk. Toma left a second letter below the islands.',
+    s.area===3?objective(s).id:s.area===0?'toGarden':s.area===2?'toWalk':'toPost',f.lostMail)
+  if(s.area===3)for(const q of list)if(q.chapter!=='Below the islands'&&q.chapter!=='The undeliverable letter'&&q.id)q.id='fromPost'
   return list
 }
 export function location(s:GameState,id:string){
   const u=s.units.find(a=>a.id===id)
   return u?u.name:PROP_NAMES[id]??''
 }
-export function campTitle(s:GameState){return ['The sail loft','Reeds at sundown','Below the bell'][s.area]}
+export function campTitle(s:GameState){return ['The sail loft','Reeds at sundown','Below the bell','Between the beams'][s.area]}
 export function epilogue(s:GameState){
   const f=s.story.flags
   const pages={
+    sails:{
+      title:'No fare under sail',
+      line:'Ren pulls the mooring pin. A hundred thousand names fly out of the bell and take hold of the ropes. For the first time in four centuries, Aoi turns its bow to the wind.',
+      after:'The horizon changes every morning. So does the address of the post office. Nagi invents a stamp with a little blank square for the latitude. On calm days the Keeper sits outside and watches the gulls.'
+    },
     shore:{
       title:'Where the sea begins',
       line:'The bell cracks along its seam. A thousand names fly out like startled swallows. Aoi drifts down until the salt sea lifts it from below.',
@@ -83,10 +105,46 @@ export function epilogue(s:GameState){
   const end=pages[key]??pages.shore
   const notes=[
     f.reunited?'Ume and Toma repaint their boat. Its new name takes both sides.':
-      key==='shore'?'Toma steps ashore in a coat ten winters out of fashion.':'At the ferry, Ume still keeps a place for a brother in the bell.',
+      key==='sails'?'Toma signs on as navigator. Ume takes the helm.':key==='shore'?'Toma steps ashore in a coat ten winters out of fashion.':'At the ferry, Ume still keeps a place for a brother in the bell.',
     f.renBond?'Ren teaches the new watch to ask who wrote an order before obeying it.':'Ren unscrews the badge from his shield and puts it away.',
     f.mioBond?'Mio opens a school where the first lesson is how to listen.':'Mio keeps the western verse alive in a travelling song.',
     f.confessed?'Itsuki prints the old ledger in his own hand, including his signature.':'The scribe’s last ledger lies sealed on the quay.'
   ]
+  if(f.lostMail&&key!=='sails')notes.push('Nagi’s copy of the charter hangs in the post office, where any child can read it.')
   return {...end,notes}
+}
+
+/** The lines below play over actual locations six months later. Salvaging the
+ * charter and bringing the ferryman home affect more than the result card. */
+export function afterword(s:GameState){
+  const f=s.story.flags
+  const lines:Record<string,[string,string,string]>={
+    shore:[
+      'I used to carry people between islands. Now I teach them to swim. My brother volunteered to be the first pupil. He sank like a stone.',
+      f.confessed?'I keep the ledger open on the counter. Yesterday a girl found her grandmother’s name and marched straight out to find the woman herself.':'The salt has washed the ink from half my ledgers. I find I can bear that. Everyone is still here.',
+      'Nagi, the stairs go all the way into the sea. Let’s walk down and see who can stand the cold longest. Ren has already lost.'
+    ],
+    courier:[
+      f.reunited?'My brother mended the leak again. We both know somebody helped him home. Neither of us can quite picture who.':'A bowl of rice for Toma. A cup of tea for someone else. I don’t remember when I started pouring it.',
+      'The same letter arrived three mornings in a row. No signature. Just a red thread and a note that says, “You missed a door.”',
+      'I found three spoons in my pack. For weeks I meant to put one away. Today I asked Mio to make another bowl instead.'
+    ],
+    choir:[
+      'My brother’s first turn at the bell was last Tuesday. He sang every verse twice. The whole quay begged for a shorter winter.',
+      'I take the first hour on Mondays. I read the names from the ledger, slowly. Anybody who wants to can come in and correct me.',
+      'Listen. That’s the school on the far pier taking its turn. They’ve put the multiplication tables to music.'
+    ],
+    sails:[
+      'We crossed a flock of flying fish at dawn. Toma says we’re the first ferry ever to take a mountain for a passenger.',
+      'New rule. Address your letters to a person, never a place. On a good day we pass three different places before lunch.',
+      'We used to send letters over the horizon. Tomorrow I get to carry one there myself. I still haven’t decided what to pack.'
+    ]
+  }
+  const view=s.afterword||'ume'
+  const i=view==='ume'?0:view==='itsuki'?1:2
+  return {
+    place:['The ferry','Post office','The travellers'][i],
+    speaker:['Ume','Itsuki',s.ending==='courier'?'Ren':s.ending==='sails'?'Nagi':'Mio'][i],
+    text:lines[s.ending][i],index:i
+  }
 }

@@ -1,4 +1,5 @@
 import type {GameState, Hero, Kind, Spawn, Story, Unit} from '../types'
+import {PROFILES} from './encounters'
 import {MAPS} from '../maps'
 
 export const PARTY:Hero[]=['nagi','ren','mio']
@@ -20,9 +21,10 @@ export function makeUnit(spawn:Spawn,area:number):Unit {
   const faction=isHero(kind)?'party':kind==='scribe'||kind==='ferry'?'friend':'foe'
   const [hp,mp,r,speed,power,range,delay]=BASE[kind]
   const k=faction==='foe'&&kind!=='warden'?1+area*.38:1
-  const maxHp=Math.round(hp*k)
-  return {...spawn,name:NAMES[kind],faction,yaw:spawn.yaw??0,hp:maxHp,maxHp,mp,maxMp:mp,
-    r,speed,power:Math.round(power*k),range,delay,anim:'idle',animTime:0,
+  const profile=PROFILES[spawn.id]
+  const maxHp=profile?.hp??Math.round(hp*k)
+  return {...spawn,name:profile?.name??NAMES[kind],faction,yaw:spawn.yaw??0,hp:maxHp,maxHp,mp,maxMp:mp,
+    r,speed:spawn.id==='b1'||spawn.id==='b2'?0:speed,power:profile?.power??Math.round(power*k),range:spawn.id==='b1'||spawn.id==='b2'?8:range,delay,anim:'idle',animTime:0,
     reload:0,recovery:0,shield:0,ward:0,stunned:0,marked:0,slowed:0,taunt:0,buff:0,
     threat:'',intent:'',cooldowns:{},orders:[],active:false}
 }
@@ -33,9 +35,9 @@ export function initialState():GameState {
   const party=PARTY.map((kind,i)=>makeUnit({kind,id:kind,x:map.spawn.x+[0,-1.52,1.47][i],
     z:map.spawn.z+[0,.9,1.15][i],yaw:[.36,.21,-.31][i]},0))
   return {
-    area:0,time:0,units:[...party,...map.units.map(s=>makeUnit(s,0))],
+    area:0,time:0,difficulty:'voyage',pace:1,resonance:0,pauseOnWound:false,units:[...party,...map.units.map(s=>makeUnit(s,0))],
     props:map.props.map(p=>({...p,active:true})),fx:[],hazards:[],selected:[...PARTY],
-    paused:false,combat:false,story,dialogue:null,defeat:false,ending:'',log:[],
+    paused:false,combat:false,story,dialogue:null,defeat:false,ending:'',endingTime:0,afterword:'',log:[],
     formation:'wedge',partyAI:true,itemsCD:0,combo:0,target:'',serial:0,sceneId:1,sound:[],autoPause:true
   }
 }
@@ -70,6 +72,7 @@ export const skillById=(id:string)=>SKILLS.find(s=>s.id===id)
 export const heroSkills=(hero:string)=>SKILLS.filter(s=>s.hero===hero)
 export interface Relic{ id:string; title:string; description:string; price?:number }
 export const RELICS:Relic[]=[
+  {id:'stamp',title:'First postmark',description:'Halve the duration of hostile marks and slows.'},
   {id:'knot',title:'Sailor’s knot',description:'+28 maximum health.'},
   {id:'shell',title:'Porcelain ear',description:'+22 maximum focus. Recover 1 extra focus per second.'},
   {id:'feather',title:'Kite feather',description:'+5 weapon power.'},
@@ -115,5 +118,7 @@ export function effectList(u:Unit) {
 export const PROP_NAMES:Record<string,string>={
   ledger:'Lost ledger',cache0:'Dockside chest',cache1:'Glass chest',cache2:'Votive chest',
   toGarden:'Glassreed Walk',toQuay:'Kite Quay',reedEast:'East reed',reedWest:'West reed',
-  toBelfry:'Hollow Belfry',toWalk:'Glassreed Walk',bell:'The tide bell'
+  toBelfry:'Hollow Belfry',toWalk:'Glassreed Walk',bell:'The tide bell',
+  toPost:'The Sunken Post',fromPost:'Glassreed Walk',cache3:'Sunken chest',lanternTide:'Tide lamp',
+  lanternMoon:'Moon lamp',lanternWind:'Wind lamp',lostMail:'Dead letters'
 }

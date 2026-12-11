@@ -1,5 +1,6 @@
 import type {Point, Unit} from '../types'
 import {MAPS} from '../maps'
+import {isSeal} from './encounters'
 import {clamp,distance} from './codex'
 
 // Navigation is exact against the same circular footprints drawn by the scene.
@@ -11,7 +12,7 @@ const cell=(p:Point)=>Math.round((p.x+14)/STEP)+NX*Math.round((p.z+16)/STEP)
 const dirs=[1,-1,NX,-NX,NX+1,NX-1,1-NX,-1-NX]
 type Circle=Point&{r:number}
 const walls=MAPS.map(m=>[...m.obstacles,...m.props.filter(p=>p.r>0)])
-const opaque=MAPS.map(m=>m.obstacles.filter(p=>p.id!=='pool'&&p.id!=='reed'&&p.id!=='well'))
+const opaque=MAPS.map(m=>m.obstacles.filter(p=>p.id!=='pool'&&p.id!=='tidepool'&&p.id!=='reed'&&p.id!=='well'))
 function segmentFree(a:Point,b:Point,walls:Circle[],r:number){
   const dx=b.x-a.x,dz=b.z-a.z,d2=dx*dx+dz*dz
   for(const c of walls) {
@@ -146,8 +147,8 @@ export function separate(area:number,units:Unit[]){
       const d=distance(a,b), overlap=a.r+b.r+.09-d
       if(overlap<=0)continue
       const dx=d?(a.x-b.x)/d:1,dz=d?(a.z-b.z)/d:0
-      const fixedA=a.faction==='friend'||(a.faction==='foe'&&!a.active)
-      const fixedB=b.faction==='friend'||(b.faction==='foe'&&!b.active)
+      const fixedA=isSeal(a)||a.faction==='friend'||(a.faction==='foe'&&!a.active)
+      const fixedB=isSeal(b)||b.faction==='friend'||(b.faction==='foe'&&!b.active)
       const push=(u:Unit,n:number)=>{
         const q=resolve(area,{x:u.x+dx*n,z:u.z+dz*n},u.r)
         if(distance(u,q)<=overlap+.15){u.x=q.x;u.z=q.z}

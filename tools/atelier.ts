@@ -24,7 +24,9 @@ export async function createStudio(backend,width,height){
     const state=initialState()
     state.time=time
     if(subject.startsWith('area')){
-      const area=Number(subject.slice(4)), map=MAPS[area]
+      const [mapId,ending]=subject.slice(4).split('-')
+      const area=Number(mapId), map=MAPS[area]
+      if(ending){state.ending=ending;state.endingTime=time}
       state.area=area
       state.units=[...state.units.slice(0,3),...map.units.map(u=>makeUnit(u,area))]
       state.props=map.props.map(p=>({...p,active:true}))

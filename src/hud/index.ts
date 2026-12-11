@@ -1,4 +1,4 @@
-import type {HudHooks,Point,Hero,Formation,GameState} from '../types'
+import type {HudHooks,Point,Hero,Formation,GameState,Difficulty,Afterword} from '../types'
 import type {Game} from '../game'
 import type {SaveSlot} from '../game/engine'
 import {COLORS,PARTY,heroSkills,skillById,isHero,clamp,distance} from '../game/codex'
@@ -20,6 +20,7 @@ export class Hud{
   queue=false
   guide='Travel'
   feedback=''
+  showEndingText=false
   activeSkill=''
   shift=false
   hoverId=''
@@ -33,7 +34,6 @@ export class Hud{
   private scene:SceneUI
   private modal:HTMLElement
   private modalKey=''
-  private panelWasPaused=false
   private backStack:Panel[]=[]
   private lastScene=0
   private lastSound=0
@@ -42,13 +42,17 @@ export class Hud{
   private track=''
   private ctrl=new AbortController()
   private observer:ResizeObserver
+  private longPress?:{timer:number;x:number;y:number}
+  private suppressClick=0
+  private tooltip:HTMLElement
   private lastPointer:Point|null=null
-  private lastSkill=''
-  private initialized=false
   constructor(public mount:HTMLElement,public game:Game,public hooks:HudHooks){
     mount.classList.add('ao-shell')
     mount.innerHTML='<div class="ao-scene"></div><div class="ao-modal" hidden></div>'
     this.modal=mount.querySelector('.ao-modal')!
+    this.tooltip=document.createElement('div')
+    this.tooltip.className='ao-commandTip';this.tooltip.hidden=true
+    this.tooltip.setAttribute('role','status');mount.appendChild(this.tooltip)
     this.scene=new SceneUI(mount.querySelector('.ao-scene')!,this)
     const signal=this.ctrl.signal
     mount.addEventListener('click',e=>this.click(e),{signal})
@@ -56,8 +60,8 @@ export class Hud{
     mount.addEventListener('pointerdown',e=>this.beginPointer(e),{signal})
     mount.addEventListener('pointermove',e=>this.movePointer(e),{signal})
     mount.addEventListener('pointerup',e=>this.endPointer(e),{signal})
-    mount.addEventListener('pointercancel',e=>this.pointers.delete(e.pointerId),{signal})
-    mount.addEventListener('pointerleave',()=>{this.hoverId='';this.hoverSkill='';this.lastPointer=null},{signal})
+    mount.addEventListener('pointercancel',e=>{this.pointers.delete(e.pointerId);this.endPress()},{signal})
+    mount.addEventListener('pointerleave',()=>{this.hoverId='';this.hoverSkill='';this.lastPointer=null;this.preview()},{signal})
     mount.addEventListener('wheel',e=>{
       if(this.blocking)return
       e.preventDefault()
@@ -89,7 +93,7 @@ export class Hud{
   }
   get blocking(){return !!this.panel||this.game.busy||!this.active}
   private release(){
-    this.keys.clear();this.pointers.clear();this.shift=false
+    this.endPress();this.keys.clear();this.pointers.clear();this.shift=false
     this.game.direction(0,0)
   }
   private message(text:string,duration=2.5){this.toast=text;this.toastTime=duration}
@@ -97,18 +101,18 @@ export class Hud{
   private page(panel:Panel,sub=true){
     if(this.game.busy)return
     if(!this.panel){
-      this.panelWasPaused=this.game.state.paused
-      this.game.state.paused=true
+      this.game.overlay=true
       this.backStack=[]
     }else if(this.panel!==panel&&sub)this.backStack.push(this.panel)
     this.feedback=''
-    this.panel=panel;this.release();this.cancelSkill()
+    this.panel=panel;this.release()
+    if(!['targets','inspect'].includes(panel))this.cancelSkill()
     this.invalidate();this.hooks.play('page')
   }
   private closePage(){
     if(!this.panel)return
     this.panel='';this.feedback='';this.backStack=[]
-    this.game.state.paused=this.panelWasPaused
+    this.game.overlay=false
     this.invalidate()
   }
   private back(){
@@ -158,7 +162,7 @@ export class Hud{
     const spell=skillById(this.activeSkill)
     if(!spell||spell.aim!=='ground'||!this.lastPointer||this.blocking){s.preview=undefined;return}
     const p=this.hooks.unproject(this.lastPointer.x,this.lastPointer.z)
-    s.preview=p?{x:p.x,z:p.z,r:this.game.radius(this.game.unit(spell.hero)!,spell),color:COLORS[spell.hero]}:undefined
+    s.preview=p?{x:p.x,z:p.z,r:this.game.radius(this.game.unit(spell.hero)!,spell),color:spell.id==='rain'?'#7fe8ff':COLORS[spell.hero]}:undefined
   }
   private interact(id:string,add=this.queue||this.shift){
     const g=this.game
@@ -181,6 +185,7 @@ export class Hud{
         break
       case 'select':this.closePage();this.chooseHero(arg,this.shift);break
       case 'unit':this.interact(arg);break
+      case 'targetOrder':this.closePage();this.interact(arg);break
       case 'route':this.closePage();this.interact(arg);break
       case 'hero':this.hero=arg as Hero;this.invalidate();this.hooks.play('tap');break
       case 'all':this.closePage();this.cancelSkill();g.selectAll();this.hooks.follow?.();break
@@ -192,6 +197,9 @@ export class Hud{
       case 'settings':this.closePage();this.hooks.openSettings();break
       case 'exit':this.closePage();this.hooks.openTitle();break
       case 'retry':g.retry();break
+      case 'epilogue':this.showEndingText=true;this.invalidate();this.hooks.play('page');break
+      case 'visit':this.showEndingText=false;g.visitHarbour(arg as Afterword);this.invalidate();break
+      case 'replay':this.showEndingText=false;g.replayEnding();this.invalidate();break
       case 'loadslot':this.load(arg as SaveSlot);break
       case 'saveNow':this.closePage();g.save();break
       case 'choose':g.choose(Number(arg));this.invalidate();break
@@ -203,9 +211,16 @@ export class Hud{
         this.message(this.queue?'Queue on · New orders append':'Queue off · New orders replace')
         break
       case 'togglePause':s.autoPause=!s.autoPause;this.invalidate();break
+      case 'wound':s.pauseOnWound=!s.pauseOnWound;this.invalidate();break
+      case 'pace':s.pace=s.pace===1?.65:1;this.invalidate();break
+      case 'difficulty':g.setDifficulty(arg as Difficulty);this.invalidate();break
+      case 'refrain':g.resonate();break
       case 'toggleAI':s.partyAI=!s.partyAI;this.invalidate();break
       case 'formation':g.formation(arg as Formation);this.invalidate();break
-      case 'hold':this.closePage();g.clear(true);this.message('Holding position');break
+      case 'hold':{
+        const held=g.selected().some(u=>u.orders[0]?.kind==='hold')
+        this.closePage();g.clear(!held);this.message(held?'Hold released':'Holding position · 15% less damage');break
+      }
       case 'clear':this.closePage();g.clear();this.message('Orders cleared');break
       case 'undo':this.closePage();g.undo();this.message('Last order removed');break
       case 'cancel':this.cancelSkill();break
@@ -225,6 +240,7 @@ export class Hud{
   }
   private click(e:MouseEvent){
     if(!this.active)return
+    if(performance.now()<this.suppressClick){e.preventDefault();this.suppressClick=0;return}
     const t=el(e.target),act=t?.closest('[data-act]')?.getAttribute('data-act')
     if(act){
       if(this.game.busy&&!t?.closest('.ao-modal'))return
@@ -252,6 +268,14 @@ export class Hud{
       if(number){e.preventDefault();g.choose(number-1);this.invalidate();this.render(0)}
       else if((key==='Enter'||key==='Space')&&s.dialogue.options.length===1){
         e.preventDefault();g.choose(0);this.invalidate();this.render(0)
+      }
+      return
+    }
+    if(s.ending){
+      if((key==='Escape'||key==='Space'||key==='Enter')&&!el(e.target)?.closest('button')){
+        e.preventDefault()
+        this.action(this.showEndingText?'replay':'epilogue')
+        this.render(0)
       }
       return
     }
@@ -286,6 +310,7 @@ export class Hud{
       case 'KeyL':this.action('panel:log');break
       case 'KeyP':this.action('panel:party');break
       case 'KeyT':this.action('tea');break
+      case 'KeyB':this.action('refrain');break
       case 'KeyF':{
         const nearest=g.nearest()
         if(nearest)this.interact(nearest.id)
@@ -319,8 +344,27 @@ export class Hud{
     const r=this.mount.getBoundingClientRect()
     return {x:e.clientX-r.left,z:e.clientY-r.top}
   }
+  private endPress(){
+    if(this.longPress)window.clearTimeout(this.longPress.timer)
+    this.longPress=undefined
+    if(!this.tooltip.hidden){
+      this.suppressClick=performance.now()+350
+      this.tooltip.hidden=true
+    }
+  }
   private beginPointer(e:PointerEvent){
-    if(this.blocking||el(e.target)?.closest(worldControls))return
+    if(this.blocking)return
+    const button=el(e.target)?.closest<HTMLButtonElement>('button[data-act]')
+    if(button&&e.pointerType==='touch'&&button.title){
+      this.endPress()
+      const timer=window.setTimeout(()=>{
+        this.tooltip.textContent=button.title
+        this.tooltip.hidden=false
+      },450)
+      this.longPress={timer,x:e.clientX,y:e.clientY}
+      return
+    }
+    if(el(e.target)?.closest(worldControls))return
     e.preventDefault()
     this.mount.setPointerCapture(e.pointerId)
     this.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,
@@ -328,6 +372,7 @@ export class Hud{
     if(this.pointers.size>1)for(const p of this.pointers.values())p.moved=true
   }
   private movePointer(e:PointerEvent){
+    if(this.longPress&&Math.hypot(e.clientX-this.longPress.x,e.clientY-this.longPress.y)>12)this.endPress()
     if(this.blocking)return
     const p=this.pointers.get(e.pointerId)
     if(p){
@@ -351,12 +396,13 @@ export class Hud{
     this.preview()
   }
   private endPointer(e:PointerEvent){
+    this.endPress()
     const p=this.pointers.get(e.pointerId)
     if(!p)return
     this.pointers.delete(e.pointerId)
     if(this.blocking||p.moved)return
     const local=this.local(e)
-    const id=this.pick(local)
+    const id=skillById(this.activeSkill)?.aim==='ground'?'':this.pick(local)
     const inspect=p.button===2||performance.now()-p.time>520
     if(inspect&&this.activeSkill)this.cancelSkill()
     else if(inspect&&id&&this.game.unit(id))this.action('inspect:'+id)
@@ -394,22 +440,25 @@ export class Hud{
   }
   private synchronize(s:GameState,dt:number){
     if(this.lastScene!==s.sceneId){
-      this.lastScene=s.sceneId
-      this.lastLog=0;this.lastSound=0;this.queue=false;this.cancelSkill()
-      this.panel='';this.backStack=[];this.hoverId='';this.toast='';this.toastTime=0
+      this.lastScene=s.sceneId;this.showEndingText=false
+      this.lastLog=s.log.at(-1)?.id??0
+      this.lastSound=0;this.queue=false;this.cancelSkill()
+      this.game.overlay=false;this.panel='';this.backStack=[];this.hoverId='';this.toast='';this.toastTime=0
+      if(this.game.sessionOnly)this.message('Storage unavailable · Saves last for this tab only.',4)
       this.release();this.selectedHero();this.invalidate()
       this.hooks.follow?.()
     }
     if(this.keys.size&&!this.blocking)this.keyboard()
     if(this.activeSkill&&(!this.game.unit(skillById(this.activeSkill)!.hero)?.hp||this.game.busy))this.cancelSkill()
-    const track=s.ending?'ending':s.combat?s.area===2?'boss':'battle':['quay','walk','belfry'][s.area]
+    const track=s.ending?'ending':s.combat?s.area===2?'boss':'battle':['quay','walk','belfry','post'][s.area]
     if(track!==this.track){this.track=track;this.hooks.changeTrack(track)}
     for(const item of s.sound)if(item.id>this.lastSound){this.lastSound=item.id;this.hooks.play(item.text)}
+    if(s.combat&&s.paused&&this.toast==='Journey saved')this.toast=''
     this.toastTime-=dt
     if(this.toastTime<=0)this.toast=''
     for(const item of s.log)if(item.id>this.lastLog){
       this.lastLog=item.id
-      if(['danger','warn','victory','rank','zone','loot'].includes(item.kind))this.message(item.text,item.kind==='danger'?2.1:3)
+      if(['danger','warn','victory','rank','zone','loot'].includes(item.kind)||item.kind==='tactic'&&!s.paused)this.message(item.text,item.kind==='danger'?2.1:3)
     }
   }
   render(dt:number){
@@ -424,6 +473,8 @@ export class Hud{
       this.modal.innerHTML=modal;this.modal.hidden=!modal
       this.modal.classList.toggle('ao-speaking',!!s.dialogue)
       this.modal.classList.toggle('ao-final',!!s.ending)
+      this.modal.classList.toggle('ao-picture',!!s.ending&&!this.showEndingText)
+      this.modal.classList.toggle('ao-visit',!!s.afterword&&!this.showEndingText)
       if(modal&&this.feedback){
         const sheet=this.modal.querySelector('.ao-sheet')
         if(sheet)sheet.scrollTop=saveScroll

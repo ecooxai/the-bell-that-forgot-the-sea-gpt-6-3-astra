@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import {Ink,PI,TAU} from './ink'
 import { bell, brass, gold, dark, plaster, slate, lacquer, timber, roof, lantern } from './architecture'
+import { postSignal, lampColor } from './post'
 import type {Prop} from '../types'
 
 function chest(base:Ink,top:Ink) {
@@ -115,7 +116,10 @@ export class Landmark {
     const base=new Ink(),top=new Ink(),gem=new Ink()
     switch(prop.kind){
       case 'chest':chest(base,top);this.restY=.51;break
-      case 'memory':memory(base,top,prop.id==='ledger');this.restY=.81;break
+      case 'memory':
+        if(lampColor(prop.id)||prop.id==='lostMail')postSignal(base,top,prop.id)
+        else {memory(base,top,prop.id==='ledger');this.restY=.81}
+        break
       case 'gate':gate(base,top,prop.z<0);this.restY=.185;break
       case 'bell':tideBell(base,top);this.restY=5.69;break
     }
@@ -134,6 +138,8 @@ export class Landmark {
     if(kind==='chest'){
       this.open=T.MathUtils.lerp(this.open,active?0:1,1-Math.exp(-12*dt))
       this.moving.rotation.x=-this.open*1.98
+    }else if(lampColor(this.prop.id)){
+      this.moving.visible=!active
     }else if(kind==='memory'){
       this.moving.position.y=this.restY+(active?.091+.038*Math.sin(time*2.49):0)
       this.moving.rotation.y=this.prop.id==='ledger'?.135:time*.683
@@ -143,7 +149,7 @@ export class Landmark {
       this.moving.position.y=this.restY+Math.sin(time*1.71)*.026
     }else this.moving.rotation.z=.095*Math.sin(time*1.186)
     this.note.visible=active&&kind!=='bell'
-    this.note.position.y=(kind==='gate'?1.44:kind==='memory'?2.29:1.14)+Math.sin(time*2.783)*.115
+    this.note.position.y=(kind==='gate'?1.44:kind==='memory'?(this.prop.id==='lostMail'?2.93:2.578):1.14)+Math.sin(time*2.783)*.115
     this.note.rotation.y=time*1.04
   }
 }

@@ -1,13 +1,24 @@
 import * as T from 'three/webgpu'
 import type {GameState,Unit,Kind} from '../types'
 import {Rig} from './rig'
-import {wisp,wraith,warden} from './spirits'
+import {wisp,wraith,warden,brassSeal} from './spirits'
 import {human} from './people'
 import {PI,TAU} from './ink'
 
 const clamp=(x:number)=>Math.min(Math.max(x,0),1)
 const ramp=(v:number,a:number,b:number)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
 const mix=(a:number,b:number,f:number)=>a+(b-a)*f
+
+function model(kind:Kind,coarse:boolean,seal=false){
+  const a=new Rig(coarse)
+  a.part('root','',[0,0,0])
+  if(seal)brassSeal(a)
+  else if(kind==='warden')warden(a)
+  else if(kind==='wisp')wisp(a)
+  else if(kind==='wraith')wraith(a)
+  else human(a,kind)
+  return a
+}
 
 export class Actor {
   root=new T.Group()
@@ -18,7 +29,9 @@ export class Actor {
   private moving=0
   private phase=0
   private shade?:T.Mesh
-  constructor(public kind:Kind,material:T.Material,shadows?:T.Material) {
+  private full?:T.BufferGeometry
+  private reduced?:T.BufferGeometry
+  constructor(public kind:Kind,material:T.Material,shadows?:T.Material,private coarse=false,private seal=false) {
     if(shadows){
       const scale=kind==='warden'?4.12:kind==='wisp'?1.34:2.32
       this.shade=new T.Mesh(new T.PlaneGeometry(scale,scale),shadows)
@@ -26,18 +39,26 @@ export class Actor {
       this.shade.rotation.x=-PI/2
       this.root.add(this.shade)
     }
-    const a=new Rig()
-    a.part('root','',[0,0,0])
-    if(kind==='warden')warden(a)
-    else if(kind==='wisp')wisp(a)
-    else if(kind==='wraith')wraith(a)
-    else human(a,kind)
+    const a=model(kind,coarse,seal)
     this.bones=a.joints
     this.figure=a.build(material)
+    if(coarse)this.reduced=this.figure.geometry
+    else this.full=this.figure.geometry
     if(kind==='warden')this.figure.boundingSphere=new T.Sphere(new T.Vector3(0,1.9,0),3.67)
     this.root.add(this.figure)
     const scale=kind==='ren'?1.08:kind==='mio'?.963:kind==='ferry'?.974:kind==='scribe'?1.02:1
     this.root.scale.setScalar(scale)
+  }
+  // Both detail levels have identical bind poses and bone order. Keep a
+  // hysteresis band to avoid geometry changes when following a moving hero.
+  setDistance(distance:number) {
+    const radius=this.kind==='warden'?34:this.kind==='wisp'||this.kind==='wraith'?25:19
+    const next=distance>radius+(this.coarse?-1.5:1.5)
+    if(next===this.coarse)return
+    this.coarse=next
+    this.figure.geometry=next?
+      (this.reduced??=model(this.kind,true,this.seal).geometry(true)):
+      (this.full??=model(this.kind,false,this.seal).geometry(true))
   }
   update(u:Unit,state:GameState,dt:number) {
     const B=this.bones,k=u.kind
@@ -77,6 +98,18 @@ export class Actor {
     const ren=k==='ren', mio=k==='mio', old=k==='scribe',npc=u.faction==='friend'
     const pace=this.gait*TAU
     const rest=Math.sin(t*1.47)
+    if(this.seal){
+      const dissolve=dead?ramp(f,.028,.649):0
+      B.root.scale.setScalar(Math.max(.001,1-dissolve))
+      this.figure.visible=dissolve<1
+      if(this.shade)this.shade.visible=dissolve<1
+      B.halo.position.y=.36+.424*(.5+.5*Math.cos(t*2.837))+.54*cast
+      pose('halo',0,.716*t)
+      pose('core',-.174*hit,0,.081*Math.sin(t*2)+.449*strike+.398*cast)
+      B.core.scale.setScalar(1+.162*cast+.14*strike-.179*hit)
+      this.fresh=false
+      return
+    }
     if(B.core){
       const giant=k==='warden',wing=k==='wisp'
       const hover=Math.sin(t*(wing?3.91:2.517))
@@ -93,7 +126,7 @@ export class Actor {
         .094*rest+.365*strike-.186*prep, .056*hover+.071*hit+.292*fall)
       pose('head',-.088*m-.158*force-.149*strike,.095*breath-.267*strike,.028*hover)
       pose('tail',.317*m+.115*breath,.111*rest,0)
-      pose('halo',.08+.092*breath,0,t*(.141+force*.23))
+      pose('halo',.08+.092*breath,0,t*.141+.243*force)
       for(const s of [-1,1]){
         const punch=s===-1?strike:.21*strike
         pose('fin'+s,0,.071*breath,s*(.179+.338*Math.sin(t*6.26)+.247*force-.241*strike))
@@ -171,7 +204,8 @@ export class Actor {
   }
   dispose(){
     this.shade?.geometry.dispose()
-    this.figure.geometry.dispose()
+    this.full?.dispose()
+    this.reduced?.dispose()
     this.figure.skeleton.dispose()
     this.root.removeFromParent()
   }

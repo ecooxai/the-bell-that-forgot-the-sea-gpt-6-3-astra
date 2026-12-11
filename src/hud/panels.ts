@@ -1,12 +1,14 @@
 import type {Game} from '../game'
-import type {Hero,Unit,Formation} from '../types'
+import type {Hero,Unit,Formation,Difficulty,Order} from '../types'
 import {MAPS} from '../maps'
-import {COLORS,PARTY,NAMES,ROLES,MASTERIES,nextXP,armor,effectList,relic,heroSkills,PROP_NAMES} from '../game/codex'
+import {afterword} from '../game/chapters'
+import {DIFFICULTIES,PROFILES,hasSeals,hasHarmony} from '../game/encounters'
+import {COLORS,PARTY,NAMES,ROLES,MASTERIES,nextXP,armor,effectList,relic,heroSkills,skillById,PROP_NAMES} from '../game/codex'
 import {icon,esc,button,chip} from './glyph'
 
-export type Panel='map'|'journal'|'party'|'menu'|'guide'|'orders'|'log'|'inspect'|'inventory'|'load'|'save'|'title'|''
+export type Panel='map'|'journal'|'party'|'menu'|'guide'|'orders'|'log'|'inspect'|'targets'|'inventory'|'load'|'save'|'title'|''
 export interface PanelModel{
-  game:Game; panel:Panel; hero:Hero; inspectId:string; queue:boolean; guide:string; feedback:string
+  game:Game; showEndingText:boolean; activeSkill:string; panel:Panel; hero:Hero; inspectId:string; queue:boolean; guide:string; feedback:string
 }
 const subtitle=(s:string)=>'<p class="ao-kicker">'+esc(s)+'</p>'
 const head=(title:string,subtitleText?:string)=>'<div class="ao-head"><div>'+(subtitleText?subtitle(subtitleText):'')+'<h2>'+esc(title)+'</h2></div>'+button('back','Back',icon('close'),'ao-round')+'</div>'
@@ -16,25 +18,47 @@ const note=(s:string)=>'<p class="ao-note">'+esc(s)+'</p>'
 const box=(body:string,cls='')=>'<section role="dialog" aria-modal="true" class="ao-sheet '+cls+'">'+body+'</section>'
 const line=(title:string,body:string)=>'<div class="ao-line"><b>'+esc(title)+'</b><span>'+esc(body)+'</span></div>'
 const stat=(title:string,num:string|number)=>'<div class="ao-stat"><span>'+esc(title)+'</span><b>'+num+'</b></div>'
-const named=(u:Unit)=>u.name
 const percent=(n:number)=>Math.round(n*100)+'%'
-const condition=(u:Unit)=>effectList(u).join(' · ')||'Clear'
+const condition=(g:Game,u:Unit)=>{
+  const effects=effectList(u)
+  if(u.kind==='warden'&&hasSeals(g.state))effects.push('Brass seals · 65% damage reduction')
+  if(hasHarmony(g.state,u))effects.push('Duet')
+  if(u.orders[0]?.kind==='hold')effects.push('Holding · 15% damage reduction')
+  return effects.join(' · ')||'Clear'
+}
 function dialogue(g:Game){
   const d=g.state.dialogue!
   const choices=d.options.map((o,i)=>row('choose:'+i,o.label,o.note??'','<kbd>'+(i+1)+'</kbd>')).join('')
   return box('<div class="ao-speaker">'+icon('star')+'<b>'+esc(d.speaker)+'</b></div><p class="ao-lineText">'+esc(d.line)+'</p>'+
     '<div class="ao-choices">'+choices+'</div>','ao-dialogue')
 }
+function tableau(g:Game){
+  const e=g.epilogue()
+  return '<section class="ao-tableau" role="dialog" aria-label="Ending"><div><small>The last toll</small><h2>'+esc(e.title)+'</h2></div>'+
+    chip('epilogue','Read epilogue','journal')+'</section>'
+}
+function harbour(g:Game){
+  const scene=afterword(g.state)
+  const names=['ume','itsuki','party']
+  const next=names[scene.index+1]
+  return box(subtitle('Six months later · '+scene.place)+
+    '<div class="ao-speaker">'+icon('star')+'<b>'+scene.speaker+'</b></div><p class="ao-lineText">'+esc(scene.text)+'</p>'+
+    '<div class="ao-actions">'+chip('epilogue','Epilogue','journal')+
+    (scene.index>0?chip('visit:'+names[scene.index-1],'Back','compass'):'')+
+    (next?chip('visit:'+next,scene.index===0?'Post office':'Travellers','arrow','ao-primary'):chip('replay','Replay','bell','ao-primary'))+
+    '</div>','ao-dialogue ao-postcard')
+}
 function ending(g:Game){
   const e=g.epilogue()
   return box(subtitle('The bell that forgot the sea')+'<h2>'+e.title+'</h2><p class="ao-lineText">'+e.line+'</p>'+
     '<p>'+e.after+'</p>'+e.notes.map(s=>note(s)).join('')+
-    '<div class="ao-actions">'+chip('loadslot:ending','Before the choice','bell')+chip('exit','Title screen','arrow','ao-primary')+'</div>','ao-end')
+    '<div class="ao-actions">'+chip('visit:ume','Visit the harbour','compass','ao-primary')+chip('replay','Replay','bell')+
+    chip('loadslot:ending','Before the choice','journal')+chip('exit','Title screen','arrow')+'</div>','ao-end')
 }
 function defeat(g:Game){
   return box(subtitle('The tide returns')+'<h2>The party fell</h2>'+
     '<p>Retry from first contact. Orders can be changed before you resume.</p>'+
-    note(g.state.area===2?'Spread out at the second toll. A barrier can soften the blast, or interrupt it with Bellbreaker.':'Glass Rain marks groups. Follow with Crosswind to rupture their marks. Use tide tea to bring a fallen ally back.')+
+    note(hasSeals(g.state)?'Break the floating Brass seals first. They block 65% of damage to the Keeper. Tap the enemy panel to target either seal.':g.state.area===2?'Spread out at the second toll. A barrier can soften the blast, or interrupt it with Bellbreaker.':'Glass Rain marks groups. Follow with Crosswind to rupture their marks. Use tide tea to bring a fallen ally back.')+
     '<div class="ao-actions">'+chip('retry','Retry encounter','target','ao-primary')+chip('loadslot:auto','Last checkpoint','save')+chip('exit','Title','menu')+'</div>')
 }
 function buildMap(g:Game){
@@ -51,12 +75,12 @@ function buildMap(g:Game){
       '<circle r="'+(player?'.55':'.74')+'" fill="'+o.color+'" stroke="#fffaf0" stroke-width=".2"/>'+
       '<circle r="1.1" fill="transparent"/></g>'
   }).join('')
-  const list=objects.filter(o=>o.type!=='party'&&o.type!=='foe').sort((a,b)=>Number(b.id===q.id)-Number(a.id===q.id)).map(o=>
+  const list=objects.filter(o=>o.type!=='party'&&o.type!=='foe'&&o.id!==q.id).sort((a,b)=>Number(b.id===q.id)-Number(a.id===q.id)).map(o=>
     row('route:'+o.id,o.title,o.id===q.id?'Current objective':'',icon('arrow'))).join('')
   const chart='<svg class="ao-chart" data-chart="1" viewBox="-15 -17 30 34" aria-label="Map of '+m.name+'">'+
     '<path d="M-12-16H12L14-14V14L12 16H-12L-14 14V-14Z" fill="#f5edcf" stroke="#fffaf0" stroke-width=".33"/>'+
     '<path d="M0-16V16M-14 0H14" stroke="#28435c" opacity=".24" stroke-width=".08" stroke-dasharray=".3 .4"/>'+walls+dots+'</svg>'
-  return head(m.name,'Area '+(s.area+1)+' of 3')+
+  return head(m.name,s.area===3?'Optional crossing':'Area '+(s.area+1)+' of '+MAPS.length)+
     '<div class="ao-mapbody"><div>'+chart+note('North is up. Tap a destination or a clear spot to move.')+'</div>'+
     '<div>'+row('route:'+q.id,q.text,q.detail,icon('compass'),'ao-highlight')+list+note('Red is hostile. Gold marks people and discoveries. Teal marks gates.')+'</div></div>'
 }
@@ -78,7 +102,7 @@ function statistics(g:Game,u:Unit){
     stat('Health',u.hp+' / '+u.maxHp)+(u.maxMp?stat('Focus',Math.floor(u.mp)+' / '+u.maxMp):'')+
     stat('Weapon',u.power)+stat('Reach',u.range)+stat('Steel resist',percent(1-(1-armor(u,'steel'))*resistance))+
     stat('Echo resist',percent(1-(1-armor(u,'echo'))*resistance))+'</div>'+
-    line('Conditions',condition(u))
+    line('Conditions',condition(g,u))
 }
 function party(model:PanelModel,inventory:boolean){
   const {game:g,hero}=model,s=g.state,story=s.story,u=g.unit(hero)!
@@ -116,6 +140,19 @@ function party(model:PanelModel,inventory:boolean){
   }
   return html
 }
+function targets(m:PanelModel){
+  const g=m.game,s=g.state,skill=skillById(m.activeSkill)
+  let html=head('Choose a target',skill?skill.title:g.selected().map(u=>u.name).join(' · '))
+  html+=note(skill?'Choose an enemy to aim '+skill.title+'.':'Choose a foe to focus attacks. The information button shows strengths and conditions.')
+  if(hasSeals(s))html+=note('Break both flying Brass seals first. Until then, the Keeper takes 65% less damage.')
+  for(const u of g.enemies(true).sort((a,b)=>Number(a.kind==='warden')-Number(b.kind==='warden'))){
+    const cond=condition(g,u)
+    const hp=u.hp+' / '+u.maxHp+' health'
+    html+='<div class="ao-foeRow">'+row('targetOrder:'+u.id,u.name,hp+(cond==='Clear'?'':' · '+cond),icon('target'),u.id===s.target||u.id==='b1'||u.id==='b2'?'ao-highlight':'')+
+      button('inspect:'+u.id,'Inspect '+u.name,icon('info'),'ao-round')+'</div>'
+  }
+  return html
+}
 function inspect(g:Game,id:string){
   const u=g.unit(id)
   if(!u)return head('No target')
@@ -125,21 +162,39 @@ function inspect(g:Game,id:string){
     warden:'The second toll targets each ally. Spread apart. At the last toll the Keeper summons reinforcements.',
     ferry:'Ferryman of Kite Quay',scribe:'Keeper of the post office',...ROLES
   }
-  return head(u.name,u.faction==='foe'?'Hostile':'Ally')+statistics(g,u)+note(notes[u.kind])+
+  return head(u.name,u.faction==='foe'?'Hostile':'Ally')+statistics(g,u)+note(PROFILES[id]?.note??notes[u.kind])+
     line('Current action',u.intent||'Waiting')+
     (u.faction==='foe'?'<div class="ao-actions">'+chip('route:'+id,'Focus attacks','target','ao-primary')+'</div>':'')
+}
+function orderLabel(g:Game,o:Order){
+  const target=o.target?g.unit(o.target)?.name??PROP_NAMES[o.target]:''
+  const place=Math.abs(Math.round(o.x))+(o.x<0?'W':'E')+' '+Math.abs(Math.round(o.z))+(o.z<0?'N':'S')
+  if(o.kind==='spell'){
+    const skill=skillById(o.spell!)
+    const destination=skill?.aim==='self'?'':target||place
+    return (skill?.title??'Art')+(destination?' · '+destination:'')
+  }
+  if(o.kind==='move')return 'Move · '+place
+  if(o.kind==='hold')return 'Hold ground'
+  return (o.kind==='attack'?'Attack':'Approach')+(target?' · '+target:'')
 }
 function orders(model:PanelModel){
   const {game:g}=model,s=g.state
   let html=head('Tactical orders','Paused while open')
+  if(s.combat)html+='<div class="ao-actions">'+chip('panel:targets','Choose a target','target')+'</div>'
+  html+=subtitle('Difficulty')+'<div class="ao-switch">'+(Object.keys(DIFFICULTIES) as Difficulty[]).map(k=>
+    button('difficulty:'+k,DIFFICULTIES[k].label,DIFFICULTIES[k].label,s.difficulty===k?'is-active':'')).join('')+'</div>'+
+    note(DIFFICULTIES[s.difficulty].note)
   html+=subtitle('Formation')+'<div class="ao-switch">'+(['wedge','line','spread'] as Formation[]).map(k=>
     button('formation:'+k,k,icon(k)+k,s.formation===k?'is-active':'')).join('')+'</div>'
   html+=row('queue','Queue orders',model.queue?'On · Add up to five commands per ally.':'Off · A new order replaces the previous one.',icon(model.queue?'check':'plus'))
   html+=row('toggleAI','Basic attacks',s.partyAI?'Automatic against engaged targets.':'Manual only. Orders still work.',icon(s.partyAI?'check':'plus'))
   html+=row('togglePause','Pause on contact',s.autoPause?'On · Plan when a battle starts.':'Off · Combat proceeds in real time.',icon(s.autoPause?'check':'plus'))
-  html+='<div class="ao-actions">'+chip('hold','Hold ground','hand')+chip('clear','Clear orders','close')+chip('undo','Undo last','minus')+'</div>'
+  html+=row('wound','Pause on injury',s.pauseOnWound?'On · Pause at 30% health.':'Off · Continue after heavy damage.',icon(s.pauseOnWound?'check':'plus'))
+  html+=row('pace','Slow combat',s.pace===1?'Off · Normal battle speed.':'On · Battles run at 65% speed.',icon(s.pace===1?'plus':'check'))
+  html+='<div class="ao-actions">'+chip('hold',g.selected().some(u=>u.orders[0]?.kind==='hold')?'Release hold':'Hold ground','hand')+chip('clear','Clear orders','close')+chip('undo','Undo last','minus')+'</div>'
   for(const u of g.party(false)){
-    html+=line(u.name,u.orders.map(o=>o.spell??(o.kind==='move'?'Move':o.kind)+(o.target?' '+(g.unit(o.target)?.name??PROP_NAMES[o.target]??''):'')).join(' → ')||u.intent||'Ready')
+    html+=line(u.name,u.orders.map(o=>orderLabel(g,o)).join(' → ')||u.intent||'Ready')
   }
   return html
 }
@@ -147,6 +202,7 @@ const pages:Record<string,[string,string][]> = {
   Travel:[
     ['Move','Tap the ground or use WASD. Tap a person, chest or gate to approach. F finds the nearest interaction.'],
     ['Party','Select a companion with 1, 2 or 3. Use 4 to move everyone. Shift-select to group allies.'],
+    ['Touch','Hold a toolbar button to read its description. Tap the enemy health panel to target an enemy even when it is off screen.'],
     ['Camera','Drag to orbit. Scroll or pinch to zoom. Drag with two fingers or the right mouse button to pan. Press C to follow again.'],
     ['Journey','M opens the map, J the journal, I the pack. The current goal at top left opens the journal. Tap a destination on the map to approach.'],
     ['Rest','Use Camp outside battle. The first meal in each area is free. Itsuki on the quay also offers rest and trade.']
@@ -156,6 +212,8 @@ const pages:Record<string,[string,string][]> = {
     ['Arts','Use Q, E or R, then tap a foe, ally or spot. Homecoming can target a fallen party card. Focus refills over time.'],
     ['Tactics','Queue up to five actions with Shift or Queue. Hold ground attacks within reach. Open Orders to change formation and automatic attacks.'],
     ['Interrupt','Leave red circles before impact. Ren’s Bellbreaker interrupts an attack. Mio’s Aftertone can interrupt marked targets.'],
+    ['Refrain','Charge Refrain by rupturing marks and interrupting attacks. At three charges tap Refrain or press B to restore health and focus to standing allies.'],
+    ['Difficulty','Open Orders to choose Story, Voyage or Tactician. You can slow combat and turn on automatic pauses for heavy damage.'],
     ['Combos','Glass Rain or Red Thread applies a mark. Use Crosswind to consume it for extra damage. Use tea to restore health and focus or revive.']
   ],
   Records:[
@@ -175,20 +233,20 @@ function menu(m:PanelModel){
   html+='<div class="ao-menu-grid">'+[
     chip('panel:map','Map','map'),chip('panel:journal','Journal','journal'),chip('panel:party','Party','all'),
     chip('panel:inventory','Pack','bag'),chip('panel:orders','Orders','queue'),chip('panel:log','Events','log'),
-    !s.combat?chip('camp','Camp','camp'):chip('inspect:'+s.target,'Inspect','aim'),
+    !s.combat?chip('camp','Camp','camp'):chip('panel:targets','Targets','target'),
     chip('panel:guide','How to play','info'),chip('settings','Settings','menu'),
     chip('panel:save','Save','save'),chip('panel:load','Load','journal'),chip('panel:title','Title screen','arrow')
   ].join('')+'</div>'
-  html+=note('Time stands still while a page is open.')
+  html+=note(m.game.sessionOnly?'Device storage unavailable. Your saves will last for this tab only.':'Time stands still while a page is open.')
   return html
 }
 function loadPanel(g:Game,save:boolean){
   let html=head(save?'Save journey':'Load journey')
-  for(const slot of ['manual','auto','battle','ending'] as const){
+  for(const slot of ['manual','auto','battle','ending','afterword'] as const){
     if(save&&slot!=='manual')continue
     const info=g.saveInfo(slot)
     if(!info&&!save)continue
-    const label={manual:'Manual save',auto:'Last checkpoint',battle:'First contact',ending:'Before the final choice'}[slot]
+    const label={manual:'Manual save',auto:'Last checkpoint',battle:'First contact',ending:'Before the final choice',afterword:'Chosen ending'}[slot]
     const text=info?info.area+' · Rank '+info.rank+' · '+new Date(info.at).toLocaleString():'Empty slot'
     html+=row(save?'saveNow':'loadslot:'+slot,save?(info?'Replace manual save':'Save here'):label,text,icon(save?'save':'arrow'))
   }
@@ -197,7 +255,7 @@ function loadPanel(g:Game,save:boolean){
 export function renderPanel(m:PanelModel){
   const g=m.game,s=g.state
   if(s.dialogue)return dialogue(g)
-  if(s.ending)return ending(g)
+  if(s.ending)return m.showEndingText?ending(g):s.afterword?harbour(g):tableau(g)
   if(s.defeat)return defeat(g)
   let body=''
   switch(m.panel){
@@ -207,6 +265,7 @@ export function renderPanel(m:PanelModel){
     case 'menu':body=menu(m);break
     case 'orders':body=orders(m);break
     case 'inspect':body=inspect(g,m.inspectId);break
+    case 'targets':body=targets(m);break
     case 'guide':body=guide(m);break
     case 'save':case 'load':body=loadPanel(g,m.panel==='save');break
     case 'title':body=head('Return to title?')+note('Progress since the last save will be lost.')+'<div class="ao-actions">'+chip('exit','Return to title','arrow')+chip('back','Keep playing','play','ao-primary')+'</div>';break

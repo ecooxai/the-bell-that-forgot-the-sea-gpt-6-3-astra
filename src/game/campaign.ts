@@ -1,4 +1,4 @@
-import type {Hero,Option} from '../types'
+import type {Hero,Option,GameState,Afterword} from '../types'
 import {Engine} from './engine'
 import {MAPS} from '../maps'
 import {epilogue,objective,quests,campTitle} from './chapters'
@@ -9,7 +9,63 @@ const leave=option('Leave','close')
 const cont=(next:string)=>option('Continue',next)
 const end=option('Continue','close')
 export class Campaign extends Engine {
+  /** The pre-choice save stays untouched. This snapshot is only for replaying
+      the chosen ending after a visit to the quay. */
+  private ceremony?:GameState
+  private finish(key:string){
+    const s=this.state
+    s.dialogue=null;s.ending=key;s.endingTime=0;s.afterword=''
+    s.paused=false;s.hazards=[];s.fx=[];s.combat=false;s.target=''
+    s.units=this.party(false)
+    for(const u of s.units){
+      u.orders=[];u.active=false;u.intent='';this.animate(u,'idle')
+    }
+    this.keyboard={x:0,z:0}
+    this.ceremony=undefined
+    this.sound('victory')
+    this.write('afterword')
+  }
+  visitHarbour(view:Afterword='ume'){
+    const current=this.state
+    if(!current.ending||!['ume','itsuki','party'].includes(view))return false
+    if(current.area===2){
+      this.ceremony=structuredClone(current)
+      this.travel(0)
+      if(current.ending==='courier'){
+        current.units=current.units.filter(u=>u.id!=='nagi')
+      }
+      current.units=current.units.filter(u=>u.faction!=='foe')
+      current.selected=[]
+    }
+    const s=this.state
+    s.afterword=view;s.endingTime=0;s.fx=[]
+    for(const u of this.party(false)){
+      const paired=s.ending==='courier'
+      const x=u.kind==='nagi'?0:u.kind==='ren'?paired?-.72:-1.39:paired?.72:1.39
+      u.x=x;u.z=view==='party'?7.15+(u.kind==='nagi'?.38:0):10.65+(u.kind==='nagi'?0:.75)
+      if(view==='itsuki'){u.x=-2+x;u.z=6.65}
+      u.yaw=view==='party'?-x*.18-.1:0
+    }
+    const ume=this.unit('ume'),itsuki=this.unit('itsuki')
+    if(ume)ume.yaw=.28
+    if(itsuki)itsuki.yaw=-.24
+    this.sound('page')
+    return true
+  }
+  replayEnding(){
+    if(!this.state.ending)return false
+    if(this.state.area===0){
+      if(!this.ceremony)return this.load('afterword')
+      const id=this.state.sceneId+1
+      this.state=structuredClone(this.ceremony)
+      this.state.sceneId=id;this.state.sound=[]
+    }
+    this.state.endingTime=0;this.state.afterword=''
+    this.sound('gate')
+    return true
+  }
   newGame(){
+    this.ceremony=undefined
     const autoPause=this.state.autoPause
     this.fresh()
     this.state.autoPause=autoPause
@@ -76,11 +132,14 @@ export class Campaign extends Engine {
     const table:Record<string,[string,string]>={
       cache0:['knot','A knot tied by a sailor on her first crossing. The cut ends are still warm.'],
       cache1:['shell','A porcelain ear wrapped in sailcloth. Hold it to your chest and the tide keeps time with your heart.'],
+      cache3:['jet','A jet hairpin catches the light. A scrap of red sail still clings to the pin.'],
       cache2:['feather','A kite feather, blue as the water below. Every barb bears the name of someone who made it home.']
     }
     const [gift,line]=table[id]
     this.spend(id)
-    this.grant(gift);this.reward(5,10);this.story.tonics++
+    if(this.story.gifts.includes(gift))this.reward(0,relic(gift)?.price??22)
+    else this.grant(gift)
+    this.reward(5,10);this.story.tonics++
     this.say(id,'Mooring chest',line,option('Take '+relic(gift)!.title,'close',relic(gift)!.description+' Also 10 shells and tea.'))
   }
   private route(key:string):void{
@@ -88,13 +147,34 @@ export class Campaign extends Engine {
     const say=(speaker:string,line:string,...options:Option[])=>this.say(key,speaker,line,...options)
     if(key.startsWith('buy_'))return this.buy(key.slice(4))
     if(key.startsWith('cache'))return this.chest(key)
+    if(key.startsWith('sort_')){
+      const [,name,letter]=key.split('_')
+      const lamp='lantern'+name
+      const right=name==='Moon'?'Blue':name==='Wind'?'Red':'White'
+      if(letter!==right){
+        this.sound('no')
+        return say(name+' lamp','The envelope slips straight back out. '+(name==='Moon'?'The moon answers only blue silk.':name==='Wind'?'Blue goes to the moon. Red wax must stay dry.':'The moon wants blue. The tide would spoil the wax.'),
+          option('Try a different letter',lamp),leave)
+      }
+      this.spend(lamp)
+      const text=name==='Tide'?'Tide lamp. A child sent a drawing of the quay, with a ship’s rudder underneath.':
+        name==='Moon'?'Moon lamp. Itsuki copied the first charter in blue ink before the council changed the wording.':
+        'Wind lamp. Toma climbed below the quay and found a cable bound for the mast.'
+      this.flag(lamp,text,9,6)
+      this.fx('aura',this.object(lamp)!,'#ffdb79',1.7,1.4);this.sound('loot')
+      const count=['lanternTide','lanternMoon','lanternWind'].filter(id=>f[id]).length
+      return say(name+' lamp',text.slice(text.indexOf('.')+2),option('Read the postmark','close',count+' of 3 letters delivered'+(count===3?' · Open the northern dispatch box.':'')))
+    }
     switch(key){
       case 'close':return this.close()
       case 'itsuki':
         if(f.commission){
           const opts=[]
           if(f.ledger&&!f.confessed)opts.push(option('Why is your seal in the ledger?','confront','Ask about the substitution.'))
-          if(f.answered)opts.push(option('What opens the northern gate?','tuneHint'))
+          if(f.answered){
+            opts.push(option('What opens the northern gate?','tuneHint'))
+            if(!f.lostMail)opts.push(option('Where did the letters go?','lostRoute'))
+          }
           opts.push(option('Trade keepsakes and tea','market',this.story.coins+' shells'),option('Rest at the sail loft','inn'),leave)
           return say('Itsuki',f.confessed?'I’ve spent all morning practising my signature. This time it goes on the confession.':'Tell me you found that boat’s owner. The post office is running out of excuses.',...opts)
         }
@@ -110,6 +190,7 @@ export class Campaign extends Engine {
         this.flag('commission','Itsuki recognised the old ferry stamp. Find Ume at the western dock.',10)
         return say('Itsuki','Ume still runs the western ferry. Show her the stamp. And Nagi, there is a reason the tide brought this back today. The bell rings again at sunset.',
           option('Find Ume','close','Tap a name to approach. Use the map to locate people and gates.'),option('Browse the stall first','market'))
+      case 'lostRoute':return say('Itsuki','The old post office is still down there, under the islands. Look for the mail lift on the southwest bank of Glassreed Walk. Nobody has gone down since Toma.')
       case 'market':return this.shop()
       case 'inn':
         this.recover(true);this.sound('heal')
@@ -198,6 +279,48 @@ export class Campaign extends Engine {
         this.spend('reedWest')
         return say('Two voices','Hoist up high where the white sails fly. Then halfway down, hear the buoy call home. Mio is still singing when the reed falls quiet.',
           option('Carry the west verse','close','Mio has more to say in her party record.'))
+      case 'toPost':
+        return say('The mail lift','A bell pull disappears below the stone. A notice is pinned to the rope. “Sunken Post. Undelivered letters kept until the end of the world.”',
+          option('Ride down to the Sunken Post','descend','Optional crossing · Two patrols and a lost mail route.'),
+          option('Read the faded notice','postHint'),leave)
+      case 'postHint':return say('Route notice','Three lamps, three letters. Carry one letter to each lamp. No red wax near water. No cloth in the wind. The moon answers only blue silk.')
+      case 'descend':
+        this.flag('postVisit','Below the islands, a mail boat lies wrecked. Sort its three letters at the Tide, Wind and Moon lamps.')
+        this.travel(3)
+        if(!f.postWelcome){
+          this.flag('postWelcome')
+          return say('Mio','We’re under the whole harbour. See the marks on the beams? I thought those were cracks. They’re the ribs of a ship.',
+            option('Unfold the mail sack','mailbag'))
+        }
+        return
+      case 'mailbag':return say('Nagi','Three letters survived. A fold of white paper, a strip of blue silk and a knot of red wax. The postmaster left instructions under the lid.',
+        option('Read the route notice','postHint'),option('Look for the lamps','close'))
+      case 'fromPost':return say('The mail lift','A draft carries the scent of sun-warmed reeds down the cable.',option('Rise to Glassreed Walk','upPost'),leave)
+      case 'upPost':return this.travel(1)
+      case 'lanternTide':case 'lanternMoon':case 'lanternWind':{
+        const name=key.slice(7)
+        const options=[]
+        if(!f.lanternTide)options.push(option('A fold of white paper','sort_'+name+'_White'))
+        if(!f.lanternMoon)options.push(option('A strip of blue silk','sort_'+name+'_Blue'))
+        if(!f.lanternWind)options.push(option('A knot of red wax','sort_'+name+'_Red'))
+        options.push(leave)
+        return say(name+' lamp','No red wax near water. No cloth in the wind. The moon answers only blue silk. Which letter belongs here?',...options)
+      }
+      case 'lostMail':
+        if(!f.lanternTide||!f.lanternMoon||!f.lanternWind)return say('Dead letters','Three brass locks seal the dispatch box. Deliver one letter to each lamp to turn the keys.')
+        if(!this.clearGroup(['d1','d2','d3']))return say('Dead letters','The north patrol still guards the dispatch box.')
+        return say('Ren','I think this is Aoi’s charter. There’s a ship’s drawing on the back, with little houses along the deck. That one in the corner is the post office.',
+          option('Read the original charter','charter'))
+      case 'charter':return say('Articles of passage','For every winter spent at anchor, the town shall pay one name to the tide. No fare is charged to a vessel under sail.',
+        option('Turn over the final page','charter2'))
+      case 'charter2':
+        this.spend('lostMail')
+        this.flag('lostMail','The original charter calls Aoi a ship. A vessel under sail owes no names. We can now raise the sails at the tide bell.',32,16)
+        this.grant('stamp');this.sound('rank')
+        return say('Toma’s handwriting','Nagi, if the first letter reached you, this one is for everyone. Aoi has a keel. It has a rudder. I checked. All it needs now is the nerve to leave.',
+          option('Take the charter north','close','Fourth ending unlocked · Wear the postmark to shorten hostile effects.'))
+      case 'sails':return say('Ren','The charter is right. If we sail, the debt ends. But this is the safest anchorage on the coast. We may never see it again.',
+        option('Raise every sail in Aoi','finish_sails'),option('Wait for calmer water','bell'))
       case 'toBelfry':{
         if(!f.east&&!f.west)return say('Glass gate','The gate has no handle. A reed on each bank hums part of a tune. Bring at least one verse.')
         if(!this.clearGroup(['g1','g2','g3']))return say('Glass gate','Three sentries guard this crossing. Their lights must go out before the gate will open.')
@@ -252,13 +375,14 @@ export class Campaign extends Engine {
         if(key==='mercy')this.flag('mercy')
         else this.flag('resolve')
         return say('The Keeper','There is one order I cannot disobey. Guard the bell. Please make it quick.',
-          option('Face the Keeper','close','Break a cast with Bellbreaker. Spread out for the second toll.'))
+          option('Face the Keeper','close','Break both flying Brass seals first. Spread out at the second toll.'))
       case 'bell':{
         if(!f.keeper)return say('The tide bell','A hand of hammered bronze covers the clapper. Face the Keeper first.')
         const choices=[option('Break the bell','shore','Free all names. Aoi must return to the sea.'),
           option('Sign the ledger','courier','Spare the city. Nagi takes the Keeper’s place.')]
         if(f.reunited)choices.push(option('Ask the harbour to sing','choir','Let every neighbour share the burden.'))
         else choices.push(option('Find another way','otherWay','The two verses can still reach Ume.'))
+        if(f.lostMail)choices.push(option('Unroll the original charter','sails','Give up the anchorage. Sail Aoi into open water.'))
         choices.push(leave)
         s.dialogue=null;this.write('ending')
         return say('Nagi','The bell is warm. Under my hand, thousands of voices wait for me to decide what their names are worth.',...choices)
@@ -270,11 +394,8 @@ export class Campaign extends Engine {
         option('Leave her the red scarf','finish_courier'),option('Take your hand away','bell'))
       case 'choir':return say('Ume, from the quay','Nagi! Tell that great brass fool the entire harbour is here. Half of us can’t carry a tune. Will that do?',
         option('Count them in','finish_choir'),option('Wait a moment','bell'))
-      case 'finish_shore':case 'finish_courier':case 'finish_choir':
-        s.dialogue=null;s.ending=key.slice(7);s.paused=false
-        this.fx('aura',this.object('bell')!,'#ffdb87',6,2)
-        this.sound('victory')
-        return
+      case 'finish_shore':case 'finish_courier':case 'finish_choir':case 'finish_sails':
+        return this.finish(key.slice(7))
       case 'camp':{
         const used=f['rested_'+s.area]
         const choices=[option(used?'Brew tea for the party':'Share a meal',used?'teaCamp':'rest',used?'Use 1 tide tea to recover fully.':'Restore the whole party once in this area.')]
@@ -290,7 +411,8 @@ export class Campaign extends Engine {
         this.flags['rested_'+s.area]=true;this.recover(true);this.sound('heal')
         return say(campTitle(s),['A brass kettle sings on the quay. Ren catches Nagi stealing the largest plum and very carefully looks away.',
           'Salt collects on your boots as the soup simmers. Mio sets aside a fourth bowl for a man she almost remembers.',
-          'The broth tastes faintly of copper. Three spoons tap three bowls, low, high, middle.'][s.area],option('Return fully rested','close'))
+          'The broth tastes faintly of copper. Three spoons tap three bowls, low, high, middle.',
+          'Ink beads on the oilcloth. Somewhere in the hold a paper bird unfolds itself with a sigh.'][s.area],option('Return fully rested','close'))
       case 'talk_nagi':
         return say('Nagi',f.ledger?'Ten years since a stranger bought me a life. I spent most of today wondering how to repay him. Now I think I’ll start by learning how he takes his tea.':
           'You know what people write at the bottom of letters? “Forgive my handwriting.” As though the people who love them wouldn’t know a single crooked stroke anywhere.')

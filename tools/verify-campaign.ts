@@ -1,3 +1,5 @@
+import {mkdirSync,writeFileSync} from 'node:fs'
+import {storagePrefix} from '../src/game/persistence'
 import assert from 'node:assert/strict'
 import {Game} from '../src/game'
 import {distance,PARTY} from '../src/game/codex'
@@ -6,6 +8,36 @@ import type {Unit} from '../src/types'
 
 let g = new Game()
 const store=new Map<string,string>()
+const dir='tmp/ending-fixtures'
+mkdirSync(dir,{recursive:true})
+function fixture(name:string){
+  writeFileSync(dir+'/'+name+'.json',JSON.stringify(Object.fromEntries(store)))
+}
+function verifyEnding(name:string){
+  const savedBefore=store.get(storagePrefix+'ending')
+  const savedManual=store.get(storagePrefix+'manual')
+  const epilogue=new Game()
+  assert(epilogue.continueGame())
+  assert.equal(epilogue.state.ending,name)
+  const time=epilogue.state.time
+  epilogue.advance(.2)
+  assert.equal(epilogue.state.time,time,'cinematic advanced battle clock')
+  assert(epilogue.state.endingTime>0)
+  for(const loc of ['ume','itsuki','party'] as const){
+    assert(epilogue.visitHarbour(loc))
+    assert.equal(epilogue.state.area,0)
+    assert.equal(epilogue.state.afterword,loc)
+    assert.equal(!!epilogue.unit('nagi'),name!=='courier')
+    assert(!epilogue.save())
+  }
+  assert(epilogue.replayEnding())
+  assert.equal(epilogue.state.area,2)
+  assert.equal(epilogue.state.ending,name)
+  assert.equal(epilogue.state.endingTime,0)
+  assert.equal(savedBefore,store.get(storagePrefix+'ending'))
+  assert.equal(savedManual,store.get(storagePrefix+'manual'))
+  fixture(name)
+}
 Object.defineProperty(globalThis,'localStorage',{value:{
   setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k),
   removeItem:(k:string)=>store.delete(k)
@@ -85,6 +117,20 @@ visit('ledger');pick('ledger2','ledger3','close')
 visit('itsuki');pick('confront','speakTruth','close')
 visit('ume');pick('answer','bringHome','close')
 visit('toGarden');pick('crossWalk')
+visit('toPost');pick('descend','mailbag','postHint','close')
+visit('lanternTide');pick('sort_Tide_Red','lanternTide','sort_Tide_White','close')
+visit('lanternMoon');pick('sort_Moon_Blue','close')
+visit('cache3');pick('close')
+visit('lanternWind');pick('sort_Wind_Red','close')
+visit('lostMail');pick('charter','charter2','close')
+assert(g.state.story.flags.lostMail)
+assert(g.equip('ren','stamp'))
+assert(g.save())
+const archived=JSON.parse(JSON.stringify(g.state.story))
+g=new Game();assert(g.continueGame());assert.equal(g.state.area,3)
+assert.deepEqual(g.state.story,archived)
+assert.equal(g.state.props.filter(p=>p.active).length,1)
+visit('fromPost');pick('upPost')
 visit('reedEast');pick('renHand','renVerse','close')
 assert(g.talk('ren'));pick('renBond','close')
 visit('reedWest');pick('mioVerse','close')
@@ -102,10 +148,10 @@ visit('toBelfry');pick('trial','trialStart');step(25);fight()
 visit('toBelfry');pick('tune1','dissonance','tune1','tune2','tune3','tuned','enterBelfry')
 visit('cache2');pick('close')
 visit('bell');pick('choir','finish_choir')
-assert.equal(g.state.ending,'choir')
-for(const end of ['shore','courier']){
+assert.equal(g.state.ending,'choir');verifyEnding('choir')
+for(const end of ['shore','courier','sails']){
   assert(g.load('ending'))
-  visit('bell');pick(end,'finish_'+end);assert.equal(g.state.ending,end)
+  visit('bell');pick(end,'finish_'+end);assert.equal(g.state.ending,end);verifyEnding(end)
 }
 assert(g.state.story.flags.trialClear)
 assert(g.state.story.flags.reunited)

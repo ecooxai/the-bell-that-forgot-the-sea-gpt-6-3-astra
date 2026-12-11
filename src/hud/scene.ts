@@ -1,6 +1,7 @@
 import type {Game} from '../game'
 import type {HudHooks,Point,Hero,Unit} from '../types'
 import {MAPS} from '../maps'
+import {group,wakeHint,hasSeals} from '../game/encounters'
 import {PARTY,NAMES,heroSkills,PROP_NAMES,COLORS,distance,skillById,clamp,effectList} from '../game/codex'
 import {button,esc,icon} from './glyph'
 import type {PanelModel} from './panels'
@@ -112,13 +113,20 @@ export class SceneUI{
     replace(this.extras,button('tea','Tide tea · heal or revive selected ally',icon('tea')+'<span>'+(s.itemsCD>0?Math.ceil(s.itemsCD)+'s':s.story.tonics)+'</span>','ao-tea')+
       (s.combat||s.paused?button('queue','Append orders (Shift)',icon('queue')+'<span>Queue</span>','ao-queue '+(m.queue||m.shift?'is-active':'')):button('camp','Camp',icon('camp')+'<span>Camp</span>','ao-camp'))+
       button('panel:orders','Tactical orders',icon(s.formation)+'<span>Orders</span>','ao-orders'))
-    const target=g.unit(s.target)
+    const target=g.unit(s.target)??(s.combat?g.enemies(true)[0]:undefined)
     const queued=m.queue||m.shift
     const focused=target?.active&&target.hp>0
     let context=''
     if(s.combat||s.paused){
-      context+='<div class="ao-clock"><i></i>'+(s.paused?'Tactical pause':'In battle')+(queued?' · Queue':'')+'</div>'
-      if(focused)context+=button('inspect:'+target.id,'Inspect '+target.name,'<span>'+esc(target.name)+'</span><b>'+target.hp+' / '+target.maxHp+'</b>'+icon('info'),'ao-target')
+      const sealed=hasSeals(s)
+      const clock=sealed&&!s.paused?'Break the seals':s.paused?'Tactical pause':'In battle'
+      context+='<div class="ao-clock"><i></i>'+clock+(queued?' · Queue':'')+'</div>'
+      if(focused)context+=button('panel:targets','Choose a target · '+target.name,'<span>'+esc(target.name)+'</span><b>'+target.hp+' / '+target.maxHp+'</b>'+icon('target'),'ao-target')
+    }
+    if(s.combat){
+      const ready=s.resonance===3
+      context+='<div class="ao-refrain">'+button('refrain',ready?'Refrain · Recover health and focus (B)':'Charge Refrain with interrupts or ruptures',
+        icon('star')+'<span>Refrain</span><b>'+s.resonance+'/3</b>',ready?'is-ready':'')+'</div>'
     }
     replace(this.context,context)
     const skill=skillById(m.activeSkill||m.hoverSkill)
@@ -126,8 +134,14 @@ export class SceneUI{
       const aim=skill.aim==='foe'?'Choose a foe':skill.aim==='ally'?'Choose an ally':skill.aim==='ground'?'Choose a location':'Cast on self'
       replace(this.callout,'<div class="ao-tip"><div><b>'+esc(skill.title)+' · '+aim+'</b><small>'+esc(skill.body)+'</small></div>'+
         (m.activeSkill?button('cancel','Cancel targeting',icon('close'),'ao-round'):'')+'</div>')
-    }else if(s.combat&&s.paused&&!s.story.flags.down_q1){
-      replace(this.callout,'<div class="ao-tip"><div><b>Choose an ally, then an art or target.</b><small>Tap Resume to carry out your orders.</small></div></div>')
+    }else if(s.combat&&s.paused){
+      const foe=focused?target:g.enemies(true)[0]
+      let hint=wakeHint[group(foe?.id??'')]??'Give each ally an order.'
+      if(s.area===2&&!hasSeals(s))hint='Spread apart. Interrupt the Keeper’s next cast.'
+      if(s.hazards.length)hint='Move out of danger or interrupt the caster.'
+      const queued=g.party().filter(u=>u.orders.length).map(u=>u.name+' · '+u.orders.length)
+      const summary=queued.length?queued.join('   /   '):'Choose an ally and an art, then tap Resume.'
+      replace(this.callout,'<div class="ao-tip"><div><b>'+esc(hint)+'</b><small>'+summary+'</small></div></div>')
     }else if(!s.story.flags.commission&&s.area===0&&s.time<14&&!s.combat){
       replace(this.callout,'<div class="ao-hint">Tap Itsuki to talk · Drag to orbit</div>')
     }else replace(this.callout,'')
@@ -137,6 +151,11 @@ export class SceneUI{
   private label(id:string,p:Point,content:string,cls:string,action='',width=0){
     const {width:w,height:h}=this.m
     if(p.x<-24||p.z<-20||p.x>w+24||p.z>h+20)return
+    if(cls.includes('ao-label')){
+      const top=h<480?57:w<550?72:106
+      if(p.z<top&&(p.x<w*.34||p.x>w*.72))return
+      if(p.z>h-(h<480?84:w<550?125:156))return
+    }
     this.currentSet.add(id)
     let e=this.nodes.get(id)
     if(!e){
@@ -174,11 +193,12 @@ export class SceneUI{
         continue
       }
       if(friend){
+        if(s.combat)continue
         this.label('npc'+u.id,p,icon('talk')+esc(u.name),'ao-label '+(u.id===objective?'ao-current':''),'unit:'+u.id,83)
       }else if(foe||s.combat||u.id===hoverId||this.m.activeSkill==='chime'){
-        const showName=u.id===hoverId||u.id===s.target||party&&this.m.activeSkill==='chime'||u.kind==='warden'
+        const showName=u.id==='b1'||u.id==='b2'||u.id===hoverId||u.id===s.target||party&&this.m.activeSkill==='chime'||u.kind==='warden'
         const name=showName?'<b>'+esc(u.name)+'</b>':''
-        const status=u.stunned>0?'Stun':u.marked>0?'Mark':u.shield>0?'+'+u.shield:''
+        const status=u.stunned>0?'Stun':u.marked>0?'Mark':u.shield>0?'+'+u.shield:u.slowed>0?'Slow':u.kind==='warden'&&hasSeals(s)?'Sealed':u.buff>0?'Haste':''
         const bars='<i><i style="width:'+scale(u.hp,u.maxHp)+'"></i></i>'
         const cls='ao-status '+(foe?'hostile':'friendly')+(u.id===s.target?' ao-aimed':'')
         this.label('hp'+u.id,p,name+bars+(status?'<small>'+status+'</small>':''),cls,'unit:'+u.id,showName?84:44)
@@ -186,23 +206,35 @@ export class SceneUI{
     }
     for(const item of s.props){
       if(!item.active||s.combat)continue
-      const p=project(item,item.kind==='bell'?4:item.kind==='gate'?2.6:1.45)
+      let p=project(item,item.kind==='bell'?4:item.kind==='gate'?2.6:1.45)
       if(!p)continue
+      let under=false
+      if(item.kind==='gate'){
+        const projected=p
+        const blocked=g.party().some(a=>{
+          const head=project(a,1.1),feet=project(a,0)
+          return head&&feet&&Math.abs(head.x-projected.x)<(w<550?76:92)&&Math.abs(head.z-projected.z)<Math.abs(feet.z-head.z)+30
+        })
+        if(blocked){
+          const ground=project(item,.02)
+          if(ground){p={x:ground.x,z:ground.z+(w<550?41:63)};under=true}
+        }
+      }
       const target=item.id===objective
       const near=distance(g.leader(),item)<6
       const named=target||near||item.id===hoverId
-      this.label('p'+item.id,p,icon(item.kind)+(named?esc(PROP_NAMES[item.id]):''),'ao-label '+(target?'ao-current':'')+(named?'':' ao-small'),'unit:'+item.id,named?113:28)
+      this.label('p'+item.id,p,icon(item.kind)+(named?esc(PROP_NAMES[item.id]):''),'ao-label '+(target?'ao-current':'')+(named?'':' ao-small')+(under?' ao-under':''),'unit:'+item.id,named?113:28)
     }
     for(const f of s.fx){
       if(f.kind!=='float')continue
       const p=project(f,2.25+f.age*1.4)
       if(!p)continue
-      p.x+=((f.id%7)-3)*4
-      this.label('fl'+f.id,p,'<span style="color:'+f.color+';opacity:'+clamp((1-f.age/f.duration)*2,0,1)+'">'+esc(f.text??'')+'</span>','ao-float')
+      p.x+=((f.id%7)-3)*6
+      this.label('fl'+f.id,p,'<span style="color:'+f.color+';opacity:'+clamp((1-f.age/f.duration)*2,0,1)+'">'+esc(f.text??'')+'</span>','ao-float','',32)
     }
     for(const a of s.hazards){
       const p=project(a,.22)
-      if(p)this.label('ha'+a.id,p,a.left.toFixed(1),'ao-count')
+      if(p)this.label('ha'+a.id,p,(a.kind==='mend'?'Heal ':'')+a.left.toFixed(1),'ao-count'+(a.kind==='mend'?' ao-mending':''))
     }
     for(const [id,node]of this.nodes)if(!this.currentSet.has(id)){node.remove();this.nodes.delete(id)}
     if(s.paused&&!this.m.panel){

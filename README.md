@@ -2,7 +2,7 @@
 
 A letter washes ashore at Kite Quay, addressed to Nagi and postmarked ten winters ago. Nagi, Ren and Mio follow it across the floating islands of Aoi. The story, stylized 3D models, animation, maps, effects and music are original to this project.
 
-This is a browser party RPG with real-time combat and tactical pause. Development is in progress. The scope is one self-contained adventure with three party members and three areas.
+This is a browser party RPG with real-time combat and tactical pause. Development is in progress. The scope is one self-contained adventure with three party members and four areas, including an optional route through the Sunken Post.
 
 ## Run locally
 

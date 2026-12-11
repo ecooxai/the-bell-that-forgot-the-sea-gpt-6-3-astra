@@ -14,8 +14,10 @@ const key=k=>p.keyboard.press(k)
 const shot=name=>p.locator('#stage').screenshot({path:dir+'/'+name+'.png'})
 const advance=(seconds=0)=>p.evaluate(seconds=>{
   const a=window.aoi
-  for(let n=0;n<30*seconds;n++)a.game.advance(1/30)
-  a.rig.update(a.game.state,1,false,true)
+  for(let n=0;n<30*seconds;n++){
+    a.game.advance(1/30)
+    a.rig.update(a.game.state,1/30,false)
+  }
   a.frame(.001)
 },seconds)
 const dialogue=async(k)=>check.equal(await p.evaluate(()=>window.aoi.game.state.dialogue?.key??null),k)
@@ -61,10 +63,23 @@ try{
     if(!e)return null
     return a.rig.project(e,1)
   })
-  console.log('Picked foe',victim);if(victim)await p.mouse.click(victim.x,victim.z)
+  check(victim,'No projected foe in view')
+  await p.mouse.move(victim.x+12,victim.z+15)
+  await advance(.3)
+  await shot('preview')
+  await p.mouse.click(victim.x,victim.z)
   check(await p.evaluate(()=>window.aoi.game.unit('mio').orders.length>0),'Mio targeting failed')
-  await key('Space');await advance(1)
+  await tap('panel:orders')
+  check.match(await p.locator('.ao-sheet').innerText(),/Glass Rain/)
+  await tap('difficulty:story')
+  await tap('difficulty:voyage')
+  await tap('pace')
+  await tap('pace')
+  await key('Escape')
+  await key('Space');await advance(.65)
   await shot('impact')
+  await advance(3.9)
+  await shot('danger')
   await p.evaluate(()=>{window.aoi.game.newGame();window.aoi.frame(.001)})
   for(const [w,h]of [[1366,768],[390,844],[320,560],[600,300]]){
     await p.setViewportSize({width:w,height:h})

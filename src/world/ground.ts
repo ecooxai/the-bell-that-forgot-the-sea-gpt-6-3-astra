@@ -195,7 +195,7 @@ export function terrace(area:number) {
     }
   }
   for(const p of map.props)shade(p.x+.15,p.z-.07,p.r*1.68,p.r*1.36,-.64,'#30334d')
-  for(const [j,[x,z]] of rim.entries()){
+  if(area!==1)for(const [j,[x,z]] of rim.entries()){
     const next=rim[(j+1)%rim.length]
     path([[x,z],next],'#30334180',.83)
     path([[x,z],next],area===2?'#d59c61':'#ffe3a4',.71)
@@ -204,11 +204,22 @@ export function terrace(area:number) {
   const texture=new T.CanvasTexture(tile)
   texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4
   const geometry=new T.BufferGeometry()
-  const pos:number[]=[],uv:number[]=[],indices:number[]=[]
+  const pos:number[]=[0,0,0],uv:number[]=[.5,.5],indices:number[]=[]
+  const points:[number,number][]=[]
   for(let j=0;j<rim.length;j++){
-    const [x,z]=rim[j]
+    const [x,z]=rim[j],[xx,zz]=rim[(j+1)%rim.length]
+    const count=area===1?Math.ceil(Math.hypot(xx-x,zz-z)/.695):1
+    for(let n=0;n<count;n++){
+      const u=n/count,v=x+(xx-x)*u,w=z+(zz-z)*u
+      const jitter=area===1?.21+.27*Math.cos(v*1.04+w*.38)+.29*Math.sin(w*1.14+v*.57)+rand()*.36:0
+      const angle=Math.atan2(v,w)
+      points.push([v+Math.sin(angle)*jitter,w+Math.cos(angle)*jitter])
+    }
+  }
+  for(let j=0;j<points.length;j++){
+    const [x,z]=points[j]
     pos.push(x,0,z);uv.push(.5+x/span,.5-z/span)
-    if(j>1)indices.push(0,j,j-1)
+    indices.push(0,(j+1)%points.length+1,j+1)
   }
   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))

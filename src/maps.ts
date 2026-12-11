@@ -47,6 +47,7 @@ export const MAPS: AreaDef[] = [
       { id: 'ruin', x: 9, z: -10, r: 1.55 }
     ],
     props: [
+      { kind: 'gate', id: 'toPost', x: -4.81, z: 10.32, r: .74 },
       { kind: 'gate', id: 'toQuay', x: 0, z: 14.75, r: .75 },
       { kind: 'memory', id: 'reedEast', x: 9.4, z: -2.6, r: .56 },
       { kind: 'memory', id: 'reedWest', x: -9.25, z: -2.4, r: .56 },
@@ -85,6 +86,39 @@ export const MAPS: AreaDef[] = [
       { kind: 'warden', id: 'kami', x: 0, z: -4.7 },
       { kind: 'wisp', id: 'b1', x: -3.8, z: -5.8, yaw: .42 },
       { kind: 'wisp', id: 'b2', x: 3.8, z: -5.8, yaw: -.42 }
+    ]
+  },
+  {
+    name: 'The Sunken Post', subtitle: 'Letters beneath the tide',
+    spawn: { x: 0, z: 11.35 }, returnSpawn: { x: 0, z: 11.35 },
+    obstacles: [
+      { id: 'tidepool', x: -5.5, z: 6.9, r: 3.24 },
+      { id: 'tidepool', x: 5.82, z: 4.7, r: 3.17 },
+      { id: 'tidepool', x: -6.6, z: -4.5, r: 3.51 },
+      { id: 'tidepool', x: 5.87, z: -7.38, r: 3.41 },
+      { id: 'wreck', x: .03, z: -1.44, r: 1.68 },
+      { id: 'lily', x: -11.7, z: 11.8, r: 1.7 },
+      { id: 'lily', x: 10.97, z: 12.72, r: 1.53 },
+      { id: 'postbox', x: -11.97, z: 3.48, r: .9 },
+      { id: 'postbox', x: 11.67, z: -1.27, r: .88 },
+      { id: 'wreck', x: -8.4, z: -12.68, r: 1.57 },
+      { id: 'lily', x: 11.65, z: -12.4, r: 1.62 }
+    ],
+    props: [
+      { kind: 'gate', id: 'fromPost', x: 0, z: 14.62, r: .74 },
+      { kind: 'memory', id: 'lanternTide', x: 8.9, z: 9.16, r: .63 },
+      { kind: 'memory', id: 'lanternMoon', x: -9.65, z: 1.18, r: .63 },
+      { kind: 'memory', id: 'lanternWind', x: 11.29, z: -7.2, r: .63 },
+      { kind: 'chest', id: 'cache3', x: -11.58, z: -9.53, r: .57 },
+      { kind: 'memory', id: 'lostMail', x: -.8, z: -13.22, r: .62 }
+    ],
+    units: [
+      { kind: 'wraith', id: 'p1', x: -.7, z: 3.15 },
+      { kind: 'wisp', id: 'p2', x: 1.65, z: 2.14, yaw: -.28 },
+      { kind: 'wisp', id: 'p3', x: -2.69, z: 1.13, yaw: .47 },
+      { kind: 'wraith', id: 'd1', x: .36, z: -8.78 },
+      { kind: 'wraith', id: 'd2', x: -2.63, z: -9.17, yaw: .39 },
+      { kind: 'wisp', id: 'd3', x: .05, z: -11.06 }
     ]
   }
 ]

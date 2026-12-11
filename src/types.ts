@@ -33,7 +33,7 @@ export interface Order extends Point {
   target?:string; spell?:string
 }
 export interface Hazard extends Point {
-  id:number; owner:string; kind:'nova'|'drain'|'crash'; r:number; left:number; total:number; power:number
+  id:number; owner:string; kind:'nova'|'drain'|'crash'|'mend'|'mark'; r:number; left:number; total:number; power:number
 }
 export type Formation='wedge'|'line'|'spread'
 export interface Story {
@@ -46,7 +46,11 @@ export interface Dialogue {
   key:string;speaker:string;line:string;options:Option[]
 }
 export interface LogEntry {id:number;kind:string;text:string}
+export type Afterword='ume'|'itsuki'|'party'
+export type Difficulty='story'|'voyage'|'tactics'
 export interface GameState {
+  reducedMotion?:boolean; endingTime:number; afterword:Afterword|''
+  difficulty:Difficulty; pace:1|0.65; resonance:number; pauseOnWound:boolean
   area:number; time:number; units:Unit[]; props:SceneProp[]; fx:FX[]; hazards:Hazard[]
   selected:string[]; paused:boolean; combat:boolean; story:Story
   dialogue:Dialogue|null; defeat:boolean; ending:string; log:LogEntry[]

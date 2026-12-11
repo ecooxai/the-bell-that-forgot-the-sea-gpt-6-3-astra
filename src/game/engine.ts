@@ -4,20 +4,8 @@ import type {Skill} from './codex'
 import {MAPS} from '../maps'
 import {resolve} from './motion'
 
-const KEY='aoi-bell-v1-'
-export type SaveSlot='manual'|'auto'|'battle'|'ending'
-type Save={schema:number;at:number;state:GameState}
-function validate(data:unknown):data is Save{
-  const d=data as Save
-  if(!d||d.schema!==1||!d.at||!d.state)return false
-  const s=d.state
-  return !!MAPS[s.area]&&Number.isFinite(s.time)&&Array.isArray(s.units)&&Array.isArray(s.props)&&
-    Array.isArray(s.log)&&Array.isArray(s.selected)&&Array.isArray(s.hazards)&&Array.isArray(s.fx)&&
-    !!s.story&&!!s.story.flags&&s.story.rank>0&&Array.isArray(s.story.gifts)&&
-    !s.ending&&!s.defeat&&s.units.every(u=>u&&Number.isFinite(u.x)&&Number.isFinite(u.z)&&
-      typeof u.id==='string'&&Array.isArray(u.orders)&&Number.isFinite(u.hp))&&
-    PARTY.every(id=>s.units.some(u=>u.id===id&&u.faction==='party'))
-}
+import {deserialize,storagePrefix as KEY,schema} from './persistence'
+export type SaveSlot='manual'|'auto'|'battle'|'ending'|'afterword'
 
 export class Engine{
   state=initialState()
@@ -25,6 +13,9 @@ export class Engine{
   protected keyboard:Point={x:0,z:0}
   private memory:Partial<Record<SaveSlot,string>>={}
   private sequence=0
+  private lastSaveMs=0
+  sessionOnly=false
+  overlay=false
   private campaign=0
   protected get flags(){return this.state.story.flags}
   protected get story(){return this.state.story}
@@ -35,7 +26,7 @@ export class Engine{
   selected(living=true){return this.party(living).filter(u=>this.state.selected.includes(u.id))}
   leader(){return this.unit(this.state.selected[0])??this.party()[0]??this.party(false)[0]}
   get busy(){return !!(this.state.defeat||this.state.ending||this.state.dialogue)}
-  get frozen(){return this.busy||this.state.paused}
+  get frozen(){return this.busy||this.state.paused||this.overlay}
   protected next(){return ++this.state.serial}
   sound(text:string){
     const list=this.state.sound
@@ -90,8 +81,8 @@ export class Engine{
     u.maxMp=base.maxMp+6*rank+(this.has(u,'shell')?22:0)+(u.kind==='mio'&&this.flags.mioBond?12:0)
     u.power=base.power+2*rank+(this.has(u,'feather')?5:0)+(this.trained(u,'swift')?4:0)
     u.speed=base.speed*(this.trained(u,'swift')?1.18:1)
-    if(u.hp>0)u.hp=clamp(u.hp+Math.max(0,u.maxHp-hp),1,u.maxHp)
-    u.mp=clamp(u.mp+Math.max(0,u.maxMp-mp),0,u.maxMp)
+    if(u.hp>0)u.hp=clamp(u.hp+u.maxHp-hp,1,u.maxHp)
+    u.mp=clamp(u.mp+u.maxMp-mp,0,u.maxMp)
   }
   grant(id:string){
     const item=relic(id)
@@ -116,23 +107,33 @@ export class Engine{
   protected read(slot:SaveSlot){
     try{
       const raw=this.memory[slot]??globalThis.localStorage?.getItem(KEY+slot)
-      const data=raw&&JSON.parse(raw)
-      return validate(data)?data:null
+      const data=raw?deserialize(raw):null
+      if(data&&!!data.state.ending!==(slot==='afterword'))return null
+      if(data)this.lastSaveMs=Math.max(this.lastSaveMs,data.at)
+      return data
     }catch{return null}
   }
   protected write(slot:SaveSlot){
     const s=this.state
-    if(s.ending||s.defeat)return false
-    const raw=JSON.stringify({schema:1,at:Date.now(),state:{...s,preview:undefined,sound:[],fx:s.fx.filter(f=>f.kind==='danger')}})
+    if(!!s.ending!==(slot==='afterword')||s.defeat)return false
+    const at=Math.max(Date.now(),this.lastSaveMs+1)
+    this.lastSaveMs=at
+    const raw=JSON.stringify({schema,at,state:{...s,preview:undefined,sound:[],fx:s.fx.filter(f=>f.kind==='danger')}})
     this.memory[slot]=raw
     try{
-      if(!globalThis.localStorage)return false
+      if(!globalThis.localStorage)throw new Error('No browser storage')
       globalThis.localStorage.setItem(KEY+slot,raw)
+      this.sessionOnly=false
       return true
-    }catch{return false}
+    }catch{
+      if(!this.sessionOnly)this.log('Storage unavailable · saves last for this session only.','warn')
+      this.sessionOnly=true
+      return false
+    }
   }
   protected fresh(){
     const id=this.state.sceneId+1
+    this.overlay=false
     this.state=initialState()
     this.state.sceneId=id
     this.state.serial=++this.sequence*10000
@@ -140,7 +141,7 @@ export class Engine{
     this.keyboard={x:0,z:0}
     this.campaign=Date.now()
     this.state.story.flags['journey'+this.campaign]=true
-    for(const slot of ['battle','ending'] as const){
+    for(const slot of ['battle','ending','afterword'] as const){
       delete this.memory[slot]
       try{globalThis.localStorage?.removeItem(KEY+slot)}catch{}
     }
@@ -157,15 +158,17 @@ export class Engine{
     const d=this.read(slot)
     return d?{at:d.at,area:MAPS[d.state.area].name,rank:d.state.story.rank,time:d.state.time,combat:d.state.combat}:null
   }
-  canContinue(){return !!(this.read('auto')||this.read('manual'))}
+  canContinue(){return !!(this.read('auto')||this.read('manual')||this.read('afterword'))}
   continueGame(){
-    const manual=this.read('manual'),auto=this.read('auto')
-    return this.load(manual&&(!auto||manual.at>auto.at)?'manual':'auto')
+    const candidates=(['manual','auto','afterword'] as const).map(slot=>({slot,at:this.read(slot)?.at??0}))
+    const newest=candidates.sort((a,b)=>b.at-a.at)[0]
+    return !!newest.at&&this.load(newest.slot)
   }
   load(slot:SaveSlot='manual'){
     const d=this.read(slot)
     if(!d)return this.reject('No saved journey in that slot.')
     const id=this.state.sceneId+1
+    this.overlay=false
     this.state=d.state
     this.campaign=Number(Object.keys(this.flags).find(k=>k.startsWith('journey'))?.slice(7)||0)
     this.state.sceneId=id
