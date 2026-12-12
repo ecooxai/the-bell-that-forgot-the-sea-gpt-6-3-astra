@@ -2,7 +2,7 @@ import {unitLabel} from './foeNames'
 import {skillText} from '../game/bonds'
 import type {HudHooks,Point,Hero} from '../types'
 import {MAPS} from '../maps'
-import {group,battleCue,hasSeals,priority,isSupport,linkWard} from '../game/encounters'
+import {group,battleCue,hasSeals,priority,isSupport,linkWard,openingStamp} from '../game/encounters'
 import {PARTY,NAMES,heroSkills,PROP_NAMES,COLORS,distance,skillById,clamp} from '../game/codex'
 import {button,esc,icon} from './glyph'
 import type {PanelModel} from './panels'
@@ -166,17 +166,21 @@ export class SceneUI{
       const aim=skill.aim==='foe'?'Choose a foe':skill.aim==='ally'?'Choose an ally':skill.aim==='ground'?'Choose a location':'Cast on self'
       replace(this.callout,'<div class="ao-tip"><div><b>'+esc(skill.title)+' · '+aim+'</b><small>'+esc(skillText(s.story,skill))+'</small>'+(skill.aim==='foe'?this.distantFoe():'')+'</div>'+
         (m.activeSkill?button('cancel','Cancel targeting',icon('close'),'ao-round'):'')+'</div>')
-    }else if(s.combat&&s.paused){
+    }else if(s.combat&&(s.paused||openingStamp(s))){
+      const gold=openingStamp(s)
       const foe=focused?target:g.enemies(true)[0]
       const hint=battleCue(s,foe)
       const queued=g.party().filter(u=>u.orders.length).map(u=>u.name+' · '+u.orders.length)
       const distant=this.distantFoe()
-      const summary=queued.length?queued.join('   /   '):distant?'':'Choose an ally and an art, then resume.'
+      const summary=queued.length?queued.join('   /   '):gold?'Party barrier · 18 for 8s':distant?'':'Choose an ally and an art, then resume.'
+      const ordered=gold&&focus.orders.some(o=>o.counterseal===gold.id)
+      const hold=gold&&focus.hp>0?button('counterseal',focus.name+' · Hold gold (Y)',
+        '<span>'+esc(focus.name)+'<b>'+(ordered?'Ordered':'Hold gold')+'</b></span>','ao-gold') : ''
       const cue=s.area===0&&group(foe?.id??'')==='q'&&!s.hazards.length
         ?button('quickGuide','Learn how to combine arts · G','<b>'+esc(hint)+'</b><span>?</span>','ao-lesson')
         :'<b>'+esc(hint)+'</b>'
       replace(this.callout,'<div class="ao-tip ao-tactic"><div>'+cue+
-        (summary?'<small>'+summary+'</small>':'')+distant+'</div></div>')
+        (summary?'<small>'+summary+'</small>':'')+distant+'</div>'+hold+'</div>')
     }else if(!s.story.flags.commission&&s.area===0&&s.time<14&&!s.combat){
       replace(this.callout,'<div class="ao-hint">Tap Itsuki to talk · Drag to orbit</div>')
     }else replace(this.callout,'')

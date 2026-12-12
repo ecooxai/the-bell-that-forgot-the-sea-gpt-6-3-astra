@@ -58,6 +58,8 @@ export function threatened(s:GameState,owner?:string){
     s.units.some(u=>u.id===h.owner&&u.active&&u.hp>0&&!u.stunned)&&
     s.units.some(u=>u.faction==='party'&&u.hp>0&&Math.hypot(u.x-h.x,u.z-h.z)<h.r))
 }
+export const HOLD_SECONDS=.35
+export const openingStamp=(s:GameState)=>s.hazards.find(h=>h.counterseal&&h.left>0)
 export function priority(s:GameState){
   const alive=(id:string)=>s.units.find(u=>u.id===id&&u.active&&u.hp>0)
   const linked=alive('e1'),light=alive('e2')
@@ -77,6 +79,9 @@ export function priority(s:GameState){
   if(recall&&!recall.stunned&&s.hazards.some(h=>h.left>0&&h.owner==='d3'&&h.kind==='mend'))return recall.cooldowns.recall?
     {text:'Interrupt the Dead letter',id:'d3',hint:'Bellbreaker, or mark first then use Aftertone.',detail:'This first pulse can revive fallen guards in the blue circle. Interrupt the Dead letter or lure the guards outside.'}:
     {text:'Stop the healing pulse',id:'d3',hint:'Interrupt the healer with Ren’s Bellbreaker.',detail:'Strike the Dead letter with Bellbreaker or mark it and use Aftertone.'}
+  if(alive('p2')&&openingStamp(s))
+    return {text:'Foil the stamp',id:'p2',hint:'Stand on gold to foil the stamp, or stun the Wax light.',
+      detail:'Hold gold for 0.35s to stop the stamp and give each ally 18 barrier for 8s. A stun also stops it. Allies marked in red take 25% more damage.'}
   if(alive('p2')&&threatened(s,'p2'))
     return {text:'Avoid the wax seal',id:'p2',hint:'Step clear of the stamp or stun the Wax light.',detail:'The red stamp marks allies for 25% extra damage. Interrupt the Wax light or move clear before impact.'}
   const hunter=alive('w1'),hollow=alive('w2')

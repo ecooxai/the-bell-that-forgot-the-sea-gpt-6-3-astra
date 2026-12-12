@@ -30,9 +30,13 @@ export interface Unit extends Point {
 }
 export interface Order extends Point {
   kind:'attack'|'move'|'use'|'spell'|'hold'
-  target?:string; spell?:string; via?:Point[]
+  target?:string; spell?:string; via?:Point[]; counterseal?:number
+}
+export interface Counterseal extends Point {
+  r:number; held:number; holder?:string
 }
 export interface Hazard extends Point {
+  counterseal?:Counterseal
   id:number; owner:string; kind:'nova'|'drain'|'crash'|'mend'|'mark'; r:number; left:number; total:number; power:number
 }
 export type Formation='wedge'|'line'|'spread'

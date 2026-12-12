@@ -26,6 +26,7 @@ function segmentFree(area:number,a:Point,b:Point,walls:Circle[],r:number){
   return true
 }
 export const visible=(area:number,a:Point,b:Point)=>segmentFree(area,a,b,opaque[area],0)
+export const directWalk=(area:number,u:Unit,dest:Point)=>segmentFree(area,u,dest,walls[area],u.r)
 export function valid(area:number,p:Point,r:number){
   const land=Math.abs(p.x)<=14-r&&Math.abs(p.z)<=16-r&&Math.abs(p.x)+Math.abs(p.z)<=28-r*1.415
   return (land||area===0&&p.z>16-r&&onDock(p,r))&&segmentFree(area,p,p,walls[area],r)
@@ -123,7 +124,7 @@ const paths=new WeakMap<Unit,{area:number;dest:Point;points:Point[]}>()
 export function steer(area:number,u:Unit,goal:Point,speed:number,dt:number){
   const dest=resolve(area,goal,u.r)
   let point=dest
-  if(!segmentFree(area,u,dest,walls[area],u.r)){
+  if(!directWalk(area,u,dest)){
     let path=paths.get(u)
     if(!path||path.area!==area||distance(path.dest,dest)>.45||!path.points.length||
       !segmentFree(area,u,path.points[0],walls[area],u.r)){

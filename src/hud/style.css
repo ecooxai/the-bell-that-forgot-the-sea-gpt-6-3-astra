@@ -107,6 +107,11 @@
 .ao-tip b,.ao-tip small{display:block}
 .ao-tip small{margin-top:.26em;color:#305069;line-height:1.4}
 .ao-tip .ao-round{width:2.2em;height:2.2em}
+.ao-dock:has(.ao-gold){grid-template-columns:minmax(0,1fr)}
+.ao-shell .ao-tip .ao-gold{
+  flex:none;min-width:6em;min-height:44px;border-radius:.65em;
+  background:var(--sun);color:var(--ink);padding:.42em .65em
+}
 .ao-hint{background:#102943bf;font-size:.83em}
 .ao-modal{display:flex;flex-direction:column;align-items:center;padding:var(--pad) var(--pad) max(23px,var(--pad));background:#10294366;overflow:hidden;touch-action:pan-y}
 .ao-modal.ao-speaking{justify-content:end;background:linear-gradient(transparent 35%,#0a21376e)}

@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {attribute} from 'three/tsl'
 import type {FX, GameState} from '../types'
 import {PI,TAU} from './ink'
-import {isSeal} from '../game/encounters'
+import {isSeal,HOLD_SECONDS} from '../game/encounters'
 import {gradeHeight} from './ferryGrade'
 import {cascades} from './spillways'
 import {MAPS} from '../maps'
@@ -302,6 +302,17 @@ export class Effects {
       this.ring(x,.055,z,r,.086,c,.93,0,TAU,.91,0,0,60)
       this.ring(x,.062,z,r*(.081+.919*f),.079,shine,.87)
       this.teeth(x,z,r-.13,c,.939,12,.035*now,.339)
+      if(h.counterseal){
+        const {x,z,r,held}=h.counterseal,gold=color('#ffc141')
+        // A double seal and an inset diamond distinguish the safe spot from
+        // the red stamp even without colour. The white rim tracks possession.
+        this.ring(x,.044,z,r,r,gold,.52,0,TAU,.19)
+        this.ring(x,.052,z,r,.104,gold,1)
+        this.ring(x,.058,z,r-.18,.037,shine,.95)
+        this.ring(x,.061,z,r*.62,.11,focus,1,0,TAU,1,0,0,4)
+        this.shard(x,.34,z,.19,.30,gold,1)
+        if(held)this.ring(x,.071,z,r,.16,shine,1,0,TAU*held/HOLD_SECONDS)
+      }
     }
     if(state.preview){
       const {x,z,r,color:hex}=state.preview,c=color(hex)

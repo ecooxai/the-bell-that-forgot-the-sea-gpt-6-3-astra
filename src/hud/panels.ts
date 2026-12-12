@@ -170,6 +170,8 @@ function targets(m:PanelModel){
   html+=note(skill?'Choose an enemy to aim '+skill.title+'.':'Choose a foe to focus attacks. The information button shows strengths and conditions.')
   const urgent=priority(s)
   if(urgent)html+=note(urgent.detail)
+  if(!skill&&g.leader().hp>0&&s.hazards.some(h=>h.counterseal))
+    html+=row('counterseal',g.leader().name+' · Hold gold (Y)','Move this ally to the counterseal until the stamp ends.',icon('hand'),'ao-highlight')
   if(hasSeals(s))html+=note('Break both Brass seals first. Until then, the Keeper takes 65% less damage.')
   for(const u of g.enemies(true).sort((a,b)=>Number(a.kind==='warden')-Number(b.kind==='warden'))){
     const cond=condition(g,u)
@@ -201,6 +203,7 @@ function orderLabel(g:Game,o:Order){
     const destination=skill?.aim==='self'?'':target||place
     return (skill?.title??'Art')+(destination?' · '+destination:'')
   }
+  if(o.counterseal!==undefined)return 'Hold gold'
   if(o.kind==='move')return 'Move · '+place
   if(o.kind==='hold')return 'Hold ground'
   return (o.kind==='attack'?'Attack':'Approach')+(target?' · '+target:'')

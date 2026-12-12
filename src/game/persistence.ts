@@ -2,8 +2,8 @@ import {OATHS,SONGS} from './bonds'
 import type {GameState,Unit} from '../types'
 import {MAPS} from '../maps'
 import {NAMES,PARTY,MASTERIES,relic,skillById,clamp,isHero} from './codex'
-import {PROFILES,isSeal} from './encounters'
-import {resolve} from './motion'
+import {PROFILES,isSeal,HOLD_SECONDS} from './encounters'
+import {resolve,valid as walkable} from './motion'
 
 /** Keep the v1 storage keys so the deployed chapter can read its original saves. */
 export const storagePrefix='aoi-bell-v1-'
@@ -23,6 +23,7 @@ function saneUnit(u:Unit){
   if(u.r>1.4||u.r<=0||!u.maxHp||u.hp>u.maxHp||u.mp>u.maxMp)return false
   if(!u.cooldowns||typeof u.cooldowns!=='object'||Object.values(u.cooldowns).some(v=>!num(v)))return false
   if(!bounded(u.orders,5)||!u.orders.every(o=>point(o)&&['move','attack','use','spell','hold'].includes(o.kind)&&
+    (o.counterseal===undefined||o.kind==='move'&&num(o.counterseal))&&
     (!o.via||bounded(o.via,4)&&o.via.every(point))&&(!o.target||id(o.target))&&(o.kind!=='spell'||skillById(o.spell??'')?.hero===u.kind)))return false
   return isHero(u.kind)?u.id===u.kind&&u.faction==='party':u.faction!=='party'
 }
@@ -46,6 +47,12 @@ function valid(d:Save) {
     (!f.mastery[hero]||MASTERIES[hero].some(x=>x.id===f.mastery[hero]))))return false
   if(!s.units.some(u=>u.faction==='party'&&u.hp>0))return false
   if(!bounded(s.hazards,32)||s.hazards.some(h=>!point(h)||!id(h.owner)||!num(h.r)||!num(h.left)||!num(h.total)||!num(h.power)))return false
+  // Legacy, in-flight stamps have no counterseal. Never add one on load.
+  for(const h of s.hazards)if(h.counterseal!==undefined){
+    const c=h.counterseal
+    if(s.area!==3||h.owner!=='p2'||h.kind!=='mark'||!point(c)||!num(h.id)||!num(c.r)||c.r<1||c.r>1.4||
+      !walkable(s.area,c,c.r)||!num(c.held)||c.held>=HOLD_SECONDS||c.holder!==undefined&&!isHero(c.holder))return false
+  }
   if(!bounded(s.selected,3)||!s.selected.every(isHero)||!bounded(s.props,32))return false
   if(!['wedge','line','spread'].includes(s.formation)||!id(s.target))return false
   return true

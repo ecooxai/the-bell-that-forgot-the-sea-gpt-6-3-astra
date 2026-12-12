@@ -1,10 +1,11 @@
-import type {Point, Unit, Order, Formation, Hazard, Difficulty} from '../types'
+import type {Point, Unit, Order, Formation, Hazard, Counterseal, Difficulty} from '../types'
 import {Campaign} from './campaign'
 import {BOND_WARD,BOND_SECONDS,REFUND_SECONDS} from './bonds'
-import {DIFFICULTIES,group,isHunter,isMender,isSeal,isTwinned,hasHarmony,hasSeals,linkWard,battleCue} from './encounters'
+import {DIFFICULTIES,group,isHunter,isMender,isSeal,isTwinned,hasHarmony,hasSeals,linkWard,battleCue,openingStamp,HOLD_SECONDS} from './encounters'
 import {skillById,clamp,distance,COLORS,armor,makeUnit,PROP_NAMES} from './codex'
 import type {School,Skill} from './codex'
 import {visible,resolve,steer,separate} from './motion'
+import {placeCounterseal} from './counterseal'
 
 const DT=1/30
 
@@ -143,6 +144,17 @@ export class Game extends Campaign {
       this.sound('move')
     }
     return ok
+  }
+  // One named hero takes the detour, even when the whole party is selected.
+  // The move ends with this stamp, allowing a queued art or normal AI to resume.
+  holdGold(queue=false){
+    const h=openingStamp(this.state),u=this.leader()
+    if(this.busy||!h?.counterseal||!alive(u))return false
+    if(!this.order(u,{kind:'move',...position(h.counterseal),counterseal:h.id},queue))return false
+    this.state.selected=[u.id]
+    this.fx('ping',h.counterseal,'#ffda79',.83,.8)
+    this.sound('move')
+    return true
   }
   attack(id:string,queue=false){
     const target=this.unit(id)
@@ -336,8 +348,8 @@ export class Game extends Campaign {
   private beginPattern(id:string){
     const party=this.party()
     if(!party.length)return
-    const start=(u:Unit,p:Point,kind:Hazard['kind'],r:number,seconds:number,power:number)=>{
-      this.hazard(u,p,kind,r,seconds,power)
+    const start=(u:Unit,p:Point,kind:Hazard['kind'],r:number,seconds:number,power:number,gold?:Counterseal)=>{
+      this.hazard(u,p,kind,r,seconds,power,gold)
       u.cooldowns.special=seconds*this.challenge.windup+(this.state.difficulty==='tactics'?4.8:7.5)
     }
     if(id==='e'){
@@ -363,7 +375,8 @@ export class Game extends Campaign {
     if(id==='p'){
       const caster=this.unit('p2'),guard=this.unit('p1')
       if(alive(caster)&&alive(guard)){
-        start(caster,guard,'mark',3.85,3.5,28)
+        const radius=3.85
+        start(caster,guard,'mark',radius,3.5,28,placeCounterseal(this.state.area,party,guard,radius))
         guard.cooldowns.anchor=caster.recovery
       }
     }
@@ -416,6 +429,13 @@ export class Game extends Campaign {
         return
       }
       if(first.kind==='move'){
+        if(first.counterseal!==undefined){
+          const stamp=openingStamp(this.state)
+          if(!stamp?.counterseal||stamp.id!==first.counterseal){u.orders.shift();return}
+          if(distance(u,stamp.counterseal)<stamp.counterseal.r){
+            u.intent='Holding gold';this.animate(u,'idle');return
+          }
+        }
         u.intent='Moving'
         if(distance(u,first)<.22||!this.walk(u,first)){
           u.orders.shift();this.animate(u,'idle')
@@ -684,7 +704,14 @@ export class Game extends Campaign {
       }
     }
   }
-  private cancelCasts(u:Unit){
+  private finishStamp(h:Hazard,result:string){
+    for(const ally of this.party()){
+      if(ally.orders[0]?.counterseal===h.id)ally.intent=''
+      ally.orders=ally.orders.filter(o=>o.counterseal!==h.id)
+    }
+    this.log(result,'tactic')
+  }
+  private cancelCasts(u:Unit,held=false){
     const s=this.state
     if(u.id==='e2'){
       const guard=this.unit('e1')
@@ -710,6 +737,7 @@ export class Game extends Campaign {
         this.float(partner,'Song broken','#fff2a8')
         this.log('Duet broken · Both blasts stop. The guards lose their ward.','tactic')
       }
+      if(h.counterseal)this.finishStamp(h,held?'Counterseal held · Stamp stopped, party warded.':'Stamp interrupted.')
       cancelled.add(h.id)
     }
     if(cancelled.size){
@@ -727,22 +755,42 @@ export class Game extends Campaign {
     this.animate(u,'hurt',true)
     this.float(u,cast?'Interrupt':'Stun','#f8eb82')
   }
-  private hazard(u:Unit,p:Point,kind:Hazard['kind'],r:number,total:number,power:number){
+  private hazard(u:Unit,p:Point,kind:Hazard['kind'],r:number,total:number,power:number,counterseal?:Counterseal){
     total*=this.challenge.windup
     const fx=this.fx('danger',p,kind==='drain'?'#b888ee':kind==='mend'?'#75eace':'#ff685f',r,total)
-    this.state.hazards.push({id:fx.id,kind,owner:u.id,x:p.x,z:p.z,r,total,left:total,power})
+    const hazard:Hazard={id:fx.id,kind,owner:u.id,x:p.x,z:p.z,r,total,left:total,power}
+    if(counterseal)hazard.counterseal=counterseal
+    this.state.hazards.push(hazard)
     this.animate(u,'cast',true);u.recovery=total;u.reload=total+.3
     const title=kind==='drain'?'Hush':kind==='crash'?'Reef break':kind==='mend'?(u.cooldowns.recall?'Recall':'Mending pulse'):kind==='mark'?'Wax seal':isTwinned(u)?'Lantern duet':'Undertow'
     u.intent=title
     if(this.state.hazards.filter(h=>h.owner===u.id).length===1){
-      this.log(title+(kind==='mend'?' · Interrupt the healer.':' · Move clear or interrupt.'),'danger')
+      if(!counterseal)this.log(title+(kind==='mend'?' · Interrupt the healer.':' · Move clear or interrupt.'),'danger')
       this.sound('danger')
     }
+  }
+  private holdStamp(h:Hazard){
+    const gold=h.counterseal!
+    const inside=this.party().filter(u=>distance(u,gold)<gold.r)
+    const defender=inside.find(u=>u.id===gold.holder)??inside[0]
+    if(!defender){delete gold.holder;gold.held=0;return false}
+    if(defender.id!==gold.holder){gold.holder=defender.id;gold.held=0}
+    gold.held+=DT
+    if(gold.held<HOLD_SECONDS)return false
+    const owner=this.unit(h.owner)
+    if(!alive(owner))return false
+    this.cancelCasts(owner,true)
+    owner.recovery=0;owner.intent=''
+    this.fx('ward',gold,'#ffda79',gold.r,.7)
+    this.sound('heal')
+    for(const ally of this.party())if(ally.shield<18)this.protect(ally,18)
+    return true
   }
   private resolveHazards(){
     const s=this.state
     for(const h of s.hazards){
       h.left-=DT
+      if(h.counterseal&&this.holdStamp(h))continue
       if(h.left>0)continue
       const owner=this.unit(h.owner)
       if(!alive(owner))continue
@@ -763,6 +811,8 @@ export class Game extends Campaign {
         }
         continue
       }
+      if(h.counterseal)this.finishStamp(h,this.party().some(u=>distance(u,h)<h.r)?
+        'Stamp landed · Marked allies take +25% damage.':'Stamp missed · Everyone clear.')
       this.fx('burst',h,h.kind==='drain'?'#dc9bef':'#ff997b',h.r,.5)
       this.sound('magic')
       for(const u of this.party())if(distance(u,h)<h.r){

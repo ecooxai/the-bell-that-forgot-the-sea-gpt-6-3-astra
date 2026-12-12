@@ -222,6 +222,10 @@ export class Hud{
       case 'refrain':g.resonate();break
       case 'toggleAI':s.partyAI=!s.partyAI;this.invalidate();break
       case 'formation':g.formation(arg as Formation);this.invalidate();break
+      case 'counterseal':
+        this.closePage();this.cancelSkill()
+        if(g.holdGold(this.queue||this.shift))this.selectedHero()
+        break
       case 'hold':{
         const held=g.selected().some(u=>u.orders[0]?.kind==='hold')
         this.closePage();g.clear(!held);this.message(held?'Hold released':'Holding position · 15% less damage');break
@@ -336,6 +340,9 @@ export class Hud{
       }
       case 'KeyC':this.action('follow');break
       case 'KeyH':this.action('hold');break
+      case 'KeyY':
+        if(this.activeSkill||!s.hazards.some(h=>h.counterseal))return
+        this.action('counterseal');break
       case 'KeyX':this.cancelSkill();this.action('clear');break
       case 'KeyZ':this.action('undo');break
       case 'Tab':{

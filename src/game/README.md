@@ -48,7 +48,7 @@ Time stops at first contact by default, including any warning already on the gro
 | West reed | Hush drains focus and slows the rear ally. The hunter pursues a distant target. | Move out of the violet circle. Use Hold Fast when the hunter is close to Ren. |
 | East reed | The Mending light projects a cyan link to the Mooring guard. The guard absorbs 80% of damage on Voyage and Tactician, or 32% on Story. | Stun the light with Bellbreaker or a marked Aftertone to temporarily cut the link and strip the barrier. Destroy the light to stop it returning. |
 | North crossing and ferrymen | A gold link joins two lanterns. The pair shields front-line guards and opens with two overlapping blasts. | Stun or defeat either voice before impact. Moving the party out of both circles also prevents the opening damage. |
-| Lower Post | The Wax light marks the floor near the Post warden. Stamped allies take 25% extra damage. | Use ranged attacks outside the stamp or stop the Wax light. |
+| Lower Post | The Wax light marks the floor near the Post warden. Stamped allies take 25% extra damage. | Hold the opening gold counterseal for 0.35s to stop the stamp and ward the party for 18 for 8s. Press Y to send the first selected hero. A stun stops the stamp without a barrier. You can also fight outside the red circle. |
 | Upper Post | The Dead letter’s first blue pulse can bring back guards who fell inside the ring. | Interrupt the Dead letter or pull guards away from the ring. Later pulses only heal the living. Experience is paid once at victory. |
 | Hollow Belfry | Two Brass seals reduce damage to the Keeper by 65%. The second toll targets every party member. | Use the enemy panel to focus one seal at a time, then spread out or interrupt the Keeper. |
 
