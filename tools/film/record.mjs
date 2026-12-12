@@ -17,7 +17,7 @@ const dir=(process.env.SHOT_ROOT||'tmp/reel')+'/'+format+'/'+scene
 mkdirSync(dir,{recursive:true})
 const b=await browser()
 const base=process.env.FILM_URL||'http://127.0.0.1:5173/'
-const input=['ferry','bond','gold'].includes(scene)
+const input=['ferry','bond','gold','harbor'].includes(scene)
 const p=await b.newPage({viewport:{width,height},hasTouch:input,storageState:scene==='bond'||scene==='gold'?profile(base,scene):undefined})
 const direct=!input&&!['title','finale','choice','battle'].includes(scene)&&process.env.CDP!=='1'
 const errors=[]

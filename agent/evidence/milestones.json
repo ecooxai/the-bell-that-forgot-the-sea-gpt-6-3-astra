@@ -180,5 +180,18 @@
     "sha256": "5b728c53500d3ff827f4da01dff32898c114a74517e769dc12ae6a5c35c4164c",
     "source": "tmp/reel/counterseal.png",
     "clock": "original file time"
+  },
+  {
+    "tag": "harbor",
+    "title": "lamp",
+    "label": "The harbor light",
+    "hint": "Turn the beam to meet the marks",
+    "utc": "2026-12-12T02:23:04.631Z",
+    "minutes": 208.561,
+    "file": "15-harbor.png",
+    "credit": "15-harbor-Showcase.png",
+    "sha256": "5b43a62115dd978c8acea6c98f2ff5867e2b48950778b3174ace05a929e63cf1",
+    "source": "tmp/reel/harbor.png",
+    "clock": "original file time"
   }
 ]

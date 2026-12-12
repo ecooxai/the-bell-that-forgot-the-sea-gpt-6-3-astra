@@ -69,7 +69,7 @@ const screen = {
   play:()=>begin('new')
 }
 if(debug) Object.assign(window,{aoi:screen})
-if(import.meta.env.DEV) {
+if(import.meta.env.DEV||params.get('preview')==='1'){
   const badge=document.createElement('aside')
   badge.id='iteration'
   badge.textContent=ITERATION

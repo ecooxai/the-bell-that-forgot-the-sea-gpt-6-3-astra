@@ -27,7 +27,7 @@ for(const [shape,size] of [['tall','1000x1200'],['wide','1600x1000']]){
       check.match(raw.revision,/^[a-f0-9]{40}$/)
       check.equal(raw.count,raw.frames);check.equal(raw.frames,shot.frames)
       check.ok(Math.abs(elapsed(Date.parse(raw.utc))-raw.minutes)<.002)
-      const source=shot.scene==='gold'?'Regular map and combat commands, fixed clock':raw.actions?'Regular map and companion commands, fixed clock':raw.direct?'3D scene, WebCodecs capture':'Browser surface with UI, fixed clock'
+      const source=shot.scene==='harbor'?'Map, letter and two bearing commands, fixed clock':shot.scene==='gold'?'Regular map and combat commands, fixed clock':raw.actions?'Regular map and companion commands, fixed clock':raw.direct?'3D scene, WebCodecs capture':'Browser surface with UI, fixed clock'
       edition.shots.push({...timing,scene:shot.scene,source,revision:raw.revision,utc:raw.utc,actions:raw.actions})
     } else {
       const row=historic.find(x=>shot.still.endsWith('/'+x.file))
@@ -37,6 +37,12 @@ for(const [shape,size] of [['tall','1000x1200'],['wide','1600x1000']]){
     frame+=shot.frames
   }
   check.equal(frame,1440)
+  const lamp=edition.shots.find(s=>s.scene==='harbor')
+  check.equal(lamp.startFrame,1080)
+  check.equal(lamp.frames,72)
+  check.equal(lamp.actions[1].bearing,1)
+  check.equal(lamp.actions[3].label,'Align both marks')
+  check.equal(historic.length,15)
   check.equal(edition.shots.find(s=>s.scene==='heroes').startFrame,600)
   check.equal(edition.shots.find(s=>s.scene==='walk').startFrame,720)
   for(const [kind,suffix] of [['original',''],['credited','-Showcase']]){

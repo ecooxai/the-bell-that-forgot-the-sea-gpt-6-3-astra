@@ -16,7 +16,7 @@ const cast=[
 ]
 const link=(asset:string,showcase=false)=>'./media/models/Aoi-'+asset+'-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS'+(showcase?'-Showcase':'')+'.glb?rev=i08'
 const $=<E extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as E
-if(import.meta.env.DEV){
+if(import.meta.env.DEV||new URLSearchParams(location.search).get('preview')==='1'){
   const badge=document.createElement('aside')
   badge.id='iteration';badge.textContent=ITERATION
   document.body.appendChild(badge)

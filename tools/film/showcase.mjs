@@ -1,11 +1,18 @@
 /** Build a standalone, script-free media index with real movie frames.
  * This goes in public so the page works under a subdirectory on Pages. */
-import {existsSync,writeFileSync,statSync} from 'node:fs'
+import {existsSync,readFileSync,writeFileSync,statSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 import {prefix} from './credits.mjs'
 const folder='public/media/',actor='-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS'
 const repo='https://github.com/ecooxai/the-bell-that-forgot-the-sea-gpt-6-3-astra'
-const url=f=>'./media/'+f+(f.startsWith('models/')?'?rev=i08':'')
+// Query keys follow bytes, so replacing an edit does not replay the old cut.
+const versions=new Map()
+const url=f=>{
+  if(f.startsWith('models/'))return './media/'+f+'?rev=i08'
+  if(!versions.has(f))versions.set(f,createHash('sha256').update(readFileSync(folder+f)).digest('hex').slice(0,12))
+  return './media/'+f+'?v='+versions.get(f)
+}
 const size=f=>{
   const mb=statSync(folder+f).size/1e6
   return mb<1?Math.round(mb*1000)+' KB':mb.toFixed(1)+' MB'
@@ -56,7 +63,7 @@ const markup=`<!doctype html>
 ${motion('Portrait',[1000,1200],'1000x1200')}
 ${motion('Landscape',[1600,1000],'1600x1000')}</div>
 <details class="notes"><summary>What happens in the films</summary>
-<p>The party walks down to a ferry and takes the path back. Ten seconds in, the opening scene gives way to the first iteration and fourteen real development captures. The cast returns at 25 seconds. In the last half, Ren chooses an oath that protects Nagi, Nagi holds the gold seal to ward the party and the Keeper stands between the travelers and the bell.</p>
+<p>The party walks down to a ferry and takes the path back. Ten seconds in, the opening scene gives way to the first iteration and fifteen real development captures. The cast returns at 25 seconds. In the last half, Ren chooses an oath that protects Nagi, Nagi holds the gold seal to ward the party, a light finds its mark on the pier and the Keeper stands between the travelers and the bell.</p>
 <p>The soundtrack is instrumental. The credited versions show elapsed minutes at capture and total work time at mastering. Timings jump back during the development sequence. The films combine staged camera moves with recorded game commands on a fixed 24-frame clock. Runtime speed depends on your device.</p></details>
 </section>
 <section id="cast"><p class="over">Animated models</p><h2>Meet the cast</h2><div class="cast">
@@ -67,9 +74,10 @@ ${motion('Cast turntable',[1600,1000],'Turntable',true)}
 <section id="islands"><p class="over">Views from the game</p><h2>Four islands above the sea</h2><p>Each original is a 900 × 1200 PNG from the island camera. The credited copies add a black strip below the image.</p>
 <div class="islands">${islands}</div></section>
 <section id="source"><p class="over">Behind the chapter</p><h2>Source &amp; development</h2>
+<p><a href="${repo}/blob/gpt-6.3-astra-legendary-rpg/agent/reviews/2026-12-12-release10.md">Independent agent review · 95/100 for this chapter</a> · <a href="./?preview=1">Show the iteration badge</a></p>
 <p>The game builds its 3D world and music from code. Read the <a href="${repo}">project and controls</a> for local setup and evidence. The source ZIP includes the playable game code. The optional films, exported models and stills are in the separate <a href="${repo}/archive/refs/heads/gh-pages.zip">site and media ZIP</a> (about 215 MiB).</p>
 <p>With both archives extracted, copy <code>media/</code> from the site into <code>public/media/</code> under the source. A full Git clone can instead restore those files with <code>npm run media</code> from its local Pages history.</p>
-<div class="get archive"><a href="${repo}/archive/refs/heads/gpt-6.3-astra-legendary-rpg.zip">Source ZIP</a>${download('14 milestones ZIP',prefix+'-Milestones.zip')}${download('Art studies ZIP',prefix+'-Evidence.zip')}</div>
+<div class="get archive"><a href="${repo}/archive/refs/heads/gpt-6.3-astra-legendary-rpg.zip">Source ZIP</a>${download('15 milestones ZIP',prefix+'-Milestones.zip')}${download('Art studies ZIP',prefix+'-Evidence.zip')}</div>
 <details class="notes"><summary>Opening screen and party controls · PNG</summary>
 <div class="get">${download('Title',prefix+'-Title.png')}${download('Credited title',prefix+'-Title-Showcase.png')}${download('Party controls',prefix+'-Party.png')}${download('Credited controls',prefix+'-Party-Showcase.png')}</div>
 </details>

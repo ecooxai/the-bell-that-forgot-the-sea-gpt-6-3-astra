@@ -50,7 +50,7 @@ if(proof){
   addClip('walk',['Glassreed Walk','Explore the garden under salt'])
   addClip('bond')
   addClip('gold')
-  addClip('post',['The Sunken Post','Follow a hidden route below the quay'])
+  addClip('harbor',['Lower ferry','Align the beam with the twin marks'])
   addClip('keeper',['The Hollow Belfry','Face the Keeper of the last bell'])
   addClip('ending',['A choice at the bell','Four ways to answer the sea'])
   addClip('finale')

@@ -1,4 +1,4 @@
-/** Verify public media against a measured build. A deployment hash query
+/** Verify public media against a measured build. A file hash query
  * requests revalidation without changing any of the stable download names.
  * Models use the same query as the interactive gallery. */
 import {createHash} from 'node:crypto'
@@ -18,13 +18,13 @@ for(const path of files){
   const sha256=hash(local)
   const model=path.endsWith('.glb')
   const url=origin+'media/'+path
-  const publicURL=url+(path.startsWith('models/')?'?rev=i08':'?r='+revision.slice(0,9))
+  const publicURL=url+(path.startsWith('models/')?'?rev=i08':'?v='+sha256.slice(0,12))
   const target=dir+'/'+path.split('/').at(-1)
   const size=execFileSync('curl',['--silent','--show-error','--fail','--location','--retry','2','--max-time','100','--output',target,'--write-out','%{http_code} %{size_download}',publicURL],{encoding:'utf8'})
   check.equal(size,'200 '+local.length,url)
   const downloaded=readFileSync(target)
   check.equal(hash(downloaded),sha256,'public content hash mismatch '+path)
-  const row={url,bytes:downloaded.length,sha256}
+  const row={url:publicURL,bytes:downloaded.length,sha256}
   if(model){
     check.equal(downloaded.toString('ascii',0,4),'glTF')
     const len=downloaded.readUInt32LE(12)

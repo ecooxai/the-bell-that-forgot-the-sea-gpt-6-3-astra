@@ -43,8 +43,17 @@ async function fallback(){
       return context.call(this,kind,...rest)
     }
   })
-  await p.goto(appUrl)
+  await p.goto(built?base+'?preview=1&debug=1':appUrl)
   await byMode(p,'error')
+  const badge=await p.locator('#iteration').innerText()
+  check.match(badge,/Iteration [0-9]+.*[0-9]+\/100/)
+  if(built)check.equal(await p.evaluate(()=>window.aoi),undefined)
+  const offsets=await p.evaluate(()=>{
+    const rect=id=>document.getElementById(id).getBoundingClientRect()
+    return [rect('stage').right-rect('iteration').right,rect('stage').bottom-rect('iteration').bottom]
+  })
+  check.ok(offsets.every(v=>v>=0&&v<=5))
+  console.log('PASS lower-right review label',badge)
   check.equal(await p.evaluate(()=>window.webglRequests),0,'must not auto-fallback')
   check.match(await p.locator('#switch').innerText(),/WebGL/i)
   await p.tap('#switch')
@@ -72,6 +81,7 @@ async function primary(){
   await p.goto(appUrl)
   await byMode(p,'title')
   await checkLayout(p,900,1200)
+  check.equal(await p.locator('#iteration').count(),built?0:1)
   if(!built)check.equal(await p.evaluate(()=>window.aoi.backend),'webgpu')
   else check.equal(await p.evaluate(()=>window.aoi===undefined),true)
   await p.click('#options')

@@ -21,3 +21,9 @@ The camera now calculates a frame once when meeting the Keeper and when the view
 ## Cross-engine evidence
 
 The iteration 07 production bundle ran in Playwright Firefox 162.0 inside Xvfb using software WebGL 2. At 00:58:16 UTC a 22.529 s ordinary input check denied WebGPU through the browser preference, confirmed zero WebGL requests before consent, chose WebGL, moved by map to Itsuki, completed dialogue, moved by keyboard into first combat and confirmed a manual save contained Red Thread. This was a compatibility run on a software renderer. It establishes no physical mobile or low-end frame-rate guarantee.
+
+## The southern skiff
+
+In the iteration 10 checks, a manual zoom of −650 and three 345-pixel drags to the left at 900 × 1200 placed the west-facing camera inside a passing sail. A ray through the center of the image reached the southern skiff at all 24 half-second samples. Removing only that craft from the draw restored the crew and landing. The original foreground check assumed the center of the island was the orbit target.
+
+Revision c39f0de excludes that distant skiff when the downward view reaches the outlying ferry. The wide island camera still includes it. No change to orbit, zoom, party formation, interaction positions or model vertices was needed. The 5.030 s Chromium WebGPU regression in tools/verify-ferry-camera.mjs exercised the normal view, zoom, the original 4.945 rad bearing, neighboring bearings 4.649 and 5.241, reverse view and entry to the Hollow Belfry. The earlier diagnostic took 8.395 s. Independent player controls on the frozen preview confirmed the repaired orbit.

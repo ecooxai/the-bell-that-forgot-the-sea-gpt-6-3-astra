@@ -16,7 +16,31 @@ export async function controls(p,scene){
   await p.evaluate(()=>window.aoi.manual=true)
   await p.click('#play')
   await p.evaluate(()=>{for(let i=0;i<5;i++)aoi.frame(.05)})
-  if(scene==='ferry'){
+  if(scene==='harbor'){
+    await key('4');await route('lastBoat')
+    await p.evaluate(()=>{
+      const a=window.aoi,g=a.game
+      for(let n=0;n<600&&!g.state.dialogue;n++)g.advance(1/30)
+      for(let n=0;n<15;n++)a.frame(.05)
+      if(g.state.dialogue?.key!=='lastBoat')throw Error('Did not approach the letter')
+    })
+    await tap('choose:0')
+    await p.evaluate(()=>{for(let n=0;n<9;n++)aoi.frame(.05)})
+    await tap('choose:0')
+    await p.evaluate(()=>{for(let n=0;n<6;n++)aoi.frame(.05)})
+    await route('lastBoat')
+    await p.evaluate(()=>{
+      const a=window.aoi,g=a.game
+      for(let n=0;n<90&&!g.state.dialogue;n++)g.advance(1/30)
+      for(let n=0;n<10;n++)a.frame(.05)
+    })
+    const aim=p.locator('button[data-act="choose:1"]:visible')
+    assert.match(await aim.innerText(),/light/i)
+    await tap('choose:1')
+    await p.evaluate(()=>{for(let n=0;n<10;n++)aoi.frame(.05)})
+    console.log('First bearing',await p.locator('.ao-dialogue').innerText())
+    assert.equal(await p.evaluate(()=>aoi.game.state.story.flags.boatNote),true)
+  }else if(scene==='ferry'){
     await key('4');await route('lastBoat')
     await p.evaluate(()=>{
       const a=window.aoi,g=a.game,u=g.unit('nagi')
@@ -46,11 +70,26 @@ export async function controls(p,scene){
   let held=false
   const actions=[]
   const record=async(frame,label)=>{actions.push({frame,label,...await mark()})}
-  await record(0,scene==='gold'?'Tap the map route to the Moon lantern':scene==='ferry'?'Tap map route to Lower ferry':'Open Ren’s permanent oath')
+  await record(0,scene==='harbor'?'Walk to the lower ferry, leave a note and inspect the lamp':scene==='gold'?'Tap the map route to the Moon lantern':scene==='ferry'?'Tap map route to Lower ferry':'Open Ren’s permanent oath')
   return {
     actions,
     async tick(i){
-      if(scene==='ferry'){
+      if(scene==='harbor'){
+        if(i===15||i===31){
+          await tap('choose:1')
+          await record(i,'Turn one bearing to the right')
+          const bearing=await p.evaluate(()=>aoi.game.state.dialogue?.bearing)
+          actions.at(-1).bearing=bearing
+          if(i===15)assert.equal(bearing,1)
+
+        }
+        if(i===44){
+          const solved=await p.evaluate(()=>Boolean(window.aoi.game.state.story.flags.harbourLight))
+          assert.ok(solved,'The lamp did not align')
+          await record(i,'Align both marks')
+          if(!process.env.SHOT_ROOT&&p.viewportSize().width===1000&&!existsSync('tmp/reel/harbor.png'))await p.screenshot({path:'tmp/reel/harbor.png'})
+        }
+      }else if(scene==='ferry'){
         if(i===58){
           await record(i,'Tap map route to Itsuki')
           await route('itsuki')
@@ -87,6 +126,7 @@ export async function controls(p,scene){
       await record(count,'Cut')
       const end=actions.at(-1)
       console.log(actions)
+      if(scene==='harbor'&&count===72)assert.equal(actions[3]?.label,'Align both marks')
       if(count<120)return
       if(scene==='ferry'){
         assert.ok(actions[1].x>=6,'Did not reach the lower deck')
