@@ -12,6 +12,27 @@ const clamp=(x:number)=>Math.min(Math.max(x,0),1)
 const ramp=(v:number,a:number,b:number)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
 const mix=(a:number,b:number,f:number)=>a+(b-a)*f
 
+// A single silent gesture per visit, sampled from the existing scene clock.
+// The line is shown all at once. No dialogue, mouth cue or saved timer.
+function harbourLook(id:string,state:GameState) {
+  const t=state.reducedMotion?1.6:state.endingTime
+  if(state.afterword==='ume'&&id==='ume'){
+    const pause=ramp(t,.38,1.52)*(1-ramp(t,2.69,4.35))
+    return {pitch:.217*pause,yaw:-.126*pause,soft:pause}
+  }
+  if(state.afterword!=='party')return
+  const settle=ramp(t,4.9,7.2)
+  if(id==='mio'){
+    const listen=ramp(t,.47,1.48)*(1-.43*settle)
+    return {pitch:-.105*listen,yaw:-.585*listen,soft:.53*listen}
+  }
+  if(id==='ren'){
+    const lower=ramp(t,.19,1.19)*(1-ramp(t,2.35,4.14))
+    const turn=ramp(t,1.46,3.95)*(1-.53*settle)
+    return {pitch:.228*lower+.027*turn,yaw:.138*lower+.419*turn,soft:lower+.18*turn}
+  }
+}
+
 function model(kind:Kind,coarse:boolean,seal=false,toma=false){
   const a=new Rig(coarse)
   a.part('root','',[0,0,0])
@@ -62,6 +83,7 @@ export class Actor {
   private phase=0
   private conversation=0
   private speaking=0
+  private heldLook=false
   private lineKey=""
   private shade?:T.Mesh
   private onRamp=false
@@ -268,7 +290,15 @@ export class Actor {
     pose('hips',0,-.105*m*swing+.035*rest*(1-m),rollHip)
     pose('spine',(old?.105:.025)+.017*breath+.243*m+.166*strike-.13*cast-.25*hit+.062*fall+.044*talk,
       .23*m*swing+.033*rest+.54*strike-.41*prep-.29*cast, .024*breath-.185*hit-.085*strike-.82*rollHip-.34*shift)
-    pose('head',-.032-.156*m-.12*cast+.101*hit+.17*fall+.025*Math.cos(t*2.8)+talk*(.023+.064*Math.sin(this.speaking*6.7)),look-.132*m*swing-.334*strike+.166*prep+.073*Math.sin(t*.96),.032*Math.cos(t*2)+.059*talk)
+    const glance=state.ending==='courier'&&state.area===0?harbourLook(u.id,state):undefined
+    // Ease only once. Apply the authored curve directly and clear its last
+    // pose on a cut, even if the new scene opens paused or at zero delta.
+    const faceRate=glance||this.heldLook?1:rate
+    this.heldLook=!!glance
+    const soft=glance?.soft??0
+    pose('head',-.032-.156*m-.12*cast+.101*hit+.17*fall+.025*Math.cos(t*2.8)+talk*(.023+.064*Math.sin(this.speaking*6.7))+(glance?.pitch??0),
+      look-.132*m*swing-.334*strike+.166*prep+.073*Math.sin(t*.96)+(glance?.yaw??0),
+      .032*Math.cos(t*2)+.059*talk,faceRate)
     pose('tail',(-.137*breath*(k==='nagi'?1:.19)+.42*m+.16*m*Math.cos(2*pace)-.072*hit)*(1-fall)-.341*fall,
       .081*rest-(k==='nagi'?.751:.053)*fall,.064*breath+.164*fall)
     pose('cape',(.096+.105*Math.sin(t*3)+.578*m-.087*cast)*(1-fall)-.345*fall,
@@ -284,13 +314,13 @@ export class Actor {
     for(const s of [-1,1]) {
       const eye=B['eyes'+s]
       const openness=dead||hit>.37?0:ramp(Math.abs(blink-.094),.016,.076)
-      eye.scale.y=Math.max(.001,openness)
+      eye.scale.y=Math.max(.001,openness*(1-.157*soft))
       B['lid'+s].scale.y=openness<.19?1:.001
       B['lid'+s].scale.x=openness<.19?1:.001
       B['lid'+s].scale.z=openness<.19?1:.001
       const brow=B['brow'+s]
-      brow.position.y=.035+.006*talk+.004*rest-.007*hit-.007*strike
-      pose('brow'+s,0,0,s*(.172*strike-.132*talk+.13*hit+.059*cast))
+      brow.position.y=.035+.006*talk+.004*rest-.007*hit-.007*strike+.005*soft
+      pose('brow'+s,0,0,s*(.172*strike-.132*talk+.13*hit+.059*cast-(ren?.355:.235)*soft),faceRate)
       pose('ribbon'+s,.14*Math.sin(t*3+s*.4)+.446*m+.14*cast+.09*Math.sin(pace*2)*m-.824*fall,
         .187*Math.sin(t*2.83+s*.727)+.17+.18*swing*m, .103*breath)
       // The planted half of each stride moves backwards exactly as far as the
