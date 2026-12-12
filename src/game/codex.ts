@@ -88,7 +88,7 @@ export const MASTERIES:Record<Hero,Relic[]>={
     {id:'red',title:'Knotwork',description:'Red Thread marks all enemies within 3 of the target.'},
     {id:'swift',title:'Tailfeather',description:'Permanent +18% speed and +4 weapon power.'}
   ],ren:[
-    {id:'tower',title:'Breakwater',description:'Gain 18 extra barrier on every spell Ren casts that grants one.'},
+    {id:'tower',title:'Breakwater',description:'Add 18 to Ren’s own Hold Fast barrier and to every Shelter barrier.'},
     {id:'breaker',title:'Iron tongue',description:'Bellbreaker hits twice as hard. Stun lasts an extra second.'}
   ],mio:[
     {id:'choir',title:'Choir',description:'Homecoming also heals every other living ally for 24.'},
@@ -116,7 +116,7 @@ export function effectList(u:Unit) {
   return entries
 }
 export const PROP_NAMES:Record<string,string>={
-  redCrane:'Red crane',watchPost:'Watch post',ledger:'Lost ledger',cache0:'Dockside chest',cache1:'Glass chest',cache2:'Votive chest',
+  lastBoat:'Lower ferry',redCrane:'Red crane',watchPost:'Watch post',ledger:'Lost ledger',cache0:'Dockside chest',cache1:'Glass chest',cache2:'Votive chest',
   toGarden:'Glassreed Walk',toQuay:'Kite Quay',reedEast:'East reed',reedWest:'West reed',
   toBelfry:'Hollow Belfry',toWalk:'Glassreed Walk',bell:'The tide bell',
   toPost:'The Sunken Post',fromPost:'Glassreed Walk',cache3:'Sunken chest',lanternTide:'Tide lamp',

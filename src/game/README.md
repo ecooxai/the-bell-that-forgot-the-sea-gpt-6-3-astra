@@ -23,6 +23,21 @@ Each hero can queue five commands. Holding ground keeps an ally in place and red
 
 Use Glass Rain to mark a group and Crosswind to break the marks. Use Bellbreaker on a caster during a warning. Aftertone interrupts a marked foe. A timed interruption or a broken mark contributes toward Refrain, which restores standing party members. Basic attacks differ by damage type. Inspect the target to see its resistances. When an enemy is outside the view, the enemy panel can still target it.
 
+## Companion promises
+
+The east reed unlocks Ren’s conversation and the west reed unlocks Mio’s. Outside battle, press P or use Menu → Party. Select a companion and choose Talk. The two possible rewards appear before you commit. You can leave without deciding. The permanent bond is separate from the mastery and keepsake you can change between battles.
+
+| Companion | First reply | Second reply |
+| --- | --- | --- |
+| Ren gains 14 maximum health. | The first door lets Hold Fast protect the most wounded nearby companion with an 18-point ward for eight seconds. | Countermand takes two seconds off Bellbreaker when it actually interrupts a cast. |
+| Mio gains 12 maximum focus. | The answering note adds one Refrain charge to Aftertone on a marked foe. The limit is still three. | Breathing room gives Homecoming’s wounded or revived target an 18-point ward for eight seconds. |
+
+A bonus ward replaces only a weaker barrier. The party records and event log explain the result. Both choices return in the epilogue and the conversations at the harbour. Older saves with an earned bond keep the stat reward. They can choose a promise without receiving the same health, focus or experience again.
+
+## Lower ferry
+
+On Kite Quay, select All and open the area map. Choose Lower ferry to follow the gangway, or tap the ground to walk it in stages. The pier begins just west of the centre of the south edge. Turn east at the two arrows. The envelope on the bollard can be read before and after Toma’s homecoming. Leaving a line for him changes his reply. There is no entry fee, combat requirement or experience reward. Use Map → Itsuki to return to the market.
+
 ## Encounter decisions
 
 Time stops at first contact by default, including any warning already on the ground. Open the enemy panel or the offscreen Target list button to aim an art. Inspect a foe to read the effect of its current link. Change difficulty in Orders, including while paused after a retry. Last checkpoint returns to the previous exploration save.
@@ -44,6 +59,8 @@ Time stops at first contact by default, including any warning already on the gro
 | ../types.ts and ../maps.ts | Shared contracts and authoring coordinates. North is negative Z. |
 | codex.ts | Hero and enemy creation, skills, relics, mastery and resistance data. |
 | encounters.ts | Named foe profiles, group behaviour and difficulty modifiers. |
+| ../ferry.ts and ferryMotion.ts | The shared Quay floor function, deck boundaries, collision margins and line sweeps across the ramp. |
+| bonds.ts | The companion choices, art descriptions, replies and epilogue lines. |
 | motion.ts | Exact swept tests against circular solids, visibility, clipped shores and cached path searches. |
 | engine.ts | Shared campaign state, progression, equipment, save slots, recovery and travel. |
 | persistence.ts | Defensive decoding and migration of the original release schema. |
@@ -73,6 +90,8 @@ git archive f1ef8e65e0c7903ac8275b3791f85c134f524217 src/game src/maps.ts src/ty
 git archive 6781f90d83355182a5da36d1a8be9226108b4666 src/game src/maps.ts src/types.ts | tar -x -C tmp/legacy
 npm run check
 node tools/measure.mjs navigation node --import tsx tools/verify-navigation.ts
+node tools/measure.mjs ferry node --import tsx tools/verify-ferry.ts
+node tools/measure.mjs bonds node --import tsx tools/verify-bonds.ts
 node tools/measure.mjs campaign node --import tsx tools/verify-campaign.ts
 node tools/measure.mjs crossings node --import tsx tools/verify-crossings.ts
 node tools/measure.mjs balance node --import tsx tools/verify-balance.ts
@@ -105,6 +124,15 @@ flock -w 180 tmp/gpu.lock node tools/measure.mjs wardUI node tools/verify-ward-u
 ~~~
 
 The normal-clock route deliberately targets the protected guard until defeat. Retry restores the contact. It then directs the same five arts at the Mending light, with no equipment or difficulty change. The 2026-12-12 development run reached defeat after 38.11 seconds of resumed time and then won in 11.39 seconds with 115, 179 and 57 health. The whole test process took 133.007 seconds, including browser launch, Quay traversal, command entry and screenshots. Host load, rendering and input latency affect wall time. This result describes one automated run.
+
+The normal-clock ferry test starts a new game and uses touch controls to visit the optional lower landing, save on the slope and deck, reload each location, and return to Itsuki. The other three runs use existing Playwright storage profiles. Raw profiles are local test artifacts. See agent/evidence/ferry-and-bonds.md for the profile requirements, original runs and control paths.
+
+~~~bash
+flock -w 180 tmp/gpu.lock node tools/measure.mjs ferry-ui-fresh node tools/verify-ferry-ui.mjs
+FERRY_ROUTE=legacy flock -w 180 tmp/gpu.lock node tools/measure.mjs ferry-ui-legacy node tools/verify-ferry-ui.mjs
+FERRY_ROUTE=reunion flock -w 180 tmp/gpu.lock node tools/measure.mjs ferry-ui-reunion node tools/verify-ferry-ui.mjs
+flock -w 180 tmp/gpu.lock node tools/measure.mjs bondUI node tools/verify-bonds-ui.mjs
+~~~
 
 The host can select an explicit WebGL development renderer with BACKEND=webgl. Independent release walkthroughs are documented in agent/reviews. They exercise the public build without time stepping. Logs in tmp/measure contain command runtimes and one-second host samples. Browser checks are Chromium emulation and do not certify physical phones, other engines, keyboard-only navigation, assistive technologies or sustained performance on other hardware.
 

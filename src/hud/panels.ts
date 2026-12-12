@@ -1,4 +1,6 @@
+import {FERRY} from '../ferry'
 import {unitLabel} from './foeNames'
+import {bondFor,skillText} from '../game/bonds'
 import type {Game} from '../game'
 import type {Hero,Unit,Formation,Difficulty,Order} from '../types'
 import {MAPS} from '../maps'
@@ -33,9 +35,13 @@ const condition=(g:Game,u:Unit)=>{
 }
 function dialogue(g:Game){
   const d=g.state.dialogue!
+  const f=g.state.story.flags
+  const prompt=d.options.some(o=>o.next==='renFuture')?
+    'Choose one permanent oath'+(f.renBond?'':' · +14 max health'):
+    d.options.some(o=>o.next==='mioQuiet')?'Choose one permanent song'+(f.mioBond?'':' · +12 max focus'):''
   const choices=d.options.map((o,i)=>row('choose:'+i,o.label,o.note??'','<kbd>'+(i+1)+'</kbd>')).join('')
   return box('<div class="ao-speaker">'+icon('star')+'<b>'+esc(d.speaker)+'</b></div><p class="ao-lineText">'+esc(d.line)+'</p>'+
-    '<div class="ao-choices">'+choices+'</div>','ao-dialogue')
+    (prompt?subtitle(prompt):'')+'<div class="ao-choices">'+choices+'</div>','ao-dialogue')
 }
 function tableau(g:Game){
   const e=g.epilogue()
@@ -83,8 +89,10 @@ function buildMap(g:Game){
   }).join('')
   const list=objects.filter(o=>o.type!=='party'&&o.type!=='foe'&&o.id!==q.id).sort((a,b)=>Number(b.id===q.id)-Number(a.id===q.id)).map(o=>
     row('route:'+o.id,o.title,o.id===q.id?'Current objective':'',icon('arrow'))).join('')
-  const chart='<svg class="ao-chart" data-chart="1" viewBox="-15 -17 30 34" aria-label="Map of '+m.name+'">'+
-    '<path d="M-12-16H12L14-14V14L12 16H-12L-14 14V-14Z" fill="#f5edcf" stroke="#fffaf0" stroke-width=".33"/>'+
+  const {top,ramp,landing}=FERRY
+  const dock=s.area===0?'H'+top.x1+'V'+ramp.z0+'H'+landing.x0+'V'+landing.z0+'H'+landing.x1+'V'+landing.z1+'H'+landing.x0+'V'+ramp.z1+'H'+top.x0+'V16':''
+  const chart='<svg class="ao-chart" data-chart="1" viewBox="-15 -17 30 '+(dock?44:34)+'" aria-label="Map of '+m.name+'">'+
+    '<path d="M-12-16H12L14-14V14L12 16'+dock+'H-12L-14 14V-14Z" fill="#f5edcf" stroke="#fffaf0" stroke-width=".33"/>'+
     '<path d="M0-16V16M-14 0H14" stroke="#28435c" opacity=".24" stroke-width=".08" stroke-dasharray=".3 .4"/>'+walls+dots+'</svg>'
   return head(m.name,s.area===3?'Optional crossing':'Area '+(s.area+1)+' of '+MAPS.length)+
     '<div class="ao-mapbody"><div>'+chart+note('North is up. Tap a destination or a clear spot to move.')+'</div>'+
@@ -131,11 +139,21 @@ function party(model:PanelModel,inventory:boolean){
         icon(owner===hero?'check':'plus'),owner===hero?'ao-highlight':'')
     }
   }else{
+    if(hero!=='nagi'){
+      const f=story.flags,bond=bondFor(story,hero)
+      const earned=hero==='ren'?f.renBond:f.mioBond
+      const available=earned||(hero==='ren'?f.east:f.west)
+      const stat=hero==='ren'?'+14 max health':'+12 max focus'
+      const title=hero==='ren'?'Oath':'Song'
+      if(bond)html+=subtitle(title+' · '+bond.title+' · '+stat)+note(bond.note)
+      else if(available)html+=line(title+(earned?' · '+stat:''),s.combat?'Talk after the fight to choose.':'Talk to '+u.name+' to choose a permanent bond.')
+      else html+=line(title,hero==='ren'?'Hear the east reed to unlock this conversation.':'Hear the west reed to unlock this conversation.')
+    }
     html+=subtitle('Arts · choose one to prepare')
     for(const spell of heroSkills(hero)){
       const locked=spell.rank>story.rank
-      html+=row('prepare:'+spell.id,spell.title+' · '+(locked?'Rank '+spell.rank:g.cost(u,spell)+' focus · '+spell.cd+'s'),
-        spell.body,icon(locked?'lock':spell.id))
+      html+=row('prepare:'+spell.id,spell.title+' · '+(locked?'Rank '+spell.rank:g.cost(u,spell)+' focus · '+g.cooldown(u,spell)+'s'),
+        skillText(story,spell),icon(locked?'lock':spell.id))
     }
     html+=subtitle('Mastery · Rank 3')
     html+=note(story.rank<3?'Unlock a specialization for each companion at rank 3.':'Choose one. You can switch between encounters.')
@@ -235,6 +253,7 @@ const pages:Record<string,[string,string][]> = {
     ['Save','Open the menu to save. Autosaves occur after encounters, choices and travel. Browser storage is local to this device.'],
     ['Retry','After defeat, retry returns to first contact with time paused. Change your orders before you resume.'],
     ['Shortcuts','Enter opens the menu from the field. Tab cycles allies on the field or moves through buttons in a menu. G opens combat help. H toggles hold ground. X cancels orders. L opens recent events.'],
+    ['Bonds','Hear each reed, then talk to its companion. Choose one permanent oath for Ren and one song for Mio. Wards do not stack. A bond ward only replaces a weaker barrier.'],
     ['Keepsakes','Open a record to choose a mastery at rank 3. Use Pack to wear one keepsake per hero. Swap between encounters.']
   ]
 }

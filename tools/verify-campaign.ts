@@ -112,6 +112,9 @@ const visit=(id:string)=>{
 g.newGame()
 visit('itsuki');pick('letter','debt','commission','close')
 visit('ume');pick('boat','close')
+const earlyXP=g.state.story.xp
+visit('lastBoat');pick('boatNote','close')
+assert.equal(g.state.story.xp,earlyXP)
 visit('cache0');pick('close');assert(g.equip('ren','knot'))
 visit('ledger');pick('ledger2','ledger3','close')
 visit('itsuki');pick('confront','speakTruth','close')
@@ -142,6 +145,14 @@ const saved=g.state
 g=new Game();assert(g.continueGame());assert.deepEqual(g.state.story,saved.story);assert.deepEqual(g.state.units,saved.units)
 visit('toQuay');pick('backQuay')
 visit('ume');pick('returnBrother','reunion2','close')
+const rescueXP=g.state.story.xp
+for(let i=0;i<2;i++){
+  visit('lastBoat')
+  assert.match(g.state.dialogue!.line,/I did take the seat/)
+  pick('close')
+}
+assert.equal(g.state.story.xp,rescueXP)
+assert.equal(g.state.story.journal.filter(j=>j.includes('morning crossing')).length,1)
 g.equip('nagi','coin')
 visit('toGarden');pick('crossWalk')
 visit('toBelfry');pick('trial','trialStart');step(25);fight()

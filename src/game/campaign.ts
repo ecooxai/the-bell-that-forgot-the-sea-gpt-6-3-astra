@@ -1,3 +1,4 @@
+import {OATHS,SONGS} from './bonds'
 import type {Hero,Option,GameState,Afterword} from '../types'
 import {Engine} from './engine'
 import {epilogue,objective,quests,campTitle} from './chapters'
@@ -245,6 +246,17 @@ export class Campaign extends Engine {
         return say('Toma’s voice','Ume? Is that my bucket? … No, don’t come out here. I’ve got the rope. I’ve got it. Just keep singing.',
           option('Give them the dock','reunion2','Last Fare · Revive once per fight. Party fully rested.'))
       case 'reunion2':return say('Mio','A wet footprint on dry stone. Then another. One voice brought his name back. Think what the whole quay could do for the bell.')
+      case 'lastBoat':
+        if(f.reunited){
+          this.flag('boatHome','Two cushions on the lower ferry. Ume and Toma are taking the morning crossing together.')
+          return say('Lower ferry',f.boatNote?'A red ribbon ties the rope twice. Under the spare cushion, someone has written back. “I did take the seat. She made me row all the way home. — Toma”':'A red ribbon ties the rope twice. Two cushions on the seat. A note in two hands. “Your turn to row tomorrow.” “It’s been my turn for ten years.”')
+        }
+        if(f.boatNote)return say('Lower ferry','Your handwriting is still there, folded into the mooring rope. “If you’re reading this, she saved you a seat.”')
+        return say('Lower ferry','One cushion on a bench for two. An envelope under the rope. Inside is a sketch of two bowls, one still steaming.',
+          option('Write a line on the back','boatNote','“If you’re reading this, she saved you a seat.”'),option('Fold it back into the rope','close'))
+      case 'boatNote':
+        this.flag('boatNote','I left a note for the missing passenger at the lower ferry. The gangway starts on the south side of Kite Quay.')
+        return say('Nagi','No stamp. No address. I’ll trust the next passenger to open it.')
       case 'redCrane':
         return say('Nagi','A red crane in the plum branches. Someone made it out of a dispatch. The date on the wing is the day Toma sailed.',
           option('Unfold the dispatch','dispatch'),option('Leave it in the branches','close'))
@@ -462,25 +474,39 @@ export class Campaign extends Engine {
         return say('Nagi',f.ledger?'Ten years since a stranger bought me a life. I spent most of today wondering how to repay him. Now I think I’ll start by learning how he takes his tea.':
           'You know what people write at the bottom of letters? “Forgive my handwriting.” As though the people who love them wouldn’t know a single crooked stroke anywhere.')
       case 'talk_ren':
-        if(!f.east)return say('Ren','A shield should be just wide enough for two. Any wider, and you stop looking at the person beside you.')
-        if(f.renBond)return say('Ren','Hearing my own voice in that reed was bad enough. Hearing you answer it made the difference.')
-        return say('Ren',f.renHand?'Your hand was shaking when you helped me. I thought I was the only one afraid.':'I stood at a hundred doors carrying the council’s lists. I remember the paint on each one. I can’t remember what I told myself.',
-          option('Start with the first door.','renBond'),option('The next order is yours to refuse.','renFuture'))
-      case 'renBond':case 'renFuture':
-        this.flag('renBond','Ren has made a new oath. He gains 14 maximum health.',10)
-        this.recalculate(this.unit('ren')!)
-        return say('Ren',key==='renBond'?'Green paint. A little brass fish for a knocker. I’ll go back and tell them who I was.':'Good. Then I refuse to carry that ledger one more step without you.',
-          option('Stand with Ren','close','Ren gains 14 maximum health.'))
+        if(this.story.renOath)return say('Ren',OATHS[this.story.renOath].later)
+        if(!f.east&&!f.renBond)return say('Ren','A shield should be just wide enough for two. Any wider, and you stop looking at the person beside you.')
+        return say('Ren',f.renBond?'I promised to change what I do with this shield. Where would you start?':
+          f.renHand?'Your hand was shaking when you helped me. I thought I was the only one afraid. How do I face the families on those lists?':'I stood at a hundred doors carrying the council’s lists. I remember the paint on each one. I can’t remember what I told myself.',
+          option('Start with the first door.','renBond',OATHS.door.note),
+          option('The next order is yours to refuse.','renFuture',OATHS.refusal.note),
+          option('Let’s think it over.','close'))
+      case 'renBond':case 'renFuture':{
+        if(this.story.renOath||s.combat)return this.close()
+        const oath=key==='renBond'?'door':'refusal'
+        const choice=OATHS[oath]
+        this.story.renOath=oath
+        if(this.flag('renBond','Ren made a new oath. He gains 14 maximum health.',10))this.recalculate(this.unit('ren')!)
+        this.story.journal.unshift('Ren · '+choice.title+'. '+choice.note)
+        return say('Ren',choice.reply,option('Stand with Ren','close',choice.title+' · '+choice.note))
+      }
       case 'talk_mio':
-        if(!f.west)return say('Mio','Put your ear to a reed and you’ll hear a voice. The shrine calls it a miracle. I call it a very long conversation.')
-        if(f.mioBond)return say('Mio','I’m keeping the little tune we made. I like that it ends before it resolves.')
-        return say('Mio',f.mioPast?'Toma’s face came back when I sang. How many other people are waiting behind the notes?':'Every nursery song I know ends with a breath. What if each of those silences once had a name?',
-          option('Then let’s write a new ending.','mioSong'),option('Let the silence be part of it.','mioQuiet'))
-      case 'mioSong':case 'mioQuiet':
-        this.flag('mioBond','Mio found a place for the silence. She gains 12 maximum focus.',10)
-        this.recalculate(this.unit('mio')!)
-        return say('Mio',key==='mioSong'?'Try it again. Lower this time. There, that’s it. A tune just big enough to go in your pocket.':'All right. Two notes, then room for somebody else to answer.',
-          option('Keep the tune','close','Mio gains 12 maximum focus.'))
+        if(this.story.mioSong)return say('Mio',SONGS[this.story.mioSong].later)
+        if(!f.west&&!f.mioBond)return say('Mio','Put your ear to a reed and you’ll hear a voice. The shrine calls it a miracle. I call it a very long conversation.')
+        return say('Mio',f.mioBond?'I kept the tune we made. There’s room at the end for one more note, if you want it.':
+          f.mioPast?'Toma’s face came back when I sang. How many other people are waiting behind the notes?':'Every nursery song I know ends with a breath. What if each of those silences once had a name?',
+          option('Then let’s write a new ending.','mioSong',SONGS.reply.note),
+          option('Let the silence be part of it.','mioQuiet',SONGS.quiet.note),
+          option('Let’s listen a little longer.','close'))
+      case 'mioSong':case 'mioQuiet':{
+        if(this.story.mioSong||s.combat)return this.close()
+        const song=key==='mioSong'?'reply':'quiet'
+        const choice=SONGS[song]
+        this.story.mioSong=song
+        if(this.flag('mioBond','Mio shared her song. She gains 12 maximum focus.',10))this.recalculate(this.unit('mio')!)
+        this.story.journal.unshift('Mio · '+choice.title+'. '+choice.note)
+        return say('Mio',choice.reply,option('Keep the tune','close',choice.title+' · '+choice.note))
+      }
       default:return this.close()
     }
   }

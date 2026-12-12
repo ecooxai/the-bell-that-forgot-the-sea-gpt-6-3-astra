@@ -1,7 +1,7 @@
 import type { AreaDef } from './types'
 
 // North is -Z. A traversable 28 x 32 rectangle with the last two units
-// clipped at the corners. All solids use the same anchors as their meshes.
+// clipped at the corners. The Quay also has the ferry access in ferry.ts. All solids use the same anchors as their meshes.
 export const MAPS: AreaDef[] = [
   {
     name: 'Kite Quay', subtitle: 'The port of borrowed names',
@@ -22,6 +22,7 @@ export const MAPS: AreaDef[] = [
       { kind: 'memory', id: 'ledger', x: -7.5, z: -5.8, r: .58 },
       { kind: 'crane', id: 'redCrane', x: -9.3, z: 10, r: .45 },
       { kind: 'chest', id: 'cache0', x: 8.7, z: 2.4, r: .58 },
+      { kind: 'mooring', id: 'lastBoat', x: 10.5, z: 24.9, r: .35 },
       { kind: 'gate', id: 'toGarden', x: 0, z: -14.5, r: .78 }
     ],
     units: [

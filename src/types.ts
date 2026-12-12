@@ -2,7 +2,7 @@
 export interface Point { x:number; z:number }
 export type Hero='nagi'|'ren'|'mio'
 export type Kind=Hero|'ferry'|'scribe'|'wisp'|'wraith'|'warden'
-export type PropKind='gate'|'memory'|'chest'|'bell'|'crane'
+export type PropKind='gate'|'memory'|'chest'|'bell'|'crane'|'mooring'
 export interface Prop extends Point {id:string;kind:PropKind;r:number}
 export interface SceneProp extends Prop {active:boolean}
 export interface Spawn extends Point {id:string;kind:Kind;yaw?:number}
@@ -36,7 +36,11 @@ export interface Hazard extends Point {
   id:number; owner:string; kind:'nova'|'drain'|'crash'|'mend'|'mark'; r:number; left:number; total:number; power:number
 }
 export type Formation='wedge'|'line'|'spread'
+export type RenOath='door'|'refusal'
+export type MioSong='reply'|'quiet'
 export interface Story {
+  /** Optional to preserve already-earned bonds without inventing a past choice. */
+  renOath?:RenOath; mioSong?:MioSong
   flags:Record<string,boolean>; journal:string[]; gifts:string[]
   xp:number; rank:number; coins:number; tonics:number
   equipped:Record<Hero,string>; mastery:Record<Hero,string>

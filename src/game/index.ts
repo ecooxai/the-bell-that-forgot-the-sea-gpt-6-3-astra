@@ -1,5 +1,6 @@
 import type {Point, Unit, Order, Formation, Hazard, Difficulty} from '../types'
 import {Campaign} from './campaign'
+import {BOND_WARD,BOND_SECONDS,REFUND_SECONDS} from './bonds'
 import {DIFFICULTIES,group,isHunter,isMender,isSeal,isTwinned,hasHarmony,hasSeals,linkWard,battleCue} from './encounters'
 import {skillById,clamp,distance,COLORS,armor,makeUnit,PROP_NAMES} from './codex'
 import type {School,Skill} from './codex'
@@ -39,11 +40,11 @@ export class Game extends Campaign {
     return true
   }
   private get challenge(){return DIFFICULTIES[this.state.difficulty]}
-  private buildResonance(){
+  private buildResonance(charges=1){
     const s=this.state
     s.combo++
     if(s.resonance<3){
-      s.resonance++
+      s.resonance=Math.min(3,s.resonance+charges)
       if(s.resonance===3){this.log('Refrain ready · Restore party health and focus.','rank');this.sound('rank')}
     }
   }
@@ -266,6 +267,9 @@ export class Game extends Campaign {
     }
     this.resolveHazards()
     if(!this.party().length){this.defeat();return}
+    // A movement step and the small separation push that follows can each
+    // be safe while their combined diagonal cuts inside a ferry corner.
+    const previous=s.area===0&&s.units.some(u=>u.z>15)?s.units.map(position):undefined
     const manual=!!(this.keyboard.x||this.keyboard.z)
     for(const u of this.party()){
       if(manual&&s.selected.includes(u.id)){
@@ -282,7 +286,7 @@ export class Game extends Campaign {
       this.foeTurn(u)
       if(this.frozen)return
     }
-    separate(s.area,s.units)
+    separate(s.area,s.units,previous)
     if(!this.party().length){this.defeat();return}
     if(s.combat&&!this.enemies(true).length)this.victory()
     if(s.target&&!alive(this.unit(s.target)))s.target=''
@@ -497,7 +501,7 @@ export class Game extends Campaign {
     }
     if(this.frozen)return
     u.orders.shift();u.mp-=this.cost(u,skill)
-    u.cooldowns[skill.id]=skill.cd*(this.has(u,'reed')?.75:1)
+    u.cooldowns[skill.id]=this.cooldown(u,skill)
     u.recovery=.55;u.reload=Math.max(u.reload,.4)
     this.animate(u,'cast',true)
     this.execute(u,skill,p,t)
@@ -536,16 +540,29 @@ export class Game extends Campaign {
       case 'oath':
         this.fx('ward',u,'#ffc75e',radius,.65)
         this.protect(u,48+(this.trained(u,'tower')?18:0))
+        if(this.story.renOath==='door'){
+          const companion=allies.filter(a=>a!==u&&a.hp<a.maxHp).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0]
+          if(companion)this.bondWard(companion,'The first door')
+        }
         for(const a of foes){
           this.alert(a);a.taunt=6;a.threat=u.id
         }
         break
-      case 'clapper':
+      case 'clapper':{
         if(!t)return
+        const casting=this.state.hazards.some(h=>h.owner===t.id)
         this.fx('cut',u,'#ffd868',1.9,.55,t)
         this.damage(t,power(this.trained(u,'breaker')?68:34),'steel',u)
         this.interrupt(t,2.6+(this.trained(u,'breaker')?1:0))
+        // Cancelling a multi-target cast grants one refund, even if the hit
+        // also defeats the caster. A plain stun grants no refund.
+        if(casting&&this.story.renOath==='refusal'){
+          u.cooldowns.clapper=positive(u.cooldowns.clapper-REFUND_SECONDS)
+          this.log('Countermand · Bellbreaker ready '+REFUND_SECONDS+'s sooner.','spell')
+          this.float(u,'−'+REFUND_SECONDS+'s','#ffec9b')
+        }
         break
+      }
       case 'shelter':
         this.fx('ward',p,'#ffe7a2',radius,.85)
         for(const a of allies){
@@ -553,12 +570,15 @@ export class Game extends Campaign {
           this.protect(a,40+(this.trained(u,'tower')?18:0))
         }
         break
-      case 'chime':
+      case 'chime':{
         if(!t)return
+        const wounded=t.hp<t.maxHp
         this.heal(t,54+(this.story.rank-1)*5)
         t.slowed=t.stunned=0
+        if(wounded&&this.story.mioSong==='quiet')this.bondWard(t,'Breathing room')
         if(this.trained(u,'choir'))for(const a of this.party())if(a!==t)this.heal(a,24)
         break
+      }
       case 'rain':
         this.fx('burst',p,'#92e9ff',radius,.95)
         for(const a of foes){
@@ -566,16 +586,20 @@ export class Game extends Campaign {
           a.marked=6;a.slowed=6
         }
         break
-      case 'coda':
+      case 'coda':{
         if(!t)return
+        const marked=t.marked>0
         this.fx('bolt',u,'#ffafde',.42,.5,t)
         this.damage(t,power(40),'echo',u)
-        if(t.marked>0){
+        if(marked){
           this.interrupt(t,1.3)
           for(const a of this.party())a.mp=Math.min(a.maxMp,a.mp+12)
-          this.buildResonance()
+          const extra=this.story.mioSong==='reply'&&this.state.resonance<2
+          if(extra)this.log('The answering note · Aftertone adds one extra Refrain charge.','spell')
+          this.buildResonance(extra?2:1)
         }
         break
+      }
     }
   }
   private heal(u:Unit,n:number){
@@ -587,6 +611,13 @@ export class Game extends Campaign {
     }else u.hp=Math.min(u.maxHp,u.hp+n)
     this.float(u,'+'+(u.hp-hp),'#65ffd6')
     this.fx('heal',u,'#6dffca',1.35,.8)
+  }
+  private bondWard(u:Unit,source:string){
+    // A small bond ward never refreshes, shortens or replaces a stronger one.
+    if(u.shield>=BOND_WARD)return
+    u.shield=BOND_WARD;u.ward=BOND_SECONDS
+    this.fx('ward',u,'#ffda79',1,.75)
+    this.log(source+' · '+u.name+' gains '+BOND_WARD+' barrier for '+BOND_SECONDS+'s.','spell')
   }
   private protect(u:Unit,n:number,popup=true){
     u.shield=Math.max(u.shield,n);u.ward=8

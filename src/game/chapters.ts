@@ -1,3 +1,4 @@
+import {bondFor} from './bonds'
 import type {GameState} from '../types'
 import {PROP_NAMES} from './codex'
 import {priority} from './encounters'
@@ -71,8 +72,11 @@ export function quests(s:GameState):Quest[] {
     f.west?'Mio found the answering verse in the glass.':'Silence the west bank and listen to the reed.',
     s.area===1?'reedWest':s.area===0?'toGarden':'toWalk',f.west)
   if(f.east||f.west)add('Between crossings','Travel companions',
-    'Speak to Ren after the east reed and Mio after the west one. Open their party records while out of danger.',
-    '',f.renBond&&f.mioBond)
+    s.story.renOath&&s.story.mioSong?'Ren chose an oath and Mio found her song. Their promises are in the party records.':
+      s.story.renOath?'Speak to Mio after the west reed. Open her record outside battle.':
+      s.story.mioSong?'Speak to Ren after the east reed. Open his record outside battle.':
+      'Speak to Ren after the east reed and Mio after the west one. Open their party records while out of danger.',
+    '',!!(s.story.renOath&&s.story.mioSong))
   if(f.enteredWalk)add('A price beyond gold','The salt oath',
     f.trialClear?'The oath is paid. The crossing is yours.':'At the northern gate, accept a duel with the old ferrymen for shells and a keepsake.',
     s.area===1?'toBelfry':s.area===0?'toGarden':'toWalk',f.trialClear)
@@ -118,8 +122,8 @@ export function epilogue(s:GameState){
   const notes=[
     f.reunited?'Ume and Toma repaint their boat. Its new name takes both sides.':
       key==='sails'?'Toma signs on as navigator. Ume takes the helm.':key==='shore'?'Toma steps ashore in a coat ten winters out of fashion.':'At the ferry, Ume still keeps a place for a brother in the bell.',
-    f.renBond?'Ren teaches the new watch to ask who wrote an order before obeying it.':'Ren unscrews the badge from his shield and puts it away.',
-    f.mioBond?'Mio opens a school where the first lesson is how to listen.':'Mio keeps the western verse alive in a travelling song.',
+    bondFor(s.story,'ren')?.after??(f.renBond?'Ren teaches the new watch to ask who wrote an order before obeying it.':'Ren unscrews the badge from his shield and puts it away.'),
+    bondFor(s.story,'mio')?.after??(f.mioBond?'Mio opens a school where the first lesson is how to listen.':'Mio keeps the western verse alive in a travelling song.'),
     f.confessed?'Itsuki prints the old ledger in his own hand, including his signature.':'The scribe’s last ledger lies sealed on the quay.'
   ]
   if(f.freedWatch)notes.push('Kana, Iro and Sen finally finish that pot of tea. The cups survived the wait.')
@@ -156,9 +160,10 @@ export function afterword(s:GameState){
   }
   const view=s.afterword||'ume'
   const i=view==='ume'?0:view==='itsuki'?1:2
+  const callback=view==='ume'?bondFor(s.story,'mio'):view==='itsuki'?bondFor(s.story,'ren'):undefined
   return {
     place:['The ferry','Post office','The travellers'][i],
     speaker:['Ume','Itsuki',s.ending==='courier'?'Ren':s.ending==='sails'?'Nagi':'Mio'][i],
-    text:lines[s.ending][i],index:i
+    text:lines[s.ending][i]+(callback?' '+callback.harbour:''),index:i
   }
 }

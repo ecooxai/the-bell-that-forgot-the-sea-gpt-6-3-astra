@@ -72,6 +72,7 @@ export class Engine{
   has(u:Unit,id:string){return isHero(u.kind)&&this.story.equipped[u.kind]===id}
   trained(u:Unit,id:string){return isHero(u.kind)&&this.story.mastery[u.kind]===id}
   cost(u:Unit,spell:Skill){return Math.ceil(spell.cost*(this.has(u,'charm')?.75:1))}
+  cooldown(u:Unit,spell:Skill){return spell.cd*(this.has(u,'reed')?.75:1)}
   radius(u:Unit,spell:Skill){return spell.radius+(spell.id==='rain'&&this.trained(u,'storm')?.85:0)}
   recalculate(u:Unit){
     if(!isHero(u.kind))return

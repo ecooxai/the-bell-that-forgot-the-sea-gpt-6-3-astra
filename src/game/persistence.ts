@@ -1,3 +1,4 @@
+import {OATHS,SONGS} from './bonds'
 import type {GameState,Unit} from '../types'
 import {MAPS} from '../maps'
 import {NAMES,PARTY,MASTERIES,relic,skillById,clamp,isHero} from './codex'
@@ -29,6 +30,10 @@ function valid(d:Save) {
   if(!d||![1,schema].includes(d.schema)||!num(d.at)||!d.state)return false
   const s=d.state,f=s.story
   if(!f||!f.flags||typeof f.flags!=='object'||Array.isArray(f.flags)||Object.keys(f.flags).length>500)return false
+  // Earlier saves earned only the flat bond rewards. Keep them neutral
+  // until the player chooses an oath or a song through dialogue.
+  if(f.renOath!==undefined&&(f.flags.renBond!==true||typeof f.renOath!=='string'||!Object.hasOwn(OATHS,f.renOath)))return false
+  if(f.mioSong!==undefined&&(f.flags.mioBond!==true||typeof f.mioSong!=='string'||!Object.hasOwn(SONGS,f.mioSong)))return false
   if(!Number.isInteger(s.area)||!MAPS[s.area]||s.defeat||s.dialogue)return false
   if(s.ending&&(!['shore','courier','choir','sails'].includes(s.ending)||s.area!==2||s.combat||!f.flags.keeper))return false
   if(![s.time,s.serial,s.sceneId,s.itemsCD,f.rank,f.xp,f.coins,f.tonics].every(num))return false
