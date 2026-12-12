@@ -117,11 +117,11 @@ export class Panorama{
     this.idle+=dt
     if(this.idle>4.25)this.layer.classList.add('quiet')
     if(!state.reducedMotion)this.elapsed+=dt
-    const range=(state.area===3?39:46)*this.zoom*MathUtils.clamp(.94/this.ratio,.88,1.44)
+    const range=(state.area===3?39:state.area===0?49:46)*this.zoom*MathUtils.clamp(.94/this.ratio,.88,1.44)
     const arm=range*Math.cos(this.tilt)
     const camera=this.camera
     // Do not let the orbit pass through a distant tower or flying skiff.
-    const near=Math.max(.08,range-25)
+    const near=Math.max(.08,range-(state.area===0?32:25))
     if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}
     camera.position.set(Math.sin(this.yaw)*arm,range*Math.sin(this.tilt),Math.cos(this.yaw)*arm)
     camera.lookAt(0,state.area===3?1.6:1.2,0)

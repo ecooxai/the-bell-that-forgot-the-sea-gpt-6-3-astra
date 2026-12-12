@@ -4,7 +4,7 @@ import {roof, timber, slate, brass, plaster, lantern, lacquer, gold} from './arc
 const copper='#ba7051',wood='#9a5842',keel='#463b4a',cedar='#b87956'
 const pierY=-4.686, seaY=-6.71
 
-/** The two ferry landings lie below the walkable quay. The stair flights
+/** The decorative western stairs are separate from the playable south ramp. They
  * descend west along the side of the upper pier, clear of its main piles. */
 function stairs(a:Ink){
   const steps=18, run=.348, rise=(4.686-.66)/steps
@@ -29,7 +29,7 @@ function stairs(a:Ink){
     }
   }
 }
-function pile(a:Ink,x:number,z:number,h:number){
+export function pile(a:Ink,x:number,z:number,h:number){
   a.stick(keel,[x,seaY-.8,z],[x,h,z],.206,.152,7)
   a.stick(copper,[x,h-.27,z],[x,h,z],.181,.184,7)
   a.stick(brass,[x,h-.069,z],[x,h+.02,z],.19,.192,7)
@@ -49,7 +49,7 @@ function deck(a:Ink,x:number,z:number,n:number,depth:number){
     a.stick(timber,[x+width*.496,pierY-.09,k],[x+width*.321,seaY-.088,k],.109,.128,6)
   }
 }
-function shed(a:Ink,accent:string){
+export function shed(a:Ink,accent:string){
   a.box(slate,0,.146,0,4.441,.291,2.876)
   a.box(wood,0,.273,0,4.696,.138,2.964)
   a.box(plaster,0,1.227,-.979,4.04,1.918,.211)
@@ -77,7 +77,7 @@ function shed(a:Ink,accent:string){
   a.ring(plaster,0,1.782,1.411,.21,.037,16)
   roof(a,2.183,2.837,1.811,1.166,'#1e637d','#e4a260',true)
 }
-function mooring(a:Ink,x:number,z:number,bearing:number,accent:string){
+export function mooring(a:Ink,x:number,z:number,bearing:number,accent:string){
   // Long low ferry, broad canopy, narrow wake and two tied lines.
   a.at([x,seaY+.294,z],bearing,()=>{
     a.loft('#55404b',[[-.902,1.219,.536],[-.283,3.374,.826],[.151,3.654,.986],[.46,3.748,.951]],12)
@@ -114,14 +114,6 @@ export function ferrySteps(a:Ink){
         a.box(brass,0,-.729,.479,.786,.201,.271)
       })
     }
-  }
-  a.at([-3.358,0,19.517],0,()=>stairs(a))
-  deck(a,7.837,19.596,18,4.237)
-  a.at([5.797,pierY,19.408],-.024,()=>shed(a,lacquer))
-  mooring(a,7.842,23.381,.014,'#dd5641')
-  for(const side of [-1,1]){
-    const x=7.836+side*3.373
-    a.path('#dbac6d',[[x,pierY+.27,21.541,.056],[x+side*.021,-5.774,22.674,.042],[x,-5.837,23.396,.043]],5)
   }
   // Smaller west berth, behind the mill in the opening harbour view.
   a.at([-19.019,0,6.792],PI*.5,()=>stairs(a))

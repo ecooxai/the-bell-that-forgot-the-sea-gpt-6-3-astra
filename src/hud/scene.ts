@@ -1,4 +1,5 @@
 import {unitLabel} from './foeNames'
+import {skillText} from '../game/bonds'
 import type {HudHooks,Point,Hero} from '../types'
 import {MAPS} from '../maps'
 import {group,battleCue,hasSeals,priority,isSupport,linkWard} from '../game/encounters'
@@ -121,9 +122,10 @@ export class SceneUI{
     this.pause.setAttribute('aria-label',s.paused?'Resume (Space)':'Pause (Space)')
     const hero=focus.kind as Hero
     const skills=heroSkills(hero)
-    if(hero!==this.actor){
-      this.actor=hero
-      this.actions.innerHTML=skills.map((a,i)=>button('skill:'+a.id,a.title+' · '+a.body,
+    const record=[hero,s.story.renOath,s.story.mioSong,s.story.rank,s.story.mastery[hero]].join('/')
+    if(record!==this.actor){
+      this.actor=record
+      this.actions.innerHTML=skills.map((a,i)=>button('skill:'+a.id,a.title+' · '+skillText(s.story,a),
         '<div class="ao-artIcon">'+icon(a.id)+'<em></em></div><span>'+esc(a.title)+'<small></small></span><kbd>'+['Q','E','R'][i]+'</kbd>','ao-art')).join('')
       this.skillButtons=Array.from(this.actions.querySelectorAll<HTMLElement>('.ao-art'))
     }
@@ -162,7 +164,7 @@ export class SceneUI{
     const skill=skillById(m.activeSkill||m.hoverSkill)
     if(skill){
       const aim=skill.aim==='foe'?'Choose a foe':skill.aim==='ally'?'Choose an ally':skill.aim==='ground'?'Choose a location':'Cast on self'
-      replace(this.callout,'<div class="ao-tip"><div><b>'+esc(skill.title)+' · '+aim+'</b><small>'+esc(skill.body)+'</small>'+(skill.aim==='foe'?this.distantFoe():'')+'</div>'+
+      replace(this.callout,'<div class="ao-tip"><div><b>'+esc(skill.title)+' · '+aim+'</b><small>'+esc(skillText(s.story,skill))+'</small>'+(skill.aim==='foe'?this.distantFoe():'')+'</div>'+
         (m.activeSkill?button('cancel','Cancel targeting',icon('close'),'ao-round'):'')+'</div>')
     }else if(s.combat&&s.paused){
       const foe=focused?target:g.enemies(true)[0]
@@ -241,7 +243,19 @@ export class SceneUI{
         const status=u.stunned>0?'Stun':ward?'Ward '+Math.round(100*ward)+'%':u.marked>0?'Mark':u.shield>0?'+'+u.shield:u.slowed>0?'Slow':u.kind==='warden'&&hasSeals(s)?'Sealed':u.buff>0?'Haste':''
         const bars='<i><i style="width:'+scale(u.hp,u.maxHp)+'"></i></i>'
         const cls='ao-status '+(foe?'hostile':'friendly')+(u.id===s.target?' ao-aimed':'')
-        this.label('hp'+u.id,p,name+bars+(status?'<small>'+status+'</small>':''),cls,'unit:'+u.id,showName?84:44)
+        // From the short landscape view the two seal plates sit beside
+        // the Keeper's plate. Spread their labels outward instead of raising
+        // one beneath the pause/menu controls.
+        const plate=w<=550&&(u.id==='b1'||u.id==='b2')
+        if(plate){
+          const boss=g.unit('kami'),anchor=boss&&project(boss,3.72)
+          if(anchor){
+            const dx=p.x-anchor.x
+            if(Math.abs(dx)>20)p.x+=Math.sign(dx)*Math.max(0,65-Math.abs(dx))
+          }
+        }
+        const labelWidth=showName?(plate||w<=550&&u.kind==='warden'?61:84):44
+        this.label('hp'+u.id,p,name+bars+(status?'<small>'+status+'</small>':''),cls,'unit:'+u.id,labelWidth)
       }
     }
     for(const item of s.props){

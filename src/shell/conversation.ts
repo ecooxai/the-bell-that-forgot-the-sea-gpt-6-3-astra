@@ -1,4 +1,5 @@
 import {MathUtils, PerspectiveCamera} from 'three/webgpu'
+import {floorAt} from '../ferry'
 import {MAPS} from '../maps'
 import type {GameState,Unit} from '../types'
 
@@ -46,6 +47,26 @@ export class ConversationCamera {
   }
   update(camera:PerspectiveCamera,s:GameState,ratio:number,dt:number,reduced:boolean){
     if(!this.enabled||!s.dialogue||s.combat){this.clear();return false}
+    if(s.area===0&&s.dialogue.key==='lastBoat'){
+      const post=s.props.find(p=>p.id==='lastBoat')
+      if(post){
+        if(this.key!=='mooring'){this.clear();this.key='mooring'}
+        this.age=Math.min(6,this.age+dt)
+        // Tilt down toward the envelope and the empty seat. Preserve the
+        // envelope's position in the visible strip above the choices.
+        const phase=reduced?1:MathUtils.smoothstep(this.age,0,3.2)
+        const height=Math.max(6.58,4.32/ratio)*(1.07-.07*phase)
+        const distance=height/(2*Math.tan(camera.fov*Math.PI/360))
+        const pitch=.678,yaw=-.401+.098*phase
+        const c=Math.cos(pitch),v=Math.sin(pitch),sn=Math.sin(yaw),cs=Math.cos(yaw)
+        const low=height*(.5-clamp(.62*this.room,.244,.445))
+        const tx=post.x+sn*v*low,ty=floorAt(0,post.x,post.z)+1.04-c*low,tz=post.z+cs*v*low
+        camera.position.set(tx+sn*c*distance,ty+v*distance,tz+cs*c*distance)
+        camera.lookAt(tx,ty,tz)
+        camera.updateMatrixWorld(true)
+        return true
+      }
+    }
     if(s.area===0&&s.dialogue.key==='returnBrother'){
       if(this.key!=='dock'){this.clear();this.key='dock'}
       this.age+=Math.min(.1,dt)
@@ -100,8 +121,9 @@ export class ConversationCamera {
     const faceY=clamp(.47*this.room,.195,.34)
     const lift=eyeLevel-(.5-faceY)*visibleHeight
     const shift=this.side*Math.min(.085*visibleHeight*ratio,.43)
-    camera.position.set(actor.x+sin*dist,2.14-.08*drift,actor.z+cos*dist)
-    camera.lookAt(actor.x+cos*shift,lift,actor.z-sin*shift)
+    const deck=floorAt(s.area,actor.x,actor.z)
+    camera.position.set(actor.x+sin*dist,deck+2.14-.08*drift,actor.z+cos*dist)
+    camera.lookAt(actor.x+cos*shift,deck+lift,actor.z-sin*shift)
     camera.updateMatrixWorld(true)
     return true
   }

@@ -1,3 +1,6 @@
+import {floorAt,FERRY} from '../ferry'
+import {sealComposition} from './formation'
+import {ferryHit} from './deck'
 import {ConversationCamera} from './conversation'
 import {MathUtils, PerspectiveCamera, Raycaster, Vector2, Vector3, Plane} from 'three/webgpu'
 import type {GameState, Point} from '../types'
@@ -19,7 +22,10 @@ export class Rig {
   private panOffset = new Vector2()
   private dragHold = 0
   // A tactical order should not move its own target out from under the pointer.
-  private pausedFocus:Point|null=null
+  private pausedFocus:(Point&{y:number})|null=null
+  private area=-1
+  private formation:ReturnType<typeof sealComposition>=null
+  private framing=1
   private yaw = initialYaw
   private desiredYaw = initialYaw
   private radius = 1
@@ -41,6 +47,7 @@ export class Rig {
     c.updateProjectionMatrix()
   }
   resize(w:number,h:number,clipW:number,clipH:number) {
+    this.formation=null
     this.fullW=w; this.fullH=h
     this.w=clipW; this.h=clipH
     this.dx=(w-clipW)/2; this.dy=(h-clipH)/2
@@ -49,14 +56,19 @@ export class Rig {
     this.fitView()
   }
   project=(p:Point,y=0):Point|null=>{
-    const v=this.v.set(p.x,y,p.z).project(this.camera)
+    const v=this.v.set(p.x,y+floorAt(this.area,p.x,p.z),p.z).project(this.camera)
     if(v.z>1 || v.z< -1 || !Number.isFinite(v.x))return null
     return {x:(1+v.x)*this.fullW/2-this.dx,z:(1-v.y)*this.fullH/2-this.dy}
   }
-  unproject=(x:number,y:number):Point|null=>{
+  private pointerRay(x:number,y:number){
     this.ndc.set(2*(x+this.dx)/this.fullW-1,1-2*(y+this.dy)/this.fullH)
     this.ray.setFromCamera(this.ndc,this.camera)
-    const hit=this.ray.ray.intersectPlane(floor,this.v)
+    return this.ray.ray
+  }
+  unproject=(x:number,y:number):Point|null=>{
+    const ray=this.pointerRay(x,y)
+    if(this.area===0)return ferryHit(ray)
+    const hit=ray.intersectPlane(floor,this.v)
     return hit ? {x:hit.x,z:hit.z}:null
   }
   rotate=(dx:number)=>{this.desiredYaw-=dx*4.1/Math.max(450,this.w)}
@@ -64,8 +76,14 @@ export class Rig {
   zoom=(delta:number)=>{this.desiredRadius=clamp(this.desiredRadius*Math.exp(.00125*delta),.4,1.68)}
   pan=(dx:number,dy:number)=>{
     if(!this.h)return
-    const anchor=this.unproject(this.w/2,this.h/2)
-    const dest=this.unproject(this.w/2+dx,this.h/2+dy)
+    // Drag on a single plane, including across gaps between the two piers.
+    const at=(x:number,y:number)=>{
+      const ray=this.pointerRay(x,y)
+      const time=(this.center.y-.62-ray.origin.y)/ray.direction.y
+      return time>0&&Number.isFinite(time)?ray.at(time,new Vector3()):null
+    }
+    const anchor=at(this.w/2,this.h/2)
+    const dest=at(this.w/2+dx,this.h/2+dy)
     if(anchor && dest){
       this.panOffset.x+=anchor.x-dest.x
       this.panOffset.y+=anchor.z-dest.z
@@ -106,6 +124,7 @@ export class Rig {
   }
   update(state:GameState,dt:number,isTitle:boolean,reducedMotion=false) {
     const camera=this.camera
+    this.area=state.area
     state.reducedMotion=reducedMotion
     const cinematic=!isTitle&&!!state.ending
     const field=cinematic?35:32
@@ -126,7 +145,7 @@ export class Rig {
       camera.lookAt(0,this.wide?1.09:1.32,10.63)
     } else {
       const snap=state.sceneId!==this.sceneId
-      if(snap) {this.sceneId=state.sceneId;this.resetCamera()}
+      if(snap) {this.sceneId=state.sceneId;this.resetCamera();this.formation=null;this.framing=1}
       const ease=snap||reducedMotion?1:1-Math.exp(-dt*11)
       this.yaw=lerp(this.yaw,this.desiredYaw,ease)
       this.radius=lerp(this.radius,this.desiredRadius,ease)
@@ -135,24 +154,47 @@ export class Rig {
         this.dragHold-=dt
         if(this.dragHold<=0)this.panOffset.multiplyScalar(1-ease*.43)
       }
-      let count=0,x=0,z=0,lead:Point|undefined
+      let count=0,x=0,z=0,y=0,lead:Point|undefined
       for(const id of state.selected) {
         const unit=state.units.find(u=>u.id===id && u.hp>0)
         if(!unit)continue
         if(!lead)lead=unit
         if(Math.hypot(unit.x-lead.x,unit.z-lead.z)>6)continue
-        x+=unit.x;z+=unit.z;count++
+        x+=unit.x;z+=unit.z;y+=floorAt(this.area,unit.x,unit.z);count++
       }
       if(!count){
         const u=state.units.find(u=>u.faction==='party' && u.hp>0) || state.units[0]
-        count=1;x=u?.x??0;z=u?.z??0
+        count=1;x=u?.x??0;z=u?.z??0;y=floorAt(this.area,x,z)
       }
-      if(state.paused&&!this.pausedFocus)this.pausedFocus={x:x/count,z:z/count}
+      // Finish any tiny chase-camera interpolation at pause entry. Queued
+      // commands and selection changes then refer to precisely the same frame.
+      const justPaused=state.paused&&!this.pausedFocus
+      if(justPaused)this.pausedFocus={x:x/count,z:z/count,y:y/count}
       const focusX=this.pausedFocus?.x??x/count,focusZ=this.pausedFocus?.z??z/count
-      this.v.set(clamp(focusX+this.panOffset.x,-14,14),.62,clamp(focusZ+this.panOffset.y,-16,16))
-      this.center.lerp(this.v,ease)
-      const dist=27.5*clamp(.8/this.ratio,.86,1.42)*this.radius
-      const pitch=.795+clamp((this.radius-.95)*.39,-.28,.18)
+      // Average the individual heights. A formation may span the bend
+      // with a centroid over open water, which has no deck elevation.
+      const focusY=this.pausedFocus?.y??y/count
+      const lastZ=this.area===0?FERRY.landing.z1:16
+      this.v.set(clamp(focusX+this.panOffset.x,-14,14),.62+focusY,clamp(focusZ+this.panOffset.y,-16,lastZ))
+      const base=27.5*clamp(.8/this.ratio,.86,1.42)
+      const usual=.795+clamp((this.radius-.95)*.39,-.28,.18)
+      const sealed=state.area===2&&state.combat&&state.units.some(u=>u.hp>0&&(u.id==='b1'||u.id==='b2'))
+      const entering=sealed&&!this.formation
+      if(!sealed)this.formation=null
+      else if(entering)this.formation=sealComposition(state,this.w,this.h,this.yaw,usual,camera.fov,base)
+      if(this.formation){
+        const plan=this.formation
+        this.v.set(plan.x+this.panOffset.x,plan.y,plan.z+this.panOffset.y)
+      }
+      const blend=entering||justPaused?1:ease
+      this.center.lerp(this.v,blend)
+      this.framing=lerp(this.framing,this.formation?this.formation.distance/base:1,blend)
+      const dist=base*this.radius*this.framing
+      // Above the lower deck a reverse view peers over the quay rim.
+      // Keep orbit in the player's hands while lifting the eye over it.
+      const towardQuay=Math.max(0,-Math.cos(this.yaw))
+      const slope=this.area===0?MathUtils.smoothstep(-this.center.y,0,3.3):0
+      const pitch=lerp(usual,Math.max(usual,.79+.47*towardQuay),slope)
       const arm=dist*Math.cos(pitch)
       camera.position.set(Math.sin(this.yaw)*arm,dist*Math.sin(pitch),Math.cos(this.yaw)*arm).add(this.center)
       camera.lookAt(this.center)

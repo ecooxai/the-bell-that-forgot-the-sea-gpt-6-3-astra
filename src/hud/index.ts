@@ -46,6 +46,7 @@ export class Hud{
   private observer:ResizeObserver
   private longPress?:{timer:number;x:number;y:number}
   private suppressClick=0
+  private floorLabel?:string
   private tooltip:HTMLElement
   private lastPointer:Point|null=null
   constructor(public mount:HTMLElement,public game:Game,public hooks:HudHooks){
@@ -247,6 +248,9 @@ export class Hud{
     if(!this.active)return
     if(performance.now()<this.suppressClick){e.preventDefault();this.suppressClick=0;return}
     const t=el(e.target),act=t?.closest('[data-act]')?.getAttribute('data-act')
+    const duplicate=act&&act===this.floorLabel&&e.detail>0
+    this.floorLabel=undefined
+    if(duplicate){e.preventDefault();return}
     if(act){
       if(this.game.busy&&!t?.closest('.ao-modal'))return
       this.action(act)
@@ -367,9 +371,16 @@ export class Hud{
     }
   }
   private beginPointer(e:PointerEvent){
+    this.floorLabel=undefined
     if(this.blocking)return
     const button=el(e.target)?.closest<HTMLButtonElement>('button[data-act]')
-    if(button&&e.pointerType==='touch'&&button.title){
+    // Browsers can retarget a touch on adjacent floor to the nearest
+    // button, even when the pointer coordinate lies outside its box. Treat
+    // the bare deck as ground and capture the click on the playfield.
+    const onFloor=button?.classList.contains('ao-label')&&e.pointerType==='touch'&&
+      !document.elementFromPoint(e.clientX,e.clientY)?.closest(worldControls)
+    if(onFloor)this.floorLabel=button?.dataset.act
+    if(!onFloor&&button&&e.pointerType==='touch'&&button.title){
       this.endPress()
       const timer=window.setTimeout(()=>{
         this.tooltip.textContent=button.title
@@ -378,7 +389,7 @@ export class Hud{
       this.longPress={timer,x:e.clientX,y:e.clientY}
       return
     }
-    if(el(e.target)?.closest(worldControls))return
+    if(!onFloor&&el(e.target)?.closest(worldControls))return
     e.preventDefault()
     this.mount.setPointerCapture(e.pointerId)
     this.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,

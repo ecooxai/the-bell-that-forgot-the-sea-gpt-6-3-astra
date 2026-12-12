@@ -6,6 +6,7 @@ import {Island} from './world/island'
 import {shadowMaterial} from './world/ground'
 import {Finale, finaleTint, stageUnit} from './world/finale'
 import {Effects} from './world/effects'
+import {floorAt} from './ferry'
 import {Actor} from './world/actors'
 import {Reunion} from './world/reunion'
 
@@ -76,7 +77,7 @@ export class World {
     for(const source of state.units) {
       const unit=ending?stageUnit(source,ending,endTime):source
       if(!unit)continue
-      const distance=Math.hypot(camera.position.x-unit.x,camera.position.y-1,camera.position.z-unit.z)
+      const distance=Math.hypot(camera.position.x-unit.x,camera.position.y-1-floorAt(state.area,unit.x,unit.z),camera.position.z-unit.z)
       let actor=this.cast.get(unit.id)
       if(!actor) {
         actor=new Actor(unit.kind,this.material,this.shadows,distance>22&&unit.faction!=='foe',unit.id==='b1'||unit.id==='b2')

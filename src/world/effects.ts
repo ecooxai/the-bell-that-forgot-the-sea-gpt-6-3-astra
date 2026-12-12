@@ -3,6 +3,7 @@ import {attribute} from 'three/tsl'
 import type {FX, GameState} from '../types'
 import {PI,TAU} from './ink'
 import {isSeal} from '../game/encounters'
+import {gradeHeight} from './ferryGrade'
 import {cascades} from './spillways'
 import {MAPS} from '../maps'
 import {onCauseway} from './post'
@@ -26,6 +27,7 @@ export class Effects {
   private material=new T.MeshBasicNodeMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,forceSinglePass:true})
   root=new T.Mesh(this.geometry,this.material)
   private n=0
+  private quay=false
   private lastArea=-1
   private lastTime=0
   private lastStep=new Map<string,number>()
@@ -42,6 +44,7 @@ export class Effects {
   }
   private point(x:number,y:number,z:number,c:T.Color,alpha:number){
     if(this.n>=cap)return
+    if(this.quay&&z>17.76)y+=gradeHeight(x,z)
     this.pos.setXYZ(this.n,x,y,z)
     this.rgba.setXYZW(this.n,c.r,c.g,c.b,alpha)
     this.n++
@@ -290,6 +293,7 @@ export class Effects {
 
   update(state:GameState){
     this.n=0
+    this.quay=state.area===0
     const now=state.time
     for(const h of state.hazards){
       const f=1-h.left/h.total, {x,z,r}=h,c=h.kind==='mend'?tide:h.kind==='drain'?violet:danger

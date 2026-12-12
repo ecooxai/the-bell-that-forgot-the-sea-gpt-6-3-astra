@@ -1,4 +1,5 @@
 import { Rig } from './rig'
+import { freePalm,freeDigits,gripWrist,hold } from './hands'
 import { type P, PI, TAU } from './ink'
 import { type Human, skin, face } from './faces'
 
@@ -193,8 +194,12 @@ export function human(a:Rig,k:Human){
         a.loft(gold,[[-.227,.062*w,.064*w],[-.207,.069*w,.071*w]],10)
       }
     })
+    const glove=ren?'#2c2b46':nagi?'#362a42':q
+    const hero=ren||nagi||mio
+    const free=s===1&&(nagi||mio)
     a.part('hand'+s,'elbow'+s,[s*sx,.768,0],()=>{
-      const glove=ren||nagi?ink:q
+      if(free)return freePalm(a,glove)
+      if(hero)return gripWrist(a,glove,w)
       if(k==='toma'&&s===-1){
         // A greeting hand, opening away from the line in the other palm.
         a.loft(glove,[[-.102,.048,.031],[-.067,.057,.033],[-.026,.048,.041],[.021,.04,.043]],10,.002)
@@ -209,7 +214,11 @@ export function human(a:Rig,k:Human){
       a.loft(glove,[[-.119,.026*w,.04*w],[-.103,.044*w,.057*w],[-.061,.052*w,.063*w],[-.014,.042*w,.047*w],[.022,.041*w,.042*w]],10,.003)
       a.lock(glove,[[-s*.026,-.027,.037,.023],[-s*.037,-.064,.044,.022],[-s*.022,-.081,.04,.014]],8,.002)
     })
-    a.part('item'+s,'hand'+s,[s*sx,.702,0],()=>equipment(a,k,s))
+    if(free)freeDigits(a,glove,sx)
+    a.part('item'+s,'hand'+s,[s*sx,.702,0],()=>{
+      if(hero&&!free)hold(a,glove,w,s,mio||s===1)
+      equipment(a,k,s)
+    })
   }
   face(a,k)
 }
@@ -224,7 +233,9 @@ function equipment(a:Rig,k:Human,s:number) {
       [0,.051,.927,.008,.034],[0,.113,1.059,.001,.001]],4,.0035)
     a.lock('#f7ffff',[[.002,0,.151,.022,.016],[.002,.006,.418,.019,.012],[.002,.046,.899,.009,.006]],6)
   } else if(k==='ren'&&s===1) {
-    a.at([.052,.047,.108],.78,()=>{
+    a.stick(leather,[0,-.089,0],[0,.086,0],.026,.026,8,.002)
+    for(const j of [-1,1])a.stick(bronze,[0,j*.087,0],[.065,j*.087,.06],.029,.03,8)
+    a.at([.081,.047,.129],.78,()=>{
       a.orb(navy,0,0,0,.301,.367,.078,24,.008)
       a.at([0,0,.012],0,()=>{
         a.ring(gold,0,0,0,.29,.022,32)

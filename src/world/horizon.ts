@@ -39,7 +39,10 @@ function field(area:number,mat:T.Material,clusters:Skyline[]) {
   }
   if(area===3){underQuay(a,clusters,mat);return a.mesh(mat)}
   for(let j=0;j<20;j++){
-    const t=.326+j*TAU/20,d=32+random()*44
+    const t=.326+j*TAU/20,initial=32+random()*44
+    // Reserve the southern approach to the ferry for the orbit and the
+    // low player camera. Distant towers should never slice the lens.
+    const d=area===0&&Math.cos(t)<-.376?Math.max(initial,62):initial
     const x=Math.sin(t)*d,z=-Math.cos(t)*d
     const r=2.15+random()*6.7,y=-3+random()*9.73
     if(z<0&&Math.abs(x)<16||area===1&&d<40)continue
@@ -113,7 +116,7 @@ function foundations(index:number,mat:T.Material){
     const p=(u:number,y:number,scale=1):P=>[(l[0]+(r[0]-l[0])*u)*scale,y,(l[1]+(r[1]-l[1])*u)*scale]
     a.quad(index===0?'#76483e':'#526476',p(0,-.024),p(1,-.024),p(1,-1.46),p(0,-1.46),true)
     a.quad('#44657b',p(0,-1.364),p(1,-1.364),p(1,-3.923,.818),p(0,-3.923,.818),true)
-    if(index!==1)a.stick('#674247',p(0,-.098),p(1,-.098),.126,.126,6)
+    if(index!==1)a.stick('#674247',p(0,-.127),p(1,-.127),.126,.126,6)
     a.stick(brass,p(0,-.36,1.004),p(1,-.36,1.004),.067,.067,6)
     const count=Math.max(1,Math.round(Math.hypot(r[0]-l[0],r[1]-l[1])/2.99))
     for(let k=0;k<count;k++){
@@ -126,7 +129,7 @@ function foundations(index:number,mat:T.Material){
           a.orb('#739683',x,-.026,z,size,.114+random()*.269,size*.919,7)
           a.orb('#7cb26d',x+.167,.061,z,size*.768,.211*random(),size*.646,7)
         }
-      }else{
+      }else if(index!==0||j!==4){
         const m=index===0?'#76483e':'#60374b'
         a.stick(m,p(u,-.224,.991),p(u,.7,.991),.106,.098,7)
         a.stick(brass,p(u,.61,.991),p(u,.749,.991),.118,.116,7)

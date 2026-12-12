@@ -2,6 +2,8 @@ import * as T from 'three/webgpu'
 import {Ink,PI,TAU} from './ink'
 import { bell, brass, gold, dark, plaster, slate, lacquer, timber, roof, lantern } from './architecture'
 import { postSignal, lampColor, mailbox } from './post'
+import {lastFerry} from './landing'
+import {FERRY} from '../ferry'
 import type {Prop} from '../types'
 
 function chest(base:Ink,top:Ink) {
@@ -144,6 +146,7 @@ export class Landmark {
   constructor(public prop:Prop,mat:T.Material){
     const base=new Ink(),top=new Ink(),gem=new Ink()
     switch(prop.kind){
+      case 'mooring':lastFerry(base,top,prop.x,prop.z);break
       case 'crane':dispatch(base,top,prop.id==='watchPost');this.restY=prop.id==='watchPost'?1.26:1.46;break
       case 'chest':chest(base,top);this.restY=.51;break
       case 'memory':
@@ -157,15 +160,17 @@ export class Landmark {
     this.moving=top.mesh(mat)
     this.moving.position.y=this.restY
     if(prop.kind==='chest')this.moving.position.z=-.358
-    this.root.position.set(prop.x,0,prop.z)
+    this.root.position.set(prop.x,prop.kind==='mooring'?FERRY.y:0,prop.z)
     gem.loft('#fff4ad',[[-.139,.009],[0,.105],[.16,.009]],5)
     gem.ring('#f9c460',0,0,0,.184,.011,16)
     this.note=gem.mesh(mat)
     this.root.add(this.fixed,this.moving,this.note)
   }
-  update(time:number,dt:number,active:boolean) {
+  update(time:number,dt:number,active:boolean,reunited=false) {
     const kind=this.prop.kind
-    if(kind==='chest'){
+    if(kind==='mooring'){
+      this.moving.visible=reunited
+    }else if(kind==='chest'){
       this.open=T.MathUtils.lerp(this.open,active?0:1,1-Math.exp(-12*dt))
       this.moving.rotation.x=-this.open*1.98
     }else if(lampColor(this.prop.id)){
@@ -183,7 +188,7 @@ export class Landmark {
       this.moving.position.y=this.restY+Math.sin(time*1.71)*.026
     }else this.moving.rotation.z=.095*Math.sin(time*1.186)
     this.note.visible=active&&kind!=='bell'
-    this.note.position.y=(kind==='crane'?2.247:kind==='gate'?1.44:kind==='memory'?(this.prop.id==='lostMail'?2.93:2.578):1.14)+Math.sin(time*2.783)*.115
+    this.note.position.y=(kind==='mooring'?1.767:kind==='crane'?2.247:kind==='gate'?1.44:kind==='memory'?(this.prop.id==='lostMail'?2.93:2.578):1.14)+Math.sin(time*2.783)*.115
     this.note.rotation.y=time*1.04
   }
 }

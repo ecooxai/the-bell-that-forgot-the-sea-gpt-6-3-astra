@@ -1,5 +1,7 @@
 import * as T from 'three/webgpu'
 import { cameraPosition, dot, floor, fract, length, max, min, positionWorld, screenCoordinate, smoothstep, uniform, vec2 } from 'three/tsl'
+import {ferryDeck,ticketOffice} from './landing'
+import {FERRY,floorAt} from '../ferry'
 import { MAPS } from '../maps'
 import type { GameState } from '../types'
 import { Horizon } from './horizon'
@@ -27,7 +29,8 @@ function cutaway(){
   }
   const dither=fract(dot(floor(screenCoordinate.xy),vec2(.75487766,.56984029)))
   // Even if the actor touches an obstacle, retain its low footprint.
-  const base=smoothstep(-.229,-.068,positionWorld.y.negate())
+  const localY=positionWorld.y.lessThan(-1.3).select(positionWorld.y.sub(FERRY.y),positionWorld.y)
+  const base=smoothstep(-.229,-.068,localY.negate())
   mat.maskNode=max(coverage,base).greaterThan(dither)
   return {mat,targets}
 }
@@ -43,6 +46,13 @@ export class Island {
   constructor(public index:number, private material:T.Material) {
     this.horizon=new Horizon(index,material)
     this.root.add(index===3?postGround(MAPS[index],rim):terrace(index),this.horizon.root)
+    if(index===0){
+      const deck=new Ink(),office=new Ink()
+      ferryDeck(deck);ticketOffice(office)
+      const m=office.mesh(material)
+      this.root.add(deck.mesh(material),m)
+      this.solids.push({x:FERRY.landing.x1+2.226,z:22,r:3.671,h:4.054,meshes:[m]})
+    }
     if(index===3){
       this.gliders=paperGliders(material)
       this.root.add(...this.gliders)
@@ -129,7 +139,7 @@ export class Island {
     })
     let i=0
     for(const u of state.units)if(u.faction==='party'&&u.hp>0&&i<3&&state.selected.length){
-      this.sight.targets[i++].value.set(u.x,1.055,u.z)
+      this.sight.targets[i++].value.set(u.x,1.055+floorAt(this.index,u.x,u.z),u.z)
     }
     const count=i
     while(i<3)this.sight.targets[i++].value.copy(camera.position)
@@ -150,7 +160,7 @@ export class Island {
       }
       for(const m of o.meshes)m.material=mask?this.sight.mat:this.material
     }
-    for(const p of this.props)p.update(state.time,dt,state.props.find(s=>s.id===p.prop.id)?.active??false)
+    for(const p of this.props)p.update(state.time,dt,state.props.find(s=>s.id===p.prop.id)?.active??false,!!state.story.flags.reunited)
   }
   dispose() {
     const unique=new Set<T.Material>()

@@ -34,6 +34,7 @@ const marks:Record<string,string>={
   wedge:'M3 16l9-10 9 10M8 18l4-4 4 4',
   line:'M3 9h18M3 15h18',
   spread:'M3 8l9 8 9-8M3 13V8h5m8 0h5v5',
+  mooring:'M12 8v13M9 5a3 3 0 1 1 6 0 3 3 0 1 1-6 0M7 11h10M3 15q2 6 9 6t9-6M3 18v-3h3M18 15h3v3',
   gate:'M3 21V10a9 9 0 0118 0v11M7 12h10m-4-4 4 4-4 4',
   memory:'M12 2l7 10-7 10-7-10ZM12 5v14',
   crane:'M2 6l9 5 11-7-7 10 3 5-7-2-5 4 2-8ZM8 13l7 1M11 11v6',

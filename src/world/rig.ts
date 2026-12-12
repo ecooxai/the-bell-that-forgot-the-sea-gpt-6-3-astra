@@ -20,6 +20,28 @@ export class Rig extends Ink {
     if(draw)this.at(anchor,0,draw)
     return b
   }
+  private bands=new Map<number,{child:number,height:number,radius:number}>()
+  // Use one unbroken skin for small flexing joints. The second bone's
+  // influence grows across a short vertical band around the bend.
+  flex(parent:string,child:string,radius:number){
+    this.bands.set(this.bones.indexOf(this.joints[parent]),{
+      child:this.bones.indexOf(this.joints[child]),height:this.origins[child].y,radius
+    })
+  }
+  override geometry(skin=false){
+    const g=super.geometry(skin)
+    if(!skin||!this.bands.size)return g
+    const index=g.getAttribute('skinIndex'),weight=g.getAttribute('skinWeight')
+    for(let j=0;j<this.joint.length;j++){
+      const band=this.bands.get(this.joint[j])
+      if(!band)continue
+      const t=T.MathUtils.smoothstep(band.height-this.p[3*j+1],-band.radius,band.radius)
+      if(t<=0)continue
+      index.setY(j,band.child)
+      weight.setXY(j,1-t,t)
+    }
+    return g
+  }
   build(material:T.Material) {
     const figure=new T.SkinnedMesh(this.geometry(true),material)
     figure.add(this.bones[0])

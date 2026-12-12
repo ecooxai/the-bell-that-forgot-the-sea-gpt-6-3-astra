@@ -1,5 +1,7 @@
 import * as T from 'three/webgpu'
 import type {GameState,Unit,Kind} from '../types'
+import {floorAt,FERRY} from '../ferry'
+import {gradeAt,gradeHeight} from './ferryGrade'
 import {Rig} from './rig'
 import {settle} from './settle'
 import {wisp,wraith,warden,brassSeal} from './spirits'
@@ -22,6 +24,12 @@ function model(kind:Kind,coarse:boolean,seal=false,toma=false){
   return a
 }
 
+/** Horizontal travel in one complete leg cycle at the given model size.
+ * The singer takes shorter, lighter steps than the courier or oathguard. */
+export function strideLength(kind:Kind,scale:number){
+  return 2.15*scale*(kind==='mio'?.94:1)
+}
+
 export class Actor {
   root=new T.Group()
   private figure:T.SkinnedMesh
@@ -35,12 +43,14 @@ export class Actor {
   private speaking=0
   private lineKey=""
   private shade?:T.Mesh
+  private onRamp=false
   private full?:T.BufferGeometry
   private reduced?:T.BufferGeometry
   constructor(public kind:Kind,material:T.Material,shadows?:T.Material,private coarse=false,private seal=false,private toma=false) {
     if(shadows){
       const scale=kind==='warden'?4.12:kind==='wisp'?1.34:2.32
-      this.shade=new T.Mesh(new T.PlaneGeometry(scale,scale),shadows)
+      const segments=kind==='nagi'||kind==='ren'||kind==='mio'?6:1
+      this.shade=new T.Mesh(new T.PlaneGeometry(scale,scale,segments,segments),shadows)
       this.shade.position.y=.012
       this.shade.rotation.x=-PI/2
       this.root.add(this.shade)
@@ -109,10 +119,29 @@ export class Actor {
     const paused=state.paused&&!this.fresh&&!inScene
     const x=u.x-this.root.position.x,z=u.z-this.root.position.z
     const walked=this.fresh?0:Math.hypot(x,z)
-    this.root.position.set(u.x,0,u.z)
+    const base=floorAt(state.area,u.x,u.z)
+    const nearRamp=state.area===0&&u.z>18&&u.x>FERRY.ramp.x0-1.4&&u.x<FERRY.ramp.x1+1.4
+    const gradient=nearRamp?gradeAt(u.x,u.z):0
+    const slope=Math.abs(gradient*(FERRY.ramp.x1-FERRY.ramp.x0)/FERRY.y)
+    const lengthScale=1-.319*slope
+    const carry=nearRamp?ramp(u.x,FERRY.ramp.x0-1.374,FERRY.ramp.x0-.21)*(1-ramp(u.x,FERRY.ramp.x1+.214,FERRY.ramp.x1+1.397)):0
+    this.root.position.set(u.x,base,u.z)
     const turn=body-this.root.rotation.y
     this.root.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp((inScene?-7:-26)*dt))
-    if(this.shade)this.shade.rotation.z=-this.root.rotation.y
+    if(this.shade){
+      this.shade.rotation.z=-this.root.rotation.y
+      // The footprint texture is locked to the world. Bend its small grid
+      // across the two joins so a heel shadow follows the grade exactly.
+      if(nearRamp||this.onRamp){
+        const p=this.shade.geometry.getAttribute('position'),scale=this.root.scale.y
+        for(let j=0;j<p.count;j++){
+          const y=nearRamp?gradeHeight(u.x+scale*p.getX(j),u.z)-base:0
+          p.setZ(j,y/scale)
+        }
+        p.needsUpdate=true
+      }
+      this.onRamp=nearRamp
+    }
     const rate=this.fresh?1:paused?0:1-Math.exp(-32*dt)
     const pose=(name:string,x=0,y=0,z=0,t=rate)=>{
       const b=B[name]
@@ -131,7 +160,7 @@ export class Actor {
     const prep=u.anim==='attack'?(1-ramp(f,.024,.145)):0
     const run=u.anim==='run'&&!dead&&!inScene
     if(!paused) {
-      this.gait+=run?(walked>.0001&&walked<.6?walked:dt*u.speed)/(2.15*this.root.scale.y):0
+      this.gait+=run?(walked>.0001&&walked<.6?walked:dt*u.speed)/(strideLength(k,this.root.scale.y)*lengthScale):0
       this.moving=mix(this.moving,run?1:0,this.fresh?1:1-Math.exp(-18*dt))
     }
     const m=this.moving, swing=Math.sin((this.gait+.043)*TAU), breath=Math.sin(t*2.8)
@@ -199,14 +228,25 @@ export class Actor {
       this.fresh=false
       return
     }
-    B.hips.position.y=.91-m*(.105-.027*Math.cos((this.gait-.188)*TAU*2))-.038*prep-.033*strike-.074*hit-.061*cast
+    // The supporting hip passes over the loaded foot in mid-stance.
+    // Shift the shoulders in opposition and spare the tracking foot the
+    // lateral translation so it can keep its planted point on the deck.
+    const planted=Math.cos(pace-TAU*.191)
+    const free=(npc?0:1)*(1-fall)
+    const balance=((mio?-.017:ren?.014:.011)+.006*rest)*(1-m)
+    const shift=free*(balance-m*planted*(ren?.023:mio?.033:.028)
+      +.015*prep-.021*strike+.019*cast+.007*talk)
+    const rollHip=free*((1-m)*(mio?-.027:ren?.014:.018)
+      -m*planted*(ren?.045:mio?.067:.058)-.032*strike+.029*cast)
+    B.hips.position.x=shift
+    B.hips.position.y=.91-slope*.089-m*(.105-.027*Math.cos((this.gait-.188)*TAU*2))-.038*prep-.033*strike-.074*hit-.061*cast
     B.hips.position.z=0
     B.spine.position.y=.11+.005*breath
     B.root.position.y=fall*.264
     pose('root',-1.547*fall,0,fall*.043,1)
-    pose('hips',0,-.105*m*swing+.035*rest*(1-m),-.021*m*Math.cos(pace))
+    pose('hips',0,-.105*m*swing+.035*rest*(1-m),rollHip)
     pose('spine',(old?.105:.025)+.017*breath+.243*m+.166*strike-.13*cast-.25*hit+.062*fall+.044*talk,
-      .23*m*swing+.033*rest+.54*strike-.41*prep-.29*cast, .024*breath-.185*hit-.085*strike)
+      .23*m*swing+.033*rest+.54*strike-.41*prep-.29*cast, .024*breath-.185*hit-.085*strike-.82*rollHip-.34*shift)
     pose('head',-.032-.156*m-.12*cast+.101*hit+.17*fall+.025*Math.cos(t*2.8)+talk*(.023+.064*Math.sin(this.speaking*6.7)),look-.132*m*swing-.334*strike+.166*prep+.073*Math.sin(t*.96),.032*Math.cos(t*2)+.059*talk)
     pose('tail',(-.137*breath*(k==='nagi'?1:.19)+.42*m+.16*m*Math.cos(2*pace)-.072*hit)*(1-fall)-.341*fall,
       .081*rest-(k==='nagi'?.751:.053)*fall,.064*breath+.164*fall)
@@ -246,18 +286,32 @@ export class Actor {
         .387+.412*Math.sin(PI*lift)-.579*ramp(lift,.472,1))
       const edge=.048+(roll<0?-1:1)*.125*(ren?1.27:1)
       const track=(edge*(1-Math.cos(roll))+.106*Math.sin(roll))*m
-      const targetZ=mix(-s*.052+(s===-1?.157*strike:0),stride,m)+track
-      const targetY=.109+.106*(Math.cos(roll)-1)+edge*Math.sin(roll)+toe*(.201+.081*Math.cos(lift*PI))*m
-      const dy=B.hips.position.y-.014-targetY
+      const targetZ=mix(-s*.052+(s===-1?.157*strike:0),stride*lengthScale*(mio?.94:1),m)+track
+      let targetY=.109+.106*(Math.cos(roll)-1)+edge*Math.sin(roll)+toe*((mio?.185:ren?.193:.201)+.081*Math.cos(lift*PI))*m
+      let pitch=0,bank=0
+      if(nearRamp){
+        const yaw=this.root.rotation.y+B.hips.rotation.y
+        const scale=this.root.scale.y,hipX=B['leg'+s].position.x
+        const dx=(hipX+.027*s)*Math.cos(yaw)+targetZ*Math.sin(yaw+.06*s)
+        const wx=u.x+dx*scale,grade=gradeAt(wx,u.z)
+        const tangent=grade*Math.sin(yaw+.06*s),cross=grade*Math.cos(yaw+.06*s)
+        pitch=-Math.atan(tangent)
+        bank=Math.atan(cross*Math.cos(pitch))
+        const floor=(gradeHeight(wx,u.z)-base)/scale
+        targetY+=floor+.11*(Math.hypot(1,grade)-1)+slope*(.002+.005*m)+m*.034*slope*(1-slope)
+      }
+      const cant=B.hips.rotation.z
+      const dy=B.hips.position.y-.014+B['leg'+s].position.x*Math.sin(cant)-targetY
+      const load=Math.atan2(shift,Math.max(.3,dy))
       const d=Math.max(.12,Math.min(.789,Math.hypot(dy,targetZ)))
       const hipAngle=Math.atan2(-targetZ,dy)-Math.acos(Math.min(1,(.411**2+d*d-.378**2)/(.822*d)))+.029
       const bend=Math.acos(Math.min(1,(d*d-.411**2-.378**2)/(2*.411*.378)))-.069
-      pose('leg'+s,hipAngle,.06*s,s*.039,1)
+      pose('leg'+s,hipAngle,.06*s,s*.039-cant-load,1)
       pose('shin'+s,bend,0,0,1)
-      pose('foot'+s,-hipAngle-bend+roll,.07*s,-s*.034,1)
+      pose('foot'+s,-hipAngle-bend+roll+pitch,.07*s*(1-slope),-s*.034+bank+load,1)
       pose('hem'+s,Math.min(.23,hipAngle*.79)+.079*m+.025*Math.sin(t*3+s),.072*rest,s*.025)
       const side=s===-1, item=side&&!npc
-      let arm=(ren?.116:.027)+breath*.03+(mio&&side?.22:.58)*m*s*Math.cos(pace-.99)
+      let arm=(ren?.116:.027)+breath*.03+(mio&&side?.22:ren?.516:mio?.491:.59)*m*s*Math.cos(pace-(ren?1.12:mio?.914:.99))
       let elbow=ren?-.55:old&&side?-.96:mio&&side?-.6:-.265
       elbow-=m*(item?.36:.67)
       let open=s*(ren?.35:mio?.285:npc?.163:.219)+s*.025*breath
@@ -302,12 +356,30 @@ export class Actor {
         if(mio)wrist=-arm-elbow-.046-.307*cast+.85*strike+.047*breath+.302*(1-strike)*(1-cast)*(1-fall)
         else wrist=-arm-elbow+.537-.737*strike-1.51*prep-1.04*cast+.047*breath-(ren?.34:.47)*m
       }
+      // Keep the carried object above the uphill edge on the crossing.
+      // Ease into the hold on the flat approaches, before the first plank.
+      if(item&&carry){
+        arm=mix(arm,-.228+.117*m*swing,carry)
+        elbow=mix(elbow,(mio?-1.723:ren?-1.135:-1.002)-.095*m*swing,carry)
+        open=mix(open,mio?-.328:-.276,carry)
+        wrist=mix(wrist,-arm-elbow+(mio?.586:ren?-.68:-.577),carry)
+      }
       if(item)wrist=mix(wrist,mio?.175:1.189,fall)
       pose('arm'+s,arm,yaw,open)
       pose('elbow'+s,elbow)
-      if(this.toma&&side&&dock)pose('hand'+s,-.381,-.637,.284+.163*rest)
+      if(!side&&B.fingers){
+        // A loose fist in motion. The proximal knuckles uncurl first
+        // before a spell, followed by the fingertips and the thumb.
+        const gesture=Math.max(cast,.82*talk)*free
+        const curl=(m*.734+.289*hit+.244*strike)*(1-gesture)
+        pose('hand1',-.134*gesture-.082*cast,.633*gesture+.238*strike,
+          -open*.25+.147*gesture-.093*curl)
+        pose('fingers',0,0,-.171-.847*curl+.228*gesture+.058*breath)
+        pose('tips',0,0,-.237-1.026*curl+.186*gesture-.039*breath)
+        pose('thumb',-.344*gesture+.22*curl,.245*gesture,.173*gesture-.372*curl)
+      }else if(this.toma&&side&&dock)pose('hand'+s,-.381,-.637,.284+.163*rest)
       else pose('hand'+s,0,0,-open*.25)
-      pose('item'+s,wrist,side&&!mio&&!npc?mix(-.85-.934*m+.86*strike,(ren?-1.515:-1.942),fall):.085*s,
+      pose('item'+s,wrist,side&&!mio&&!npc?mix(mix(-.85-.934*m+.86*strike,-.268,carry),(ren?-1.515:-1.942),fall):.085*s,
         item?-open*.72+(mio?.162:0):ren?-.18:0)
     }
     if(this.recovery>0&&!npc)settle(k,B,this.recovery)
