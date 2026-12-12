@@ -26,8 +26,29 @@ function model(kind:Kind,coarse:boolean,seal=false,toma=false){
 
 /** Horizontal travel in one complete leg cycle at the given model size.
  * The singer takes shorter, lighter steps than the courier or oathguard. */
-export function strideLength(kind:Kind,scale:number){
+export function strideLength(kind:Kind,scale=actorScale(kind)){
   return 2.15*scale*(kind==='mio'?.94:1)
+}
+
+function actorScale(k:Kind){
+  return k==='ren'?1.08:k==='mio'?.963:k==='ferry'?.974:k==='scribe'?1.02:1
+}
+
+// Sample the boot's contact ellipse against both sides of a deck join.
+// The ankle may already be on flat planks while its heel is still climbing.
+const tread=Array.from({length:16},(_,j)=>[Math.sin(j*TAU/16),Math.cos(j*TAU/16)])
+function bearing(foot:T.Bone,w:number){
+  foot.updateWorldMatrix(true,false)
+  const a=foot.matrixWorld.elements
+  let lowest=1
+  for(const [sn,cs] of tread){
+    const x=.071*w*sn,z=.048+.125*w*cs
+    const wx=a[0]*x-a[4]*.106+a[8]*z+a[12]
+    const wy=a[1]*x-a[5]*.106+a[9]*z+a[13]
+    const wz=a[2]*x-a[6]*.106+a[10]*z+a[14]
+    lowest=Math.min(lowest,wy-gradeHeight(wx,wz))
+  }
+  return lowest
 }
 
 export class Actor {
@@ -62,7 +83,7 @@ export class Actor {
     else this.full=this.figure.geometry
     if(kind==='warden')this.figure.boundingSphere=new T.Sphere(new T.Vector3(0,1.9,0),3.67)
     this.root.add(this.figure)
-    const scale=toma?1.054:kind==='ren'?1.08:kind==='mio'?.963:kind==='ferry'?.974:kind==='scribe'?1.02:1
+    const scale=toma?1.054:actorScale(kind)
     this.root.scale.setScalar(scale)
   }
   // Both detail levels have identical bind poses and bone order. Keep a
@@ -288,12 +309,13 @@ export class Actor {
       const track=(edge*(1-Math.cos(roll))+.106*Math.sin(roll))*m
       const targetZ=mix(-s*.052+(s===-1?.157*strike:0),stride*lengthScale*(mio?.94:1),m)+track
       let targetY=.109+.106*(Math.cos(roll)-1)+edge*Math.sin(roll)+toe*((mio?.185:ren?.193:.201)+.081*Math.cos(lift*PI))*m
-      let pitch=0,bank=0
+      let pitch=0,bank=0,join=false
       if(nearRamp){
         const yaw=this.root.rotation.y+B.hips.rotation.y
         const scale=this.root.scale.y,hipX=B['leg'+s].position.x
         const dx=(hipX+.027*s)*Math.cos(yaw)+targetZ*Math.sin(yaw+.06*s)
         const wx=u.x+dx*scale,grade=gradeAt(wx,u.z)
+        join=Math.abs(wx-FERRY.ramp.x0)<.523||Math.abs(wx-FERRY.ramp.x1)<.523
         const tangent=grade*Math.sin(yaw+.06*s),cross=grade*Math.cos(yaw+.06*s)
         pitch=-Math.atan(tangent)
         bank=Math.atan(cross*Math.cos(pitch))
@@ -301,14 +323,21 @@ export class Actor {
         targetY+=floor+.11*(Math.hypot(1,grade)-1)+slope*(.002+.005*m)+m*.034*slope*(1-slope)
       }
       const cant=B.hips.rotation.z
-      const dy=B.hips.position.y-.014+B['leg'+s].position.x*Math.sin(cant)-targetY
-      const load=Math.atan2(shift,Math.max(.3,dy))
-      const d=Math.max(.12,Math.min(.789,Math.hypot(dy,targetZ)))
-      const hipAngle=Math.atan2(-targetZ,dy)-Math.acos(Math.min(1,(.411**2+d*d-.378**2)/(.822*d)))+.029
-      const bend=Math.acos(Math.min(1,(d*d-.411**2-.378**2)/(2*.411*.378)))-.069
-      pose('leg'+s,hipAngle,.06*s,s*.039-cant-load,1)
-      pose('shin'+s,bend,0,0,1)
-      pose('foot'+s,-hipAngle-bend+roll+pitch,.07*s*(1-slope),-s*.034+bank+load,1)
+      let hipAngle=0
+      for(let pass=0;pass<2;pass++){
+        const dy=B.hips.position.y-.014+B['leg'+s].position.x*Math.sin(cant)-targetY
+        const load=Math.atan2(shift,Math.max(.3,dy))
+        const d=Math.max(.12,Math.min(.789,Math.hypot(dy,targetZ)))
+        hipAngle=Math.atan2(-targetZ,dy)-Math.acos(Math.min(1,(.411**2+d*d-.378**2)/(.822*d)))+.029
+        const bend=Math.acos(Math.min(1,(d*d-.411**2-.378**2)/(2*.411*.378)))-.069
+        pose('leg'+s,hipAngle,.06*s,s*.039-cant-load,1)
+        pose('shin'+s,bend,0,0,1)
+        pose('foot'+s,-hipAngle-bend+roll+pitch,.07*s*(1-slope),-s*.034+bank+load,1)
+        if(!join||pass===1)break
+        const heel=bearing(B['foot'+s],ren?1.27:1)
+        if(heel>=.001)break
+        targetY+=(.002-heel)/this.root.scale.y
+      }
       pose('hem'+s,Math.min(.23,hipAngle*.79)+.079*m+.025*Math.sin(t*3+s),.072*rest,s*.025)
       const side=s===-1, item=side&&!npc
       let arm=(ren?.116:.027)+breath*.03+(mio&&side?.22:ren?.516:mio?.491:.59)*m*s*Math.cos(pace-(ren?1.12:mio?.914:.99))
@@ -354,7 +383,7 @@ export class Actor {
       open+=s*(.35*hit+.46*fall)
       if(item){
         if(mio)wrist=-arm-elbow-.046-.307*cast+.85*strike+.047*breath+.302*(1-strike)*(1-cast)*(1-fall)
-        else wrist=-arm-elbow+.537-.737*strike-1.51*prep-1.04*cast+.047*breath-(ren?.34:.47)*m
+        else wrist=-arm-elbow+.537-.737*strike-1.51*prep-1.04*cast+.047*breath-(ren?.34:.512)*m
       }
       // Keep the carried object above the uphill edge on the crossing.
       // Ease into the hold on the flat approaches, before the first plank.

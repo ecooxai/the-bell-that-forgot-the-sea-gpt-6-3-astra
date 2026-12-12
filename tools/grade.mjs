@@ -5,12 +5,12 @@ import {initialState,makeUnit} from '../src/game/codex.ts'
 import {Actor} from '../src/world/actors.ts'
 import {inkMaterial} from '../src/world/ink.ts'
 import {gradeHeight} from '../src/world/ferryGrade.ts'
-const cross=Boolean(process.env.CROSS)
+const matrix=process.env.CROSS==='matrix',cross=Boolean(process.env.CROSS)
 const report=[],mat=inkMaterial()
 for(const kind of ['nagi','ren','mio']){
  for(const motion of cross?['run']:['idle','run']){
   const worst={foot:10,item:10,body:10},high={foot:-10,item:-10},detail={}
-  for(const i of cross?[2,6]:[0,1,2,3,4,5,6,7]){
+  for(const pass of matrix?[0,1,2,3,4,5]:[0])for(const i of cross?[2,6]:[0,1,2,3,4,5,6,7]){
    const yaw=i*Math.PI*.25
    const actor=new Actor(kind,mat)
    const figure=actor.root.children.find(o=>o.isSkinnedMesh)
@@ -23,11 +23,14 @@ for(const kind of ['nagi','ren','mio']){
    }
    const state=initialState(),u=makeUnit({id:kind,kind,x:1.5,z:21.5,yaw},0)
    const p=new T.Vector3()
-   for(let j=0;j<(cross?188:42);j++){
-    const t=j/60
-    if(cross)u.x=(i===2?-4.8:7.8)+(i===2?1:-1)*t*4.2
+   const speed=matrix?u.speed*(kind==='nagi'&&pass>2?1.18:1):4.2
+   const dt=1/(matrix?[30,60,90][pass%3]:60)
+   const pad=matrix?.577*(pass%3):0
+   for(let j=0;j<(matrix?Math.ceil((12.6+2*pad)/speed/dt):cross?188:42);j++){
+    const t=j*dt
+    if(cross)u.x=(i===2?-4.8-pad:7.8+pad)+(i===2?1:-1)*t*speed
     state.time=t;u.anim=motion;u.animTime=t
-    actor.update(u,state,1/60)
+    actor.update(u,state,dt)
     actor.root.updateMatrixWorld(true)
     for(let m=0;m<bones.length;m++){
       transformed[m].multiplyMatrices(bones[m].matrixWorld,boneInverses[m])
@@ -47,7 +50,7 @@ for(const kind of ['nagi','ren','mio']){
       if(key==='foot')contact=Math.min(contact,y[m])
       if(worst[key]>y[m]){
         worst[key]=+y[m].toFixed(4)
-        detail[key]=[label,i,j]
+        detail[key]=[label,i,j,pass,+u.x.toFixed(4)]
       }
     }
     if(contact>high.foot)high.foot=+contact.toFixed(4)
