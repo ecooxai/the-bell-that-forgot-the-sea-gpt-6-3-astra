@@ -167,5 +167,18 @@
     "sha256": "50c8268013306a9cd6dadf3719792cce45d361c12e972d08086a2ecd5351556c",
     "source": "tmp/landing/letter-390.png",
     "clock": "original file time"
+  },
+  {
+    "tag": "counterseal",
+    "title": "post",
+    "label": "The counterseal",
+    "hint": "Hold gold to protect the party",
+    "utc": "2026-12-12T01:46:42.076Z",
+    "minutes": 172.185,
+    "file": "14-counterseal.png",
+    "credit": "14-counterseal-Showcase.png",
+    "sha256": "5b728c53500d3ff827f4da01dff32898c114a74517e769dc12ae6a5c35c4164c",
+    "source": "tmp/reel/counterseal.png",
+    "clock": "original file time"
   }
 ]

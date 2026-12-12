@@ -41,6 +41,7 @@ add('gallery','cast','The cast gallery','Six motions per character','tmp/atelier
 add('architecture','quay','A harbor in the sky','The ferry below the quay','tmp/reel/portraits/KiteQuay-wide.png')
 add('bonds','ren','A promise to keep','Ren chooses a lasting oath','tmp/bond-ui/ren-phone.png')
 add('ferry','letter','The lower landing','A letter under the rope','tmp/landing/letter-390.png')
+add('counterseal','post','The counterseal','Hold gold to protect the party','tmp/reel/counterseal.png')
 const data=JSON.stringify(frames,null,2)+'\n'
 writeFileSync(folder+'/index.json',data)
 writeFileSync('agent/evidence/milestones.json',data)

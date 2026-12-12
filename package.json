@@ -9,6 +9,7 @@
     "build": "node tools/measure.mjs build npm run compile",
     "compile": "tsc --noEmit && vite build",
     "check": "node tools/measure.mjs types tsc --noEmit",
+    "media": "node tools/measure.mjs media node tools/media.mjs",
     "preview": "vite preview --port 4173 --strictPort",
     "test": "node tools/measure.mjs browser node tools/smoke.mjs"
   },

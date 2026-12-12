@@ -1,0 +1,890 @@
+{
+  "project": "The Bell That Forgot the Sea",
+  "capturedBy": "GPT-6.3 Astra via ChatGPT collaboration subagents, WTRuby, Three.js and Chromium",
+  "verifiedUTC": "2026-12-12T01:51:30.226Z",
+  "startUTC": "2026-12-11T22:54:31.000Z",
+  "export": "H.264 limited range BT.709, 24 fps, 48 kHz stereo AAC. Offline game steps do not measure runtime frame rate.",
+  "soundtrack": {
+    "source": "Procedural Web Audio instruments from the chapter, arranged offline",
+    "wavSha256": "b056ad4a667dba78bd05ad69b5ec3d6367517eb5ae91d7744d52ab4e33bb104e"
+  },
+  "timing": "10 s current game, 2 s first-iteration card, 13 s production chronology, 5 s final iteration, 30 s game",
+  "editions": [
+    {
+      "size": "1000x1200",
+      "hoursAtMastering": 2.8882,
+      "shots": [
+        {
+          "startFrame": 0,
+          "startSeconds": 0,
+          "frames": 72,
+          "elapsedMinutes": 150.901,
+          "scene": "title",
+          "source": "Browser surface with UI, fixed clock",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:25:25.031Z"
+        },
+        {
+          "startFrame": 72,
+          "startSeconds": 3,
+          "frames": 48,
+          "elapsedMinutes": 151.082,
+          "scene": "coast",
+          "source": "3D scene, WebCodecs capture",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:25:35.905Z"
+        },
+        {
+          "startFrame": 120,
+          "startSeconds": 5,
+          "frames": 120,
+          "elapsedMinutes": 151.318,
+          "scene": "ferry",
+          "source": "Regular map and companion commands, fixed clock",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:25:50.057Z",
+          "actions": [
+            {
+              "frame": 0,
+              "label": "Tap map route to Lower ferry",
+              "x": -2.82,
+              "z": 20.17,
+              "dialogue": "",
+              "shield": 0,
+              "order": "use"
+            },
+            {
+              "frame": 58,
+              "label": "Tap map route to Itsuki",
+              "x": 6.7,
+              "z": 22.83,
+              "dialogue": "",
+              "shield": 0,
+              "order": "use"
+            },
+            {
+              "frame": 120,
+              "label": "Cut",
+              "x": -3.38,
+              "z": 19.89,
+              "dialogue": "",
+              "shield": 0,
+              "order": "use"
+            }
+          ]
+        },
+        {
+          "startFrame": 240,
+          "startSeconds": 10,
+          "frames": 48,
+          "elapsedMinutes": 9.331,
+          "source": "First iteration card",
+          "file": "01-i01.png",
+          "utc": "2026-12-11T23:03:50.867Z",
+          "sha256": "db3523fd75c16c06b0aee3669acb6243f88988b1b1eae4d6a813fa4856c2f256"
+        },
+        {
+          "startFrame": 288,
+          "startSeconds": 12,
+          "frames": 21,
+          "elapsedMinutes": 9.331,
+          "source": "Original iteration frame",
+          "file": "01-i01.png",
+          "utc": "2026-12-11T23:03:50.867Z",
+          "sha256": "db3523fd75c16c06b0aee3669acb6243f88988b1b1eae4d6a813fa4856c2f256"
+        },
+        {
+          "startFrame": 309,
+          "startSeconds": 12.875,
+          "frames": 24,
+          "elapsedMinutes": 14.562,
+          "source": "Original iteration frame",
+          "file": "02-casting.png",
+          "utc": "2026-12-11T23:09:04.700Z",
+          "sha256": "07eda9d5d67569712da08a7de3f9b26ecea0a09246c1b4985a17bb5ed7120d7f"
+        },
+        {
+          "startFrame": 333,
+          "startSeconds": 13.875,
+          "frames": 21,
+          "elapsedMinutes": 22.265,
+          "source": "Original iteration frame",
+          "file": "03-i02.png",
+          "utc": "2026-12-11T23:16:46.929Z",
+          "sha256": "1b59bb2068b3f73576726b62c64ebff99099681b5f3406f31b19bfe34ee46f68"
+        },
+        {
+          "startFrame": 354,
+          "startSeconds": 14.75,
+          "frames": 24,
+          "elapsedMinutes": 25.773,
+          "source": "Original iteration frame",
+          "file": "04-hudA.png",
+          "utc": "2026-12-11T23:20:17.402Z",
+          "sha256": "c71001990144136dcfa9136c55b53f93a0ef7e285da363c017fd088a310a4f68"
+        },
+        {
+          "startFrame": 378,
+          "startSeconds": 15.75,
+          "frames": 21,
+          "elapsedMinutes": 43.049,
+          "source": "Original iteration frame",
+          "file": "05-impact.png",
+          "utc": "2026-12-11T23:37:33.911Z",
+          "sha256": "528aedd7430b06073f7ed0e14557c30871f3066f14d87263db18366b5e02a1c2"
+        },
+        {
+          "startFrame": 399,
+          "startSeconds": 16.625,
+          "frames": 24,
+          "elapsedMinutes": 46.297,
+          "source": "Original iteration frame",
+          "file": "06-lower.png",
+          "utc": "2026-12-11T23:40:48.802Z",
+          "sha256": "7d2afde917823b8ab16125ef8e4420a39511ddfb918879ebf0c15a66265d57b4"
+        },
+        {
+          "startFrame": 423,
+          "startSeconds": 17.625,
+          "frames": 21,
+          "elapsedMinutes": 52.682,
+          "source": "Original iteration frame",
+          "file": "07-choir.png",
+          "utc": "2026-12-11T23:47:11.938Z",
+          "sha256": "5ba131ed161f7942394f31968b9285fed79b8e23a2b2304fc663c040df2097ea"
+        },
+        {
+          "startFrame": 444,
+          "startSeconds": 18.5,
+          "frames": 21,
+          "elapsedMinutes": 62.822,
+          "source": "Original iteration frame",
+          "file": "08-story-camera.png",
+          "utc": "2026-12-11T23:57:20.303Z",
+          "sha256": "9f5cbca7412fe8f5c6f417e33a1a65349e6c1efe7b6e344beeabc9a2a9d208cb"
+        },
+        {
+          "startFrame": 465,
+          "startSeconds": 19.375,
+          "frames": 24,
+          "elapsedMinutes": 77.917,
+          "source": "Original iteration frame",
+          "file": "09-crane.png",
+          "utc": "2026-12-12T00:12:26.022Z",
+          "sha256": "99eb369cbb7c181dedbb1168bf9898a2b42aa56a6ae7f0d3857bfebf29c01e6a"
+        },
+        {
+          "startFrame": 489,
+          "startSeconds": 20.375,
+          "frames": 21,
+          "elapsedMinutes": 81.438,
+          "source": "Original iteration frame",
+          "file": "10-gallery.png",
+          "utc": "2026-12-12T00:15:57.292Z",
+          "sha256": "42f5cb0f5380006c696a0fff24c3030e0f3fee200d998352899a8cadbc5cbd90"
+        },
+        {
+          "startFrame": 510,
+          "startSeconds": 21.25,
+          "frames": 24,
+          "elapsedMinutes": 126.249,
+          "source": "Original iteration frame",
+          "file": "11-architecture.png",
+          "utc": "2026-12-12T01:00:45.921Z",
+          "sha256": "ac569b790c0fdb81b0759074a2b384a935525007159a22aee48e41e49c510709"
+        },
+        {
+          "startFrame": 534,
+          "startSeconds": 22.25,
+          "frames": 21,
+          "elapsedMinutes": 131.209,
+          "source": "Original iteration frame",
+          "file": "12-bonds.png",
+          "utc": "2026-12-12T01:05:43.523Z",
+          "sha256": "369447bffa6666c19680a2cdf9322821f8427961506c7393a2eda62043972e02"
+        },
+        {
+          "startFrame": 555,
+          "startSeconds": 23.125,
+          "frames": 24,
+          "elapsedMinutes": 142.798,
+          "source": "Original iteration frame",
+          "file": "13-ferry.png",
+          "utc": "2026-12-12T01:17:18.869Z",
+          "sha256": "50c8268013306a9cd6dadf3719792cce45d361c12e972d08086a2ecd5351556c"
+        },
+        {
+          "startFrame": 579,
+          "startSeconds": 24.125,
+          "frames": 21,
+          "elapsedMinutes": 172.185,
+          "source": "Original iteration frame",
+          "file": "14-counterseal.png",
+          "utc": "2026-12-12T01:46:42.076Z",
+          "sha256": "5b728c53500d3ff827f4da01dff32898c114a74517e769dc12ae6a5c35c4164c"
+        },
+        {
+          "startFrame": 600,
+          "startSeconds": 25,
+          "frames": 120,
+          "elapsedMinutes": 152.642,
+          "scene": "heroes",
+          "source": "3D scene, WebCodecs capture",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:27:09.507Z"
+        },
+        {
+          "startFrame": 720,
+          "startSeconds": 30,
+          "frames": 72,
+          "elapsedMinutes": 154.963,
+          "scene": "walk",
+          "source": "3D scene, WebCodecs capture",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:29:28.779Z"
+        },
+        {
+          "startFrame": 792,
+          "startSeconds": 33,
+          "frames": 120,
+          "elapsedMinutes": 157.135,
+          "scene": "bond",
+          "source": "Regular map and companion commands, fixed clock",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:31:39.082Z",
+          "actions": [
+            {
+              "frame": 0,
+              "label": "Open Ren’s permanent oath",
+              "x": 0,
+              "z": 11.4,
+              "dialogue": "talk_ren",
+              "shield": 0
+            },
+            {
+              "frame": 60,
+              "label": "Choose The first door",
+              "x": 0,
+              "z": 11.4,
+              "dialogue": "renBond",
+              "shield": 0
+            },
+            {
+              "frame": 87,
+              "label": "Use Hold Fast",
+              "x": 0,
+              "z": 11.4,
+              "dialogue": "",
+              "shield": 0
+            },
+            {
+              "frame": 96,
+              "label": "Confirm Nagi receives the 18-point ward",
+              "x": 0,
+              "z": 11.4,
+              "dialogue": "",
+              "shield": 18
+            },
+            {
+              "frame": 120,
+              "label": "Cut",
+              "x": 0,
+              "z": 11.4,
+              "dialogue": "",
+              "shield": 18
+            }
+          ]
+        },
+        {
+          "startFrame": 912,
+          "startSeconds": 38,
+          "frames": 168,
+          "elapsedMinutes": 172.136,
+          "scene": "gold",
+          "source": "Regular map and combat commands, fixed clock",
+          "revision": "eb0e47f01a5cfcadb2783f2624d76618a255da31",
+          "utc": "2026-12-12T01:46:39.149Z",
+          "actions": [
+            {
+              "frame": 0,
+              "label": "Tap the map route to the Moon lantern",
+              "x": 3.09,
+              "z": 7.94,
+              "dialogue": "",
+              "shield": 0
+            },
+            {
+              "frame": 24,
+              "label": "Order Nagi to hold gold",
+              "x": 3.09,
+              "z": 7.94,
+              "dialogue": "",
+              "shield": 0,
+              "order": "move"
+            },
+            {
+              "frame": 40,
+              "label": "Resume",
+              "x": 3.09,
+              "z": 7.94,
+              "dialogue": "",
+              "shield": 0,
+              "order": "move"
+            },
+            {
+              "frame": 58,
+              "label": "Counterseal held, party gains 18 barrier",
+              "x": 1.38,
+              "z": 8.16,
+              "dialogue": "",
+              "shield": 18,
+              "barriers": [
+                18,
+                18,
+                18
+              ]
+            },
+            {
+              "frame": 82,
+              "label": "Cast Glass Rain on the guard",
+              "x": -0.08,
+              "z": 4.91,
+              "dialogue": "",
+              "shield": 12
+            },
+            {
+              "frame": 107,
+              "label": "Cast Crosswind on the guard",
+              "x": -0.08,
+              "z": 4.91,
+              "dialogue": "",
+              "shield": 12,
+              "order": "spell"
+            },
+            {
+              "frame": 168,
+              "label": "Cut",
+              "x": 2.32,
+              "z": 2.1,
+              "dialogue": "",
+              "shield": 12
+            }
+          ]
+        },
+        {
+          "startFrame": 1080,
+          "startSeconds": 45,
+          "frames": 72,
+          "elapsedMinutes": 159.157,
+          "scene": "post",
+          "source": "3D scene, WebCodecs capture",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:33:40.449Z"
+        },
+        {
+          "startFrame": 1152,
+          "startSeconds": 48,
+          "frames": 120,
+          "elapsedMinutes": 159.344,
+          "scene": "keeper",
+          "source": "3D scene, WebCodecs capture",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:33:51.641Z"
+        },
+        {
+          "startFrame": 1272,
+          "startSeconds": 53,
+          "frames": 108,
+          "elapsedMinutes": 159.718,
+          "scene": "ending",
+          "source": "3D scene, WebCodecs capture",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:34:14.071Z"
+        },
+        {
+          "startFrame": 1380,
+          "startSeconds": 57.5,
+          "frames": 60,
+          "elapsedMinutes": 159.857,
+          "scene": "finale",
+          "source": "Browser surface with UI, fixed clock",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:34:22.420Z"
+        }
+      ],
+      "files": [
+        {
+          "file": "Aoi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-1000x1200.mp4",
+          "url": "https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/Aoi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-1000x1200.mp4",
+          "bytes": 34367584,
+          "sha256": "a623eb802caa870ddf7ca988c4c3673b1929edd03a4b392c54caece20718f806",
+          "format": "1000x1200",
+          "label": "original",
+          "frames": 1440,
+          "seconds": 60,
+          "soundtrackSeconds": 60,
+          "peak": -1.7,
+          "mean": -19.2
+        },
+        {
+          "file": "Aoi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-1000x1200-Showcase.mp4",
+          "url": "https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/Aoi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-1000x1200-Showcase.mp4",
+          "bytes": 33295673,
+          "sha256": "5638b57d032bc397ceae9f2418ef39700ff8a2837e198e77c299f309f138cfdc",
+          "format": "1000x1200",
+          "label": "credited",
+          "frames": 1440,
+          "seconds": 60,
+          "soundtrackSeconds": 60,
+          "peak": -1.7,
+          "mean": -19.2
+        }
+      ]
+    },
+    {
+      "size": "1600x1000",
+      "hoursAtMastering": 2.8882,
+      "shots": [
+        {
+          "startFrame": 0,
+          "startSeconds": 0,
+          "frames": 72,
+          "elapsedMinutes": 159.983,
+          "scene": "title",
+          "source": "Browser surface with UI, fixed clock",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:34:29.961Z"
+        },
+        {
+          "startFrame": 72,
+          "startSeconds": 3,
+          "frames": 48,
+          "elapsedMinutes": 160.127,
+          "scene": "coast",
+          "source": "3D scene, WebCodecs capture",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:34:38.647Z"
+        },
+        {
+          "startFrame": 120,
+          "startSeconds": 5,
+          "frames": 120,
+          "elapsedMinutes": 160.803,
+          "scene": "ferry",
+          "source": "Regular map and companion commands, fixed clock",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:35:19.204Z",
+          "actions": [
+            {
+              "frame": 0,
+              "label": "Tap map route to Lower ferry",
+              "x": -2.82,
+              "z": 20.17,
+              "dialogue": "",
+              "shield": 0,
+              "order": "use"
+            },
+            {
+              "frame": 58,
+              "label": "Tap map route to Itsuki",
+              "x": 6.7,
+              "z": 22.83,
+              "dialogue": "",
+              "shield": 0,
+              "order": "use"
+            },
+            {
+              "frame": 120,
+              "label": "Cut",
+              "x": -3.38,
+              "z": 19.89,
+              "dialogue": "",
+              "shield": 0,
+              "order": "use"
+            }
+          ]
+        },
+        {
+          "startFrame": 240,
+          "startSeconds": 10,
+          "frames": 48,
+          "elapsedMinutes": 9.331,
+          "source": "First iteration card",
+          "file": "01-i01.png",
+          "utc": "2026-12-11T23:03:50.867Z",
+          "sha256": "db3523fd75c16c06b0aee3669acb6243f88988b1b1eae4d6a813fa4856c2f256"
+        },
+        {
+          "startFrame": 288,
+          "startSeconds": 12,
+          "frames": 21,
+          "elapsedMinutes": 9.331,
+          "source": "Original iteration frame",
+          "file": "01-i01.png",
+          "utc": "2026-12-11T23:03:50.867Z",
+          "sha256": "db3523fd75c16c06b0aee3669acb6243f88988b1b1eae4d6a813fa4856c2f256"
+        },
+        {
+          "startFrame": 309,
+          "startSeconds": 12.875,
+          "frames": 24,
+          "elapsedMinutes": 14.562,
+          "source": "Original iteration frame",
+          "file": "02-casting.png",
+          "utc": "2026-12-11T23:09:04.700Z",
+          "sha256": "07eda9d5d67569712da08a7de3f9b26ecea0a09246c1b4985a17bb5ed7120d7f"
+        },
+        {
+          "startFrame": 333,
+          "startSeconds": 13.875,
+          "frames": 21,
+          "elapsedMinutes": 22.265,
+          "source": "Original iteration frame",
+          "file": "03-i02.png",
+          "utc": "2026-12-11T23:16:46.929Z",
+          "sha256": "1b59bb2068b3f73576726b62c64ebff99099681b5f3406f31b19bfe34ee46f68"
+        },
+        {
+          "startFrame": 354,
+          "startSeconds": 14.75,
+          "frames": 24,
+          "elapsedMinutes": 25.773,
+          "source": "Original iteration frame",
+          "file": "04-hudA.png",
+          "utc": "2026-12-11T23:20:17.402Z",
+          "sha256": "c71001990144136dcfa9136c55b53f93a0ef7e285da363c017fd088a310a4f68"
+        },
+        {
+          "startFrame": 378,
+          "startSeconds": 15.75,
+          "frames": 21,
+          "elapsedMinutes": 43.049,
+          "source": "Original iteration frame",
+          "file": "05-impact.png",
+          "utc": "2026-12-11T23:37:33.911Z",
+          "sha256": "528aedd7430b06073f7ed0e14557c30871f3066f14d87263db18366b5e02a1c2"
+        },
+        {
+          "startFrame": 399,
+          "startSeconds": 16.625,
+          "frames": 24,
+          "elapsedMinutes": 46.297,
+          "source": "Original iteration frame",
+          "file": "06-lower.png",
+          "utc": "2026-12-11T23:40:48.802Z",
+          "sha256": "7d2afde917823b8ab16125ef8e4420a39511ddfb918879ebf0c15a66265d57b4"
+        },
+        {
+          "startFrame": 423,
+          "startSeconds": 17.625,
+          "frames": 21,
+          "elapsedMinutes": 52.682,
+          "source": "Original iteration frame",
+          "file": "07-choir.png",
+          "utc": "2026-12-11T23:47:11.938Z",
+          "sha256": "5ba131ed161f7942394f31968b9285fed79b8e23a2b2304fc663c040df2097ea"
+        },
+        {
+          "startFrame": 444,
+          "startSeconds": 18.5,
+          "frames": 21,
+          "elapsedMinutes": 62.822,
+          "source": "Original iteration frame",
+          "file": "08-story-camera.png",
+          "utc": "2026-12-11T23:57:20.303Z",
+          "sha256": "9f5cbca7412fe8f5c6f417e33a1a65349e6c1efe7b6e344beeabc9a2a9d208cb"
+        },
+        {
+          "startFrame": 465,
+          "startSeconds": 19.375,
+          "frames": 24,
+          "elapsedMinutes": 77.917,
+          "source": "Original iteration frame",
+          "file": "09-crane.png",
+          "utc": "2026-12-12T00:12:26.022Z",
+          "sha256": "99eb369cbb7c181dedbb1168bf9898a2b42aa56a6ae7f0d3857bfebf29c01e6a"
+        },
+        {
+          "startFrame": 489,
+          "startSeconds": 20.375,
+          "frames": 21,
+          "elapsedMinutes": 81.438,
+          "source": "Original iteration frame",
+          "file": "10-gallery.png",
+          "utc": "2026-12-12T00:15:57.292Z",
+          "sha256": "42f5cb0f5380006c696a0fff24c3030e0f3fee200d998352899a8cadbc5cbd90"
+        },
+        {
+          "startFrame": 510,
+          "startSeconds": 21.25,
+          "frames": 24,
+          "elapsedMinutes": 126.249,
+          "source": "Original iteration frame",
+          "file": "11-architecture.png",
+          "utc": "2026-12-12T01:00:45.921Z",
+          "sha256": "ac569b790c0fdb81b0759074a2b384a935525007159a22aee48e41e49c510709"
+        },
+        {
+          "startFrame": 534,
+          "startSeconds": 22.25,
+          "frames": 21,
+          "elapsedMinutes": 131.209,
+          "source": "Original iteration frame",
+          "file": "12-bonds.png",
+          "utc": "2026-12-12T01:05:43.523Z",
+          "sha256": "369447bffa6666c19680a2cdf9322821f8427961506c7393a2eda62043972e02"
+        },
+        {
+          "startFrame": 555,
+          "startSeconds": 23.125,
+          "frames": 24,
+          "elapsedMinutes": 142.798,
+          "source": "Original iteration frame",
+          "file": "13-ferry.png",
+          "utc": "2026-12-12T01:17:18.869Z",
+          "sha256": "50c8268013306a9cd6dadf3719792cce45d361c12e972d08086a2ecd5351556c"
+        },
+        {
+          "startFrame": 579,
+          "startSeconds": 24.125,
+          "frames": 21,
+          "elapsedMinutes": 172.185,
+          "source": "Original iteration frame",
+          "file": "14-counterseal.png",
+          "utc": "2026-12-12T01:46:42.076Z",
+          "sha256": "5b728c53500d3ff827f4da01dff32898c114a74517e769dc12ae6a5c35c4164c"
+        },
+        {
+          "startFrame": 600,
+          "startSeconds": 25,
+          "frames": 120,
+          "elapsedMinutes": 161.576,
+          "scene": "heroes",
+          "source": "3D scene, WebCodecs capture",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:36:05.544Z"
+        },
+        {
+          "startFrame": 720,
+          "startSeconds": 30,
+          "frames": 72,
+          "elapsedMinutes": 161.887,
+          "scene": "walk",
+          "source": "3D scene, WebCodecs capture",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:36:24.234Z"
+        },
+        {
+          "startFrame": 792,
+          "startSeconds": 33,
+          "frames": 120,
+          "elapsedMinutes": 162.202,
+          "scene": "bond",
+          "source": "Regular map and companion commands, fixed clock",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:36:43.091Z",
+          "actions": [
+            {
+              "frame": 0,
+              "label": "Open Ren’s permanent oath",
+              "x": 0,
+              "z": 11.4,
+              "dialogue": "talk_ren",
+              "shield": 0
+            },
+            {
+              "frame": 60,
+              "label": "Choose The first door",
+              "x": 0,
+              "z": 11.4,
+              "dialogue": "renBond",
+              "shield": 0
+            },
+            {
+              "frame": 87,
+              "label": "Use Hold Fast",
+              "x": 0,
+              "z": 11.4,
+              "dialogue": "",
+              "shield": 0
+            },
+            {
+              "frame": 96,
+              "label": "Confirm Nagi receives the 18-point ward",
+              "x": 0,
+              "z": 11.4,
+              "dialogue": "",
+              "shield": 18
+            },
+            {
+              "frame": 120,
+              "label": "Cut",
+              "x": 0,
+              "z": 11.4,
+              "dialogue": "",
+              "shield": 18
+            }
+          ]
+        },
+        {
+          "startFrame": 912,
+          "startSeconds": 38,
+          "frames": 168,
+          "elapsedMinutes": 172.45,
+          "scene": "gold",
+          "source": "Regular map and combat commands, fixed clock",
+          "revision": "eb0e47f01a5cfcadb2783f2624d76618a255da31",
+          "utc": "2026-12-12T01:46:57.980Z",
+          "actions": [
+            {
+              "frame": 0,
+              "label": "Tap the map route to the Moon lantern",
+              "x": 3.09,
+              "z": 7.94,
+              "dialogue": "",
+              "shield": 0
+            },
+            {
+              "frame": 24,
+              "label": "Order Nagi to hold gold",
+              "x": 3.09,
+              "z": 7.94,
+              "dialogue": "",
+              "shield": 0,
+              "order": "move"
+            },
+            {
+              "frame": 40,
+              "label": "Resume",
+              "x": 3.09,
+              "z": 7.94,
+              "dialogue": "",
+              "shield": 0,
+              "order": "move"
+            },
+            {
+              "frame": 58,
+              "label": "Counterseal held, party gains 18 barrier",
+              "x": 1.38,
+              "z": 8.16,
+              "dialogue": "",
+              "shield": 18,
+              "barriers": [
+                18,
+                18,
+                18
+              ]
+            },
+            {
+              "frame": 82,
+              "label": "Cast Glass Rain on the guard",
+              "x": -0.08,
+              "z": 4.91,
+              "dialogue": "",
+              "shield": 12
+            },
+            {
+              "frame": 107,
+              "label": "Cast Crosswind on the guard",
+              "x": -0.08,
+              "z": 4.91,
+              "dialogue": "",
+              "shield": 12,
+              "order": "spell"
+            },
+            {
+              "frame": 168,
+              "label": "Cut",
+              "x": 2.32,
+              "z": 2.1,
+              "dialogue": "",
+              "shield": 12
+            }
+          ]
+        },
+        {
+          "startFrame": 1080,
+          "startSeconds": 45,
+          "frames": 72,
+          "elapsedMinutes": 162.722,
+          "scene": "post",
+          "source": "3D scene, WebCodecs capture",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:37:14.316Z"
+        },
+        {
+          "startFrame": 1152,
+          "startSeconds": 48,
+          "frames": 120,
+          "elapsedMinutes": 162.891,
+          "scene": "keeper",
+          "source": "3D scene, WebCodecs capture",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:37:24.454Z"
+        },
+        {
+          "startFrame": 1272,
+          "startSeconds": 53,
+          "frames": 108,
+          "elapsedMinutes": 163.33,
+          "scene": "ending",
+          "source": "3D scene, WebCodecs capture",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:37:50.777Z"
+        },
+        {
+          "startFrame": 1380,
+          "startSeconds": 57.5,
+          "frames": 60,
+          "elapsedMinutes": 163.741,
+          "scene": "finale",
+          "source": "Browser surface with UI, fixed clock",
+          "revision": "a9e83eeafefedc36c4b543b04d881c5fb88dc262",
+          "utc": "2026-12-12T01:38:15.477Z"
+        }
+      ],
+      "files": [
+        {
+          "file": "Aoi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-1600x1000.mp4",
+          "url": "https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/Aoi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-1600x1000.mp4",
+          "bytes": 44156692,
+          "sha256": "f0f36c7d7ddb31f10c2ce93437dff697e976eda0583b1830187b278abc45157a",
+          "format": "1600x1000",
+          "label": "original",
+          "frames": 1440,
+          "seconds": 60,
+          "soundtrackSeconds": 60,
+          "peak": -1.7,
+          "mean": -19.2
+        },
+        {
+          "file": "Aoi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-1600x1000-Showcase.mp4",
+          "url": "https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/Aoi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-1600x1000-Showcase.mp4",
+          "bytes": 41849651,
+          "sha256": "601f3602a39ac72bc22f78659924b91597312b136d2e871e8f0edb303bd9c389",
+          "format": "1600x1000",
+          "label": "credited",
+          "frames": 1440,
+          "seconds": 60,
+          "soundtrackSeconds": 60,
+          "peak": -1.7,
+          "mean": -19.2
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "file": "Aoi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-Milestones.zip",
+      "url": "https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/Aoi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-Milestones.zip",
+      "bytes": 14350066,
+      "sha256": "f1e484a5a324aa2cba74631ac4c2b6bb16bc1c6e8c83b5a46881743453f98f2a"
+    },
+    {
+      "file": "Aoi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-Evidence.zip",
+      "url": "https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/Aoi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-Evidence.zip",
+      "bytes": 5744995,
+      "sha256": "b95b5712d7f18cfb555e0a9326dc5fc4b30450a51677899223eddcabe564c066"
+    }
+  ]
+}

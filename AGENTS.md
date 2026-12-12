@@ -9,6 +9,7 @@ Original 3D anime party adventure. Keep code, geometry, art, sound and story ori
 - src/world, src/world.ts, src/maps.ts and src/renderer.ts own the visual scene and renderer.
 - src/main.ts and src/shell own initialization, camera, title, settings and synthesized sound.
 - src/gallery.ts and gallery.html provide the separate animated GLB gallery. Source generators live under tools and public/media is a generated directory.
+- public/showcase.html and public/showcase.css present the films and downloads. Update tools/film/showcase.mjs to regenerate the HTML. Run npm run media in a full Git clone for the generated downloads.
 - tools contains measurement, testing and delivery scripts. See agent/continue.md and agent/status.md for handoff.
 
 ## Working conventions
@@ -28,4 +29,4 @@ Exercise the campaign, navigation and migration tests plus appropriate browser c
 
 ## Media integrity
 
-Keep source and media revisions separate. The tools/film scripts combine procedural game shots with real timestamped development captures. Store the source revision, command events and measured duration of each shot. Do not change the historical clock when regenerating overlays. Preserve raw and credited copies of downloadable media. Review the 60-second cuts and verify the static release by hashes, not only response status. Keep runtime performance measurements distinct from fixed-step film rates.
+Keep source and media revisions separate. The tools/film scripts combine procedural game shots with real timestamped development captures. Store the source revision, command events and measured duration of each shot. Do not change the historical clock when regenerating overlays. Preserve raw and credited copies of downloadable media. Review both 60-second cuts. Verify the static release by checking each public file against its expected hash. Keep runtime performance measurements distinct from fixed-step film rates.

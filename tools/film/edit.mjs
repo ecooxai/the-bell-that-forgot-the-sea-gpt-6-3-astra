@@ -49,7 +49,7 @@ if(proof){
   addClip('heroes',['Final iteration','Nagi, Ren and Mio'])
   addClip('walk',['Glassreed Walk','Explore the garden under salt'])
   addClip('bond')
-  addClip('battle')
+  addClip('gold')
   addClip('post',['The Sunken Post','Follow a hidden route below the quay'])
   addClip('keeper',['The Hollow Belfry','Face the Keeper of the last bell'])
   addClip('ending',['A choice at the bell','Four ways to answer the sea'])

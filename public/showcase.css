@@ -1,0 +1,87 @@
+:root{
+  color-scheme:light;
+  --ink:#122844;--muted:#40576a;--sea:#096874;--gold:#f5c572;--line:#ccd9d4;
+  font:16px/1.52 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  color:var(--ink);background:#fbf8f0;
+}
+*{box-sizing:border-box}
+body{margin:0}
+main,nav,footer{width:min(1200px,92%);margin:auto}
+header{background:var(--ink);color:#fffaf0}
+nav,footer,.get,.crest,.cast li{display:flex;align-items:center}
+nav{gap:clamp(14px,3vw,36px);min-height:66px;font-size:.94rem}
+nav a,.actor,footer a{color:inherit;text-decoration:none}
+.crest{margin-right:auto;color:white;gap:.68rem}
+.crest svg{color:var(--gold)}
+a,summary{color:var(--sea);text-underline-offset:4px;font-weight:650}
+a:hover,summary:hover{text-decoration:underline}
+:focus-visible{outline:3px solid #db631f;outline-offset:4px}
+h1,h2,h3{font:500 2.8rem/1.05 Georgia,"Times New Roman",serif;letter-spacing:-.035em;margin:0}
+h1{font-size:clamp(2.6rem,6.4vw,5.28rem);letter-spacing:-.058em}
+h1 em{font-weight:400}
+h2{font-size:clamp(2rem,4.4vw,3.35rem);margin-bottom:1rem}
+h3{font-size:1.75rem;margin-top:.92rem}
+p{max-width:62ch;color:var(--muted);margin:.6rem 0 1rem}
+.intro{padding:clamp(2.1rem,5vw,4rem) 0 1.45rem}
+.intro p:not(.over){font-size:1.15rem;margin-top:1rem}
+.over{color:var(--sea);font-size:.77rem;font-weight:800;text-transform:uppercase;letter-spacing:.17em;margin:0 0 .8rem}
+section{padding:2.8rem 0;border-bottom:1px solid var(--line);scroll-margin-top:1rem}
+section:first-of-type{padding-top:0}
+.films,.cast,.islands{display:grid;gap:clamp(14px,2.5vw,28px)}
+.films{grid-template-columns:minmax(0,1.92fr) minmax(0,1fr)}
+video,img{display:block;width:100%;height:auto;object-fit:contain;border-radius:10px;background:#e3edf2}
+video{background:#07192c}
+.movie>p{margin:.35rem 0 .7rem;font-size:.95rem}
+.get{gap:8px 16px;flex-wrap:wrap}
+.get a{display:inline-flex;gap:.5rem;align-items:baseline;text-decoration:none;padding:.53rem 0}
+.get a:hover{text-decoration:underline}
+.get a small{color:var(--muted);font-weight:400}
+.movie>.get a:first-child,.archive a{padding:.58rem .9rem;border-radius:5px;background:var(--ink);color:#fffaf0}
+.movie>.get a:first-child small,.archive a small{color:#d6e2ed}
+summary{padding:.7rem 0;cursor:pointer;font-size:.91rem}
+.movie details summary{color:#506472}
+.notes{margin-top:1rem;padding:.28rem 1.2rem;max-width:76ch;background:#ebf1ee;border-radius:6px}
+.notes summary{font-size:1rem}
+.cast{grid-template-columns:minmax(0,1fr) minmax(360px,.8fr);margin-top:1.8rem}
+.cast p:first-child{margin-top:0}
+ul{margin:0;padding:0;list-style:none}
+.cast li{border-top:1px solid var(--line);justify-content:space-between;padding:.65rem 0;gap:1rem;flex-wrap:wrap}
+.actor{font-size:1.16rem}
+.actor span{color:var(--sea);font-size:.8rem}
+.cast li .get{font-size:.94rem}
+.bundle{padding-top:1rem;border-top:1px solid var(--line)}
+.islands{margin-top:1.8rem;grid-template-columns:repeat(4,minmax(0,1fr))}
+.islands h3{font-size:1.55rem}
+.islands a{font-size:.92rem}
+.islands article>a{display:block}
+footer{justify-content:space-between;gap:1rem;padding:2rem 0 3.5rem;font-size:.925rem;flex-wrap:wrap}
+footer p{margin:0}
+@media(max-width:950px){
+  .islands{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cast{grid-template-columns:1fr}
+  .cast ul{max-width:660px}
+}
+@media(max-width:720px){
+  .films{grid-template-columns:1fr;row-gap:1.8rem}
+  .films article:last-child{grid-row:1}
+  .films video{max-height:70svh;width:auto;max-width:100%;margin-inline:auto}
+  nav{gap:12px;font-size:.875rem}
+  nav a[href="#islands"]{display:none}
+  .crest svg{height:32px;width:33px}
+  .intro p:not(.over){font-size:1.025rem}
+  h1 em{display:block}
+  .get{gap:6px 14px}
+  section{padding-block:2rem}
+}
+@media(max-width:480px){
+  .cast li{display:block}
+  .get a{min-height:40px;align-items:center}
+  .cast li .get a{min-height:42px}
+  .islands .get{gap:0 8px}
+  .islands h3{font-size:1.25rem}
+  .islands a{font-size:.85rem}
+  .islands .get a{padding:.35rem 0}
+  .archive{flex-direction:column;align-items:stretch;gap:.6rem}
+  .archive a{justify-content:space-between}
+}
+@media(max-width:370px){nav a[href="#source"]{display:none}}

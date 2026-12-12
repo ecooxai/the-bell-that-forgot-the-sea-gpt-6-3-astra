@@ -27,7 +27,7 @@ for(const [shape,size] of [['tall','1000x1200'],['wide','1600x1000']]){
       check.match(raw.revision,/^[a-f0-9]{40}$/)
       check.equal(raw.count,raw.frames);check.equal(raw.frames,shot.frames)
       check.ok(Math.abs(elapsed(Date.parse(raw.utc))-raw.minutes)<.002)
-      const source=raw.actions?'Regular map and companion commands, fixed clock':raw.direct?'3D scene, WebCodecs capture':'Browser surface with UI, fixed clock'
+      const source=shot.scene==='gold'?'Regular map and combat commands, fixed clock':raw.actions?'Regular map and companion commands, fixed clock':raw.direct?'3D scene, WebCodecs capture':'Browser surface with UI, fixed clock'
       edition.shots.push({...timing,scene:shot.scene,source,revision:raw.revision,utc:raw.utc,actions:raw.actions})
     } else {
       const row=historic.find(x=>shot.still.endsWith('/'+x.file))

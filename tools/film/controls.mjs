@@ -1,10 +1,10 @@
-/** The harbor and bond sequences use real map and companion controls.
+/** The harbor, counterseal and bond sequences use real map and companion controls.
  * The host supplies a fixed clock, never positions, stats or rewards. */
-import {readFileSync} from 'node:fs'
+import {readFileSync,existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
 
-export function profile(url){
-  const state=JSON.parse(readFileSync(process.env.BOND_PROFILE||'tmp/review2/release06/post.json'))
+export function profile(url,scene='bond'){
+  const state=JSON.parse(readFileSync(scene==='gold'?process.env.GOLD_PROFILE||'tmp/review4/lean/before.json':process.env.BOND_PROFILE||'tmp/review2/release06/post.json'))
   for(const origin of state.origins)origin.origin=new URL(url).origin
   return state
 }
@@ -24,6 +24,16 @@ export async function controls(p,scene){
       if(u.z<19.75||u.x< -4.25||u.x> -2.4)throw Error('Did not walk to the upper bend '+[u.x,u.z])
       for(let n=0;n<7;n++)a.frame(.025)
     })
+  }else if(scene==='gold'){
+    await tap('all');await tap('panel:map');await tap('route:lanternMoon')
+    await p.evaluate(()=>{
+      const a=window.aoi,g=a.game
+      for(let n=0;n<580&&!g.state.combat;n++)g.advance(1/30)
+      for(let n=0;n<12;n++)a.frame(.05)
+      if(!g.state.paused||!g.state.hazards.some(h=>h.counterseal))throw Error('Missing the opening Wax stamp')
+    })
+    assert.match(await p.locator('button[data-act="counterseal"]:visible').innerText(),/Nagi/)
+    if(p.viewportSize().width===1000&&!existsSync('tmp/reel/counterseal.png'))await p.screenshot({path:'tmp/reel/counterseal.png'})
   }else{
     await key('p');await tap('hero:ren');await tap('talk:ren')
     assert.match(await p.locator('.ao-dialogue').innerText(),/permanent/i)
@@ -33,9 +43,10 @@ export async function controls(p,scene){
     const a=window.aoi,u=a.game.unit('nagi')
     return {x:+u.x.toFixed(2),z:+u.z.toFixed(2),dialogue:a.game.state.dialogue?.key||'',shield:u.shield,order:u.orders[0]?.kind}
   })
+  let held=false
   const actions=[]
   const record=async(frame,label)=>{actions.push({frame,label,...await mark()})}
-  await record(0,scene==='ferry'?'Tap map route to Lower ferry':'Open Ren’s permanent oath')
+  await record(0,scene==='gold'?'Tap the map route to the Moon lantern':scene==='ferry'?'Tap map route to Lower ferry':'Open Ren’s permanent oath')
   return {
     actions,
     async tick(i){
@@ -43,6 +54,22 @@ export async function controls(p,scene){
         if(i===58){
           await record(i,'Tap map route to Itsuki')
           await route('itsuki')
+        }
+      }else if(scene==='gold'){
+        if(i===24){await tap('counterseal');await record(i,'Order Nagi to hold gold')}
+        if(i===40){await tap('pause');await record(i,'Resume')}
+        if(!held&&i>40&&i<88){
+          const wards=await p.evaluate(()=>aoi.game.party().map(u=>u.shield))
+          if(wards.length===3&&wards.every(x=>x===18)){
+            await record(i,'Counterseal held, party gains 18 barrier')
+            actions.at(-1).barriers=wards
+            held=true
+          }
+        }
+        if(i===82||i===107){
+          await key(i===82?'3':'1');await key('e');await key('k')
+          await tap('targetOrder:p1')
+          await record(i,i===82?'Cast Glass Rain on the guard':'Cast Crosswind on the guard')
         }
       }else if(i===96){
         await record(i,'Confirm Nagi receives the 18-point ward')
@@ -64,7 +91,8 @@ export async function controls(p,scene){
       if(scene==='ferry'){
         assert.ok(actions[1].x>=6,'Did not reach the lower deck')
         assert.ok(end.x< -2.5,'Did not return up the gangway')
-      }else assert.ok(end.shield>=18,'A nearby ally did not receive the ward')
+      }else if(scene==='gold')assert.ok(held,'Counterseal did not ward all three heroes')
+      else assert.ok(end.shield>=18,'A nearby ally did not receive the ward')
     }
   }
 }

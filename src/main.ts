@@ -127,7 +127,7 @@ function failure(backend:Backend,detail:string){
     <div class="actions">
       <button id="switch" class="primary" data-focus>Use ${gpu?'WebGL 2':'WebGPU'}</button>
       <button id="retry">Retry</button><button id="options">Settings</button>
-    </div></section>`)
+    </div><a class="mediaLink" href="./showcase.html">Watch the films without a 3D renderer →</a></section>`)
   element('technical').textContent=detail.slice(0,200)
   action('switch',()=>void initialize({...prefs,backend:gpu?'webgl':'webgpu'}))
   action('retry',()=>void initialize(prefs))
@@ -260,6 +260,7 @@ function openSettings(){
     <label for="motion">Camera motion <input type="checkbox" id="motion" ${draft.motion?'checked':''}></label>
     <label for="introductions">Island introductions <input type="checkbox" id="introductions" ${draft.introductions?'checked':''}></label>
     <label for="closeups">Dialogue close-ups <input type="checkbox" id="closeups" ${draft.closeups?'checked':''}></label>
+    <a class="mediaLink" href="./showcase.html" target="_blank" rel="noopener" aria-label="Films and downloads, opens in a new tab">Films &amp; downloads ↗</a>
     <div class="actions"><button id="back">Cancel</button><button id="apply" data-focus class="primary">Apply</button></div>
   </section>`)
   const value=(id:string)=>element<HTMLInputElement>(id).value
@@ -298,7 +299,7 @@ window.addEventListener('pointerdown',()=>stage.classList.remove('keyboard'),{ca
 window.addEventListener('keydown',event=>{
   if(event.key==='Tab'||event.key==='Enter'||event.key==='Escape'||event.key.toLowerCase()==='k')stage.classList.add('keyboard')
   if(event.key==='Tab'&&(mode==='settings'||mode==='confirm')){
-    const actions=Array.from(shell.querySelectorAll<HTMLElement>('button:not(:disabled),select:not(:disabled),input:not(:disabled)'))
+    const actions=Array.from(shell.querySelectorAll<HTMLElement>('button:not(:disabled),select:not(:disabled),input:not(:disabled),a[href]'))
     const current=actions.indexOf(document.activeElement as HTMLElement)
     if(actions.length){
       event.preventDefault()

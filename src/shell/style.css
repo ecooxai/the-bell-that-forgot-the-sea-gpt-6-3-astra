@@ -113,3 +113,4 @@ body{display:grid;place-items:center;overscroll-behavior:none;background:radial-
   #shell .secondary:has(#fresh) :is(button,a){min-height:30px;padding:.18em .3em;justify-content:center}
   .secondary:has(#fresh)>:nth-child(3):before{display:none}
 }
+#shell .sheet .mediaLink{display:inline-flex;align-items:center;min-height:40px;font-weight:650;color:#096370;text-underline-offset:4px}
