@@ -65,7 +65,8 @@ function buildMap(g:Game){
   const s=g.state,m=MAPS[s.area],q=g.objective()
   const walls=m.obstacles.map(p=>'<circle cx="'+p.x+'" cy="'+p.z+'" r="'+p.r+'" fill="'+(p.id==='pool'?'#96d2d5':'#c8c9ac')+'" stroke="#7a968b" stroke-width=".075"/>').join('')
   const objects=[
-    ...s.props.filter(p=>p.active).map(p=>({id:p.id,x:p.x,z:p.z,title:PROP_NAMES[p.id],color:p.kind==='gate'?'#40888c':'#af873f',type:'object'})),
+    ...s.props.filter(p=>p.active&&(p.kind!=='crane'||s.story.flags['seen_'+p.id]||
+      (p.id==='watchPost'?s.story.flags.dispatch:s.story.flags.watchFound))).map(p=>({id:p.id,x:p.x,z:p.z,title:PROP_NAMES[p.id],color:p.kind==='gate'?'#40888c':'#af873f',type:'object'})),
     ...s.units.filter(p=>p.hp>0).map(p=>({id:p.id,x:p.x,z:p.z,title:p.name,color:p.faction==='foe'?'#ce584d':p.faction==='friend'?'#ae7933':COLORS[p.kind],type:p.faction}))]
   const dots=objects.map(o=>{
     const player=o.type==='party',active=o.id===q.id
@@ -187,7 +188,7 @@ function orders(model:PanelModel){
     note(DIFFICULTIES[s.difficulty].note)
   html+=subtitle('Formation')+'<div class="ao-switch">'+(['wedge','line','spread'] as Formation[]).map(k=>
     button('formation:'+k,k,icon(k)+k,s.formation===k?'is-active':'')).join('')+'</div>'
-  html+=row('queue','Queue orders',model.queue?'On · Add up to five commands per ally.':'Off · A new order replaces the previous one.',icon(model.queue?'check':'plus'))
+  html+=row('queue','Queue orders',model.queue?'On · Up to five commands. A new order releases Hold.':'Off · A new order replaces the previous one.',icon(model.queue?'check':'plus'))
   html+=row('toggleAI','Basic attacks',s.partyAI?'Automatic against engaged targets.':'Manual only. Orders still work.',icon(s.partyAI?'check':'plus'))
   html+=row('togglePause','Pause on contact',s.autoPause?'On · Plan when a battle starts.':'Off · Combat proceeds in real time.',icon(s.autoPause?'check':'plus'))
   html+=row('wound','Pause on injury',s.pauseOnWound?'On · Pause at 30% health.':'Off · Continue after heavy damage.',icon(s.pauseOnWound?'check':'plus'))
@@ -210,7 +211,8 @@ const pages:Record<string,[string,string][]> = {
   Combat:[
     ['Pause','Press Space or tap the pause control. Choose an ally, then tap a foe to attack or the ground to move. Press Space again to resume.'],
     ['Arts','Use Q, E or R, then tap a foe, ally or spot. Homecoming can target a fallen party card. Focus refills over time.'],
-    ['Tactics','Queue up to five actions with Shift or Queue. Hold ground attacks within reach. Open Orders to change formation and automatic attacks.'],
+    ['Tactics','Queue up to five actions with Shift or Queue. A queued attack strikes once before the next order. The last attack repeats.'],
+    ['Hold','Hold ground attacks within reach and reduces damage taken by 15%. A new order releases Hold. Open Orders to change formation and automatic attacks.'],
     ['Interrupt','Leave red circles before impact. Ren’s Bellbreaker interrupts an attack. Mio’s Aftertone can interrupt marked targets.'],
     ['Refrain','Charge Refrain by rupturing marks and interrupting attacks. At three charges tap Refrain or press B to restore health and focus to standing allies.'],
     ['Difficulty','Open Orders to choose Story, Voyage or Tactician. You can slow combat and turn on automatic pauses for heavy damage.'],

@@ -116,7 +116,7 @@ export function effectList(u:Unit) {
   return entries
 }
 export const PROP_NAMES:Record<string,string>={
-  ledger:'Lost ledger',cache0:'Dockside chest',cache1:'Glass chest',cache2:'Votive chest',
+  redCrane:'Red crane',watchPost:'Watch post',ledger:'Lost ledger',cache0:'Dockside chest',cache1:'Glass chest',cache2:'Votive chest',
   toGarden:'Glassreed Walk',toQuay:'Kite Quay',reedEast:'East reed',reedWest:'West reed',
   toBelfry:'Hollow Belfry',toWalk:'Glassreed Walk',bell:'The tide bell',
   toPost:'The Sunken Post',fromPost:'Glassreed Walk',cache3:'Sunken chest',lanternTide:'Tide lamp',

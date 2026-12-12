@@ -16,13 +16,14 @@ export async function createStudio(backend,width,height){
   scene.add(stage)
   let world
   let actors=[]
-  return async ({subject,angle,motion,time,distance,cam})=>{
+  return async ({subject,angle,motion,time,distance,cam,dialogue})=>{
     for(const a of actors)a.dispose()
     actors=[]
     world?.dispose()
     world=null
     const state=initialState()
     state.time=time
+    if(dialogue)state.dialogue={key:"studio",speaker:dialogue,line:"Toma, you carried all their letters. Can I carry yours this last mile?",options:[]}
     if(subject.startsWith('area')){
       const [mapId,ending]=subject.slice(4).split('-')
       const area=Number(mapId), map=MAPS[area]

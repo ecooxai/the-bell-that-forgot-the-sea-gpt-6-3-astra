@@ -1,5 +1,5 @@
-import type {GameState,Hero} from '../types'
-import {NAMES,PROP_NAMES} from './codex'
+import type {GameState} from '../types'
+import {PROP_NAMES} from './codex'
 export type Objective={text:string;detail:string;id:string}
 export interface Quest extends Objective {done:boolean;chapter:string}
 export function objective(s:GameState):Objective {
@@ -8,7 +8,7 @@ export function objective(s:GameState):Objective {
     const seals=s.units.filter(u=>u.hp>0&&(u.id==='b1'||u.id==='b2'))
     if(seals.length)return {
       text:seals.length===2?'Break both Brass seals':'Break the last Brass seal',
-      detail:'While a Brass seal remains, the Keeper resists 65% of damage. Target the flying seals with steel first.',
+      detail:'While a Brass seal remains, the Keeper resists 65% of damage. Strike the two linked totems with steel first.',
       id:seals[0].id
     }
     const enemy=s.units.find(u=>u.id===s.target&&u.hp>0&&u.active)??s.units.find(u=>u.faction==='foe'&&u.hp>0&&u.active)
@@ -28,7 +28,7 @@ export function objective(s:GameState):Objective {
     if(!f.east&&!f.west)return {text:'Recover a verse',detail:'Reach the east or west reed. One verse opens the way. Both could save Toma.',id:'reedEast'}
     if(!f.east||!f.west)return {text:'Find the other verse',detail:'Gather both to take the song back to Ume, or continue to the north gate with one.',id:f.east?'reedWest':'reedEast'}
     if(!f.reunited&&!f.deferred)return {text:'Take the song to Ume',detail:'Go south to Kite Quay for the shared ending, or head north to choose another fate.',id:'toQuay'}
-    return {text:'Reach the Hollow Belfry',detail:'Fight through the northern sentries and play the gate’s three notes.',id:'toBelfry'}
+    return {text:'Reach the Hollow Belfry',detail:f.tuned?'The northern gate stands open. Cross to the bell.':f.down_g1&&f.down_g2&&f.down_g3?'Play the three notes at the north gate. The reeds hold the tune.':f.dispatch?'Relieve the sentries at the western post or fight at the gate, then play the three notes.':'Pass the northern sentries and play the gate’s three notes.',id:'toBelfry'}
   }
   if(s.area===3){
     const lamp=['lanternTide','lanternMoon','lanternWind'].find(id=>!f[id])
@@ -36,7 +36,7 @@ export function objective(s:GameState):Objective {
     if(!f.lostMail)return {text:'Open the dispatch box',detail:'The three postmarks have turned the locks. Read the last letter on the north pier.',id:'lostMail'}
     return {text:'Return to the surface',detail:'Take the charter back up the mail lift in the south.',id:'fromPost'}
   }
-  if(!f.keeper)return {text:'Face the Keeper',detail:'Keep Ren between the Keeper and your allies. Disperse when the bell tolls twice.',id:'kami'}
+  if(!f.keeper)return {text:'Face the Keeper',detail:'Break both Brass seals before attacking the Keeper. Spread out at the second toll.',id:'kami'}
   return {text:'Answer the tide bell',detail:'The northern bell awaits your decision. You can still return to the lower islands.',id:'bell'}
 }
 export function quests(s:GameState):Quest[] {
@@ -45,6 +45,15 @@ export function quests(s:GameState):Quest[] {
   const add=(chapter:string,text:string,detail:string,id:string,done=false)=>{
     list.push({chapter,text,detail,id,done})
   }
+  const lostWatch=f.down_g1&&f.down_g2&&f.down_g3&&!f.freedWatch
+  if(f.dispatch||f.watchFound)add('A late delivery',lostWatch?'Remember the watch':'Relieve the watch',
+    f.freedWatch?'The three sentries have gone home. Their last blessing travels to the Keeper with us.':
+    f.lateWatch?'We returned the letters and carved three names by the pool.':
+    f.dispatch&&lostWatch?'Leave the letters at the watch post, behind the northwestern pool on Glassreed Walk.':
+    f.dispatch?'Take the outer path past the western reed to the red crane behind the northwestern pool. Avoid the sentries.':
+    'Collect the unsent dispatch from the red crane under the plum tree, west of the sail loft on Kite Quay.',
+    s.area===0?(f.dispatch?'toGarden':'redCrane'):s.area===1?(f.dispatch?'watchPost':'toQuay'):s.area===2?'toWalk':'fromPost',
+    f.freedWatch||f.lateWatch)
   if(f.heard)add('Ferry for two','A brother on the manifest',
     f.reunited?'Two voices on the quay brought Toma back to his sister.':f.east&&f.west?'Bring both verses back to Ume on Kite Quay.':
     'Read the ledger, then gather both fragments of Toma’s song. Ume still sets two places at supper.',
@@ -110,6 +119,8 @@ export function epilogue(s:GameState){
     f.mioBond?'Mio opens a school where the first lesson is how to listen.':'Mio keeps the western verse alive in a travelling song.',
     f.confessed?'Itsuki prints the old ledger in his own hand, including his signature.':'The scribe’s last ledger lies sealed on the quay.'
   ]
+  if(f.freedWatch)notes.push('Kana, Iro and Sen finally finish that pot of tea. The cups survived the wait.')
+  if(f.lateWatch)notes.push('Three letters reach the families of the watch. Their names remain on the western post.')
   if(f.lostMail&&key!=='sails')notes.push('Nagi’s copy of the charter hangs in the post office, where any child can read it.')
   return {...end,notes}
 }

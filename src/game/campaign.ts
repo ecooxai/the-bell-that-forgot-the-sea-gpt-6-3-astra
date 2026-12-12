@@ -1,6 +1,5 @@
 import type {Hero,Option,GameState,Afterword} from '../types'
 import {Engine} from './engine'
-import {MAPS} from '../maps'
 import {epilogue,objective,quests,campTitle} from './chapters'
 import {distance,makeUnit,PARTY,RELICS,relic} from './codex'
 
@@ -171,6 +170,7 @@ export class Campaign extends Engine {
         if(f.commission){
           const opts=[]
           if(f.ledger&&!f.confessed)opts.push(option('Why is your seal in the ledger?','confront','Ask about the substitution.'))
+          if(!f.dispatch)opts.push(option('Why the red paper birds?','lostBird'))
           if(f.answered){
             opts.push(option('What opens the northern gate?','tuneHint'))
             if(!f.lostMail)opts.push(option('Where did the letters go?','lostRoute'))
@@ -190,6 +190,7 @@ export class Campaign extends Engine {
         this.flag('commission','Itsuki recognised the old ferry stamp. Find Ume at the western dock.',10)
         return say('Itsuki','Ume still runs the western ferry. Show her the stamp. And Nagi, there is a reason the tide brought this back today. The bell rings again at sunset.',
           option('Find Ume','close','Tap a name to approach. Use the map to locate people and gates.'),option('Browse the stall first','market'))
+      case 'lostBird':return say('Itsuki','A red crane means a letter went undelivered. Look behind the plum tree west of the landing. One bird has waited there ten winters.')
       case 'lostRoute':return say('Itsuki','The old post office is still down there, under the islands. Look for the mail lift on the southwest bank of Glassreed Walk. Nobody has gone down since Toma.')
       case 'market':return this.shop()
       case 'inn':
@@ -244,6 +245,51 @@ export class Campaign extends Engine {
         return say('Toma’s voice','Ume? Is that my bucket? … No, don’t come out here. I’ve got the rope. I’ve got it. Just keep singing.',
           option('Give them the dock','reunion2','Last Fare · Revive once per fight. Party fully rested.'))
       case 'reunion2':return say('Mio','A wet footprint on dry stone. Then another. One voice brought his name back. Think what the whole quay could do for the bell.')
+      case 'redCrane':
+        return say('Nagi','A red crane in the plum branches. Someone made it out of a dispatch. The date on the wing is the day Toma sailed.',
+          option('Unfold the dispatch','dispatch'),option('Leave it in the branches','close'))
+      case 'dispatch':
+        this.spend('redCrane')
+        this.flag('dispatch','I found a discharge order for Kana, Iro and Sen. Deliver it at the second red crane, behind the northwest pool on Glassreed Walk.',9)
+        if(this.clearGroup(['g1','g2','g3']))return say('Ren','Kana. Iro. Sen. Those were the lights we put out at the gate. Their relief orders were here the whole time.',option('Take the orders','dispatchRoute'))
+        return say('Ren','“Kana, Iro, Sen. Your watch is over. Come home.” I remember their faces. If they’re still guarding the crossing, they’ve been waiting ten years to hear this.',
+          option('Take the orders','dispatchRoute'))
+      case 'dispatchRoute':
+        if(this.clearGroup(['g1','g2','g3']))return say('Ren','The old post still stands behind the northwest pool. There’ll be an address for each family in the guard book. I owe them a letter.',option('Carry the dispatch','close','Optional route · Leave a memorial at the western post.'))
+        return say('Ren','Look for another red crane behind the pool in the northwest of Glassreed Walk. Take the outer path past the west reed. If you pass the sentries first, they’ll fight us.',
+        option('Carry the dispatch','close','Optional route · Approach the western post before the north gate.'))
+      case 'watchPost':
+        this.flag('watchFound','A red crane marks the watch post behind the northwestern pool. Its dispatch was sent to the plum tree on Kite Quay.')
+        if(!f.dispatch)return say('Ren','This post took orders from the quay. The matching box stands behind the plum tree, west of the sail loft. The last dispatch might still be there.')
+        if(this.clearGroup(['g1','g2','g3'])){
+          this.spend('watchPost')
+          this.flag('lateWatch','Too late to end the watch. We carved Kana, Iro and Sen’s names on the post and sent their letters home.',12,6)
+          return say('Nagi','Three addresses, and a letter from Ren for each one. I’ll carve their names on the post. Then I’ll take these envelopes home myself.')
+        }
+        return say('A voice above the pool','The captain asks who has come to relieve the watch. Three lights wait for your answer.',
+          option('Read the orders to all three','releaseWatch','Release the sentries. They will guard you at the final toll.'),
+          option('Ask the lanterns to guide the way','guideWatch','Release the sentries. Start the final encounter with Refrain ready.'),
+          option('Keep the orders for now','close'))
+      case 'releaseWatch':case 'guideWatch':{
+        const ward=key==='releaseWatch'
+        this.spend('watchPost')
+        this.flag(ward?'watchWard':'watchSong')
+        const ids=['g1','g2','g3']
+        for(const id of ids){
+          const sentry=this.unit(id)
+          if(sentry)this.fx('aura',sentry,'#fed673',1.8,1.5)
+          f['down_'+id]=true
+          f['xp_'+id]=true
+        }
+        s.units=s.units.filter(u=>!ids.includes(u.id))
+        this.flag('freedWatch','The watch is relieved. Kana, Iro and Sen left the crossing in peace. '+(ward?'They lend a barrier at the final toll.':'Their lanterns fill Refrain at the final toll.'),46)
+        this.sound('rank')
+        return say('Kana','Ten years? But I put the kettle on a moment ago. Iro, leave the cups. Sen, would you take my arm? I think I’ve forgotten the way down.',
+          option('Walk them to the steps','watchHome'))
+      }
+      case 'watchHome':
+        return say('Mio','The lamps at the gate go dark, one after another. Across the water three little lights are moving toward the quay.',
+          option('Leave the post','close',f.watchWard?'Keeper encounter · Each ally gains 28 barrier.':'Keeper encounter · Refrain begins fully charged.'))
       case 'toGarden':
         if(!f.answered)return say('North crossing','The ferry rope needs a witness mark. Finish Ume’s request at the western dock.')
         if(!this.clearGroup(['q1','q2','q3']))return say('North crossing','The causeway sways under the salt husks. Clear the northern path before crossing.')
@@ -323,7 +369,7 @@ export class Campaign extends Engine {
         option('Raise every sail in Aoi','finish_sails'),option('Wait for calmer water','bell'))
       case 'toBelfry':{
         if(!f.east&&!f.west)return say('Glass gate','The gate has no handle. A reed on each bank hums part of a tune. Bring at least one verse.')
-        if(!this.clearGroup(['g1','g2','g3']))return say('Glass gate','Three sentries guard this crossing. Their lights must go out before the gate will open.')
+        if(!this.clearGroup(['g1','g2','g3']))return say('Glass gate',f.dispatch?'Three sentries guard this crossing. Ren can relieve them at the watch post behind the northwest pool.':'Three sentries guard the crossing. A red paper crane is tucked under one of the gate hinges.')
         const options=[]
         if(!f.tuned)options.push(option('Play the ferry song','tune1','Fit three notes to the verses in your journal.'))
         else options.push(option('Enter the Hollow Belfry','enterBelfry'))
@@ -455,6 +501,24 @@ export class Campaign extends Engine {
     }
   }
   protected narrativeBeat(){
+    if(!this.state.combat&&this.state.area<2){
+      if(this.state.area===0&&this.flags.commission&&!this.flags.dispatch&&!this.flags.birdHint&&
+        this.party().some(u=>u.x< -2.4&&u.z>5.5&&u.z<10.5)){
+        this.flag('birdHint')
+        this.log('Nagi · Something red is caught in the plum tree.','banter')
+      }
+      if(this.state.area===1&&this.flags.dispatch&&!this.flags.trailHint&&
+        this.party().some(u=>u.x< -6.5&&u.z< -2.5)){
+        this.flag('trailHint')
+        this.log('Ren · Follow the cranes behind the pool.','banter')
+      }
+      const id=this.state.area===0?'redCrane':'watchPost'
+      const p=this.state.props.find(item=>item.id===id)
+      if(p?.active&&!this.flags['seen_'+id]&&this.party().some(u=>distance(u,p)<4.2)){
+        this.flags['seen_'+id]=true
+        this.log('A red paper crane marks a courier box.','hint')
+      }
+    }
     if(this.state.area===2&&!this.flags.challenged&&!this.state.combat&&this.party().some(u=>u.z<5.2)){
       for(const u of this.party())u.orders=[]
       this.route('keeperIntro')

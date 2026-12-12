@@ -139,7 +139,7 @@ export function warden(a:Rig){
       }
     }
   })
-  a.part('halo','core',[0,2.586,-.319],()=>{
+  a.part('halo','core',[0,2.621,-.928],()=>{
     a.ring(brass,0,0,0,1.143,.054,42)
     a.ring(gold,0,0,0,1.045,.019,42)
     for(let j=0;j<16;j++)a.at([0,0,0],0,()=>{

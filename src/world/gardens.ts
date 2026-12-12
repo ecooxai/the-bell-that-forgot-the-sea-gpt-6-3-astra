@@ -212,3 +212,35 @@ export function brazier(a:Ink){
   }
   a.lock(gold,[[0,1.311,0,.324],[.146,1.699,0,.318],[-.084,2.113,.01,.182],[.239,2.561,.042,.001]],7)
 }
+
+/** The western colonnade lies outside the walking limit. Shallow stones
+ * underfoot pick out the forgotten courier route without blocking orders. */
+export function dispatchWalk(a:Ink){
+  const x=-14.498
+  for(let j=0;j<5;j++) {
+    const z=-5.772-2.311*j,h=j===4?1.148:2.392
+    a.at([x,0,z],PI/2,()=>{
+      a.loft('#497474',[[-.642,.443],[.195,.478],[.305,.398]],7)
+      a.loft('#d6dfbb',[[.261,.302],[h-.231,.221],[h-.144,.312],[h,.341]],8)
+      a.loft('#44757d',[[h-.578,.248],[h-.466,.277]],8)
+      a.loft(brass,[[h-.471,.286],[h-.381,.275]],8)
+      if(j<3){
+        a.ring('#ece6cb',1.155,h-.074,0,1.166,.174,18,0,-PI/2,PI)
+        a.ring('#407779',1.155,h-.074,.072,1.187,.081,17,0,-PI/2,PI)
+      }
+      if(j<4){
+        a.box('#a32143',0,h-.782,.263,.312,.61,.021)
+        a.box('#ff6656',0,h-.797,.283,.277,.597,.026)
+        a.at([0,h-.726,.302],0,()=>a.box('#ffe69f',0,0,0,.145,.145,.015),[1,1,1],0,PI/4)
+      }else grass(a,0,h+.013,0,.309,.45,399,true)
+    })
+  }
+  for(let j=0;j<19;j++){
+    const t=j/18,x=-12.93+.796*Math.cos(t*5.79),z=-4.349-9.338*t
+    if(Math.hypot(x+12,z+6.7)<.986||Math.hypot(x+11.9,z+13.3)<.612)continue
+    a.at([x,.009,z],.14*Math.sin(j),()=>{
+      a.loft(j%3?'#d9d9ad':'#d2cd9f',[[-.032,.481,.208],[.007,.458,.194]],7)
+      if(j%3===1)a.path('#ae5153',[[-.109,.022,.064,.024],[0,.022,-.062,.025],[.109,.022,.064,.023]],5)
+    })
+  }
+}

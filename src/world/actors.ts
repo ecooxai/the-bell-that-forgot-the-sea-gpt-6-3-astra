@@ -28,6 +28,9 @@ export class Actor {
   private gait=0
   private moving=0
   private phase=0
+  private conversation=0
+  private speaking=0
+  private lineKey=""
   private shade?:T.Mesh
   private full?:T.BufferGeometry
   private reduced?:T.BufferGeometry
@@ -62,18 +65,40 @@ export class Actor {
   }
   update(u:Unit,state:GameState,dt:number) {
     const B=this.bones,k=u.kind
-    const now=state.time
+    const speaker=state.dialogue?.speaker??''
+    const inScene=!!speaker&&u.faction!=='foe'&&u.hp>0
+    if(inScene&&!state.reducedMotion)this.conversation+=Math.min(.1,dt)
+    const now=state.time+this.conversation
+    const line=state.dialogue?.key??''
+    if(this.lineKey!==line){this.speaking=0;this.lineKey=line}
+    const talks=inScene&&u.name===speaker&&!state.reducedMotion
+    if(talks)this.speaking+=Math.min(.1,dt)
+    const syllables=talks?Math.min(8,.17+(state.dialogue?.line.length??0)/17):0
+    const phrase=talks?ramp(this.speaking,.025,.23)*(1-ramp(this.speaking,syllables,syllables+.24)):0
+    const talk=phrase*(.33+.67*Math.max(0,Math.cos(3.97*this.speaking-.39)))
+    let look=0,body=u.yaw
+    if(inScene){
+      const listener=state.units.find(v=>v.hp>0&&v.id!==u.id&&
+        (talks?v.faction==='party':v.name===speaker))
+      if(listener){
+        const aim=Math.atan2(listener.x-u.x,listener.z-u.z)
+        const delta=aim-body
+        const angle=Math.atan2(Math.sin(delta),Math.cos(delta))
+        look=Math.max(-.694,Math.min(.694,angle*.56))
+        body+=angle-look
+      }
+    }
     if(this.fresh){
-      this.root.rotation.y=u.yaw
+      this.root.rotation.y=body
       this.phase=Array.from(u.id).reduce((n,v)=>n*1.37+v.charCodeAt(0)*.19,0)%TAU
       this.gait=0
     }
-    const paused=state.paused&&!this.fresh
+    const paused=state.paused&&!this.fresh&&!inScene
     const x=u.x-this.root.position.x,z=u.z-this.root.position.z
     const walked=this.fresh?0:Math.hypot(x,z)
     this.root.position.set(u.x,0,u.z)
-    const turn=u.yaw-this.root.rotation.y
-    this.root.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-26*dt))
+    const turn=body-this.root.rotation.y
+    this.root.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp((inScene?-7:-26)*dt))
     if(this.shade)this.shade.rotation.z=-this.root.rotation.y
     const rate=this.fresh?1:paused?0:1-Math.exp(-32*dt)
     const pose=(name:string,x=0,y=0,z=0,t=rate)=>{
@@ -89,7 +114,7 @@ export class Actor {
     const cast=u.anim==='cast'?ramp(f,0,.21)*(1-ramp(f,.38,.59)):0
     const strike=u.anim==='attack'?ramp(f,.044,.154)*(1-ramp(f,.191,.38)):0
     const prep=u.anim==='attack'?(1-ramp(f,.024,.145)):0
-    const run=u.anim==='run'&&!dead
+    const run=u.anim==='run'&&!dead&&!inScene
     if(!paused) {
       this.gait+=run?(walked>.0001&&walked<.6?walked:dt*u.speed)/(2.15*this.root.scale.y):0
       this.moving=mix(this.moving,run?1:0,this.fresh?1:1-Math.exp(-18*dt))
@@ -139,21 +164,35 @@ export class Actor {
       this.fresh=false
       return
     }
-    B.hips.position.y=.91-m*(.092+.039*Math.cos((this.gait-.19)*TAU*2))-.038*prep-.033*strike-.074*hit-.061*cast
+    B.hips.position.y=.91-m*(.105-.027*Math.cos((this.gait-.188)*TAU*2))-.038*prep-.033*strike-.074*hit-.061*cast
     B.spine.position.y=.11+.005*breath
-    B.root.position.y=fall*.196
-    pose('root',-1.51*fall,0,fall*.097,1)
+    B.root.position.y=fall*.264
+    pose('root',-1.547*fall,0,fall*.043,1)
     pose('hips',0,-.105*m*swing+.035*rest*(1-m),-.021*m*Math.cos(pace))
-    pose('spine',(old?.105:.025)+.017*breath+.19*m+.166*strike-.13*cast-.25*hit+.062*fall,
+    pose('spine',(old?.105:.025)+.017*breath+.19*m+.166*strike-.13*cast-.25*hit+.062*fall+.044*talk,
       .23*m*swing+.033*rest+.54*strike-.41*prep-.29*cast, .024*breath-.185*hit-.085*strike)
-    pose('head',-.032-.105*m-.12*cast+.101*hit+.17*fall+.025*Math.cos(t*2.8),-.132*m*swing-.334*strike+.166*prep+.073*Math.sin(t*.96),.032*Math.cos(t*2))
-    pose('tail',-.137*breath*(k==='nagi'?1:.19)+.42*m+.16*m*Math.cos(2*pace)-.072*hit,.081*rest,.064*breath)
-    pose('cape',.096+.105*Math.sin(t*3)+.578*m-.087*cast,.075*rest,.082*rest)
+    pose('head',-.032-.105*m-.12*cast+.101*hit+.17*fall+.025*Math.cos(t*2.8)+talk*(.023+.064*Math.sin(this.speaking*6.7)),look-.132*m*swing-.334*strike+.166*prep+.073*Math.sin(t*.96),.032*Math.cos(t*2)+.059*talk)
+    pose('tail',(-.137*breath*(k==='nagi'?1:.19)+.42*m+.16*m*Math.cos(2*pace)-.072*hit)*(1-fall)-.341*fall,
+      .081*rest-(k==='nagi'?.751:.053)*fall,.064*breath+.164*fall)
+    pose('cape',(.096+.105*Math.sin(t*3)+.578*m-.087*cast)*(1-fall)-.345*fall,
+      .075*rest*(1-fall),.082*rest+.148*fall)
     const blink=(now+this.phase*2.44)%3.89
+    const lip=talk*(.41+.33*Math.sin(19.51*this.speaking)+.26*Math.sin(29.9*this.speaking))
+    B.voice.scale.set(.78+.22*lip,Math.max(.001,lip),lip>.051?1:.001)
+    B.voice.position.y=-.151-.006*lip
+    B.mouth.scale.x=1-.25*lip
+    B.mouth.position.y=-.149+.009*lip
     for(const s of [-1,1]) {
       const eye=B['eyes'+s]
-      if(eye)eye.scale.y=dead||hit>.37?.065:.1+.9*ramp(Math.abs(blink-.094),.016,.076)
-      pose('ribbon'+s,.14*Math.sin(t*3+s*.4)+.446*m+.14*cast+.09*Math.sin(pace*2)*m,
+      const openness=dead||hit>.37?0:ramp(Math.abs(blink-.094),.016,.076)
+      eye.scale.y=Math.max(.001,openness)
+      B['lid'+s].scale.y=openness<.19?1:.001
+      B['lid'+s].scale.x=openness<.19?1:.001
+      B['lid'+s].scale.z=openness<.19?1:.001
+      const brow=B['brow'+s]
+      brow.position.y=.035+.006*talk+.004*rest-.007*hit-.007*strike
+      pose('brow'+s,0,0,s*(.172*strike-.132*talk+.13*hit+.059*cast))
+      pose('ribbon'+s,.14*Math.sin(t*3+s*.4)+.446*m+.14*cast+.09*Math.sin(pace*2)*m-.824*fall,
         .187*Math.sin(t*2.83+s*.727)+.17+.18*swing*m, .103*breath)
       // The planted half of each stride moves backwards exactly as far as the
       // actor travels. The swing phase lifts and recovers the ankle in an arc.
@@ -162,7 +201,7 @@ export class Actor {
       const lift=clamp((p-contact)/(1-contact))
       const stride=p<contact?.414-.828*p/contact:-.414+.828*ramp(lift,0,1)
       const toe=Math.sin(PI*lift)
-      const targetZ=mix(-s*.052+(s===-1?.157*strike:0),stride,m)
+      const targetZ=mix(-s*.052+(s===-1?.157*strike:0)+fall*(s===1?.167:.071),stride,m)
       const targetY=.109+toe*(.243+.096*Math.cos(lift*PI))*m
       const dy=B.hips.position.y-.014-targetY
       const d=Math.max(.12,Math.min(.789,Math.hypot(dy,targetZ)))
@@ -171,9 +210,9 @@ export class Actor {
       pose('leg'+s,hipAngle,.06*s,s*.039,1)
       pose('shin'+s,bend,0,0,1)
       pose('foot'+s,-hipAngle-bend+.56*toe*m,.07*s,-s*.034,1)
-      pose('hem'+s,Math.min(0,hipAngle)*.81+.195*m+.034*Math.sin(t*3+s),.072*rest,s*.025)
+      pose('hem'+s,Math.min(.23,hipAngle*.79)+.079*m+.025*Math.sin(t*3+s),.072*rest,s*.025)
       const side=s===-1, item=side&&!npc
-      let arm=(ren?.116:.027)+breath*.03+.58*m*s*Math.cos(pace-.99)
+      let arm=(ren?.116:.027)+breath*.03+(mio&&side?.22:.58)*m*s*Math.cos(pace-.99)
       let elbow=ren?-.55:old&&side?-.96:mio&&side?-.6:-.265
       elbow-=m*(item?.36:.67)
       let open=s*(ren?.35:mio?.285:npc?.163:.219)+s*.025*breath
@@ -188,17 +227,26 @@ export class Actor {
         elbow-=.21*cast
         open+=.493*cast+.15*strike
       }
-      arm-=hit*.54+fall*.26
-      open+=s*(.35*hit+.34*fall)
+      if(!item){
+        arm-=talk*.38
+        open+=s*talk*.119
+        elbow-=talk*(.719+.172*Math.sin(this.speaking*5.27))
+      }
+      if(mio&&side)open-=.117
+      arm-=hit*.54
+      arm=mix(arm,.182,fall)
+      elbow=mix(elbow,-.227,fall)
+      open+=s*(.35*hit+.46*fall)
       if(item){
         if(mio)wrist=-arm-elbow-.046-.307*cast+.85*strike+.047*breath
-        else wrist=-arm-elbow+.537-.737*strike-1.51*prep-1.04*cast+.047*breath-.19*m
+        else wrist=-arm-elbow+.537-.737*strike-1.51*prep-1.04*cast+.047*breath-(ren?.34:.47)*m
       }
+      if(item)wrist=mix(wrist,mio?.175:1.189,fall)
       pose('arm'+s,arm,yaw,open)
       pose('elbow'+s,elbow)
       pose('hand'+s,0,0,-open*.25)
-      pose('item'+s,wrist,side&&!mio&&!npc?-.85-.934*m+.86*strike:.085*s,
-        item?-open*.72+(mio?-.09:0):ren?-.18:0)
+      pose('item'+s,wrist,side&&!mio&&!npc?mix(-.85-.934*m+.86*strike,(ren?-1.515:-1.942),fall):.085*s,
+        item?-open*.72+(mio?.162:0):ren?-.18:0)
     }
     this.fresh=false
   }

@@ -43,6 +43,12 @@ const ending=[
   '--532.','1...2.','4.54.3','2.10..',
   '2.354.','75.4.2','3..1.2','0.....'
 ]
+// Four codas recall the same three-note call. The tide descends, the courier
+// leaves space in the phrase, the choir answers, and the sails climb an octave.
+const shore=['5.32.1','0.....','3.21.0','2..---','50.21.','3..210','1...2.','0.....']
+const courier=['-2.354','3...--','2.3.4.','1.....','3.245.','3..1.2','1...--','0.....']
+const choir=['0.235.','3.5.7.','8.7.54','5...--','3.5.72','5.7.8.','9.8.75','7.....']
+const sails=['0.2.35','7..532','4.3.57','8.75.3','2.3.57','8.97.5','7.53.4','5.....']
 const progressions={
   quay:  {bpm:102, lead:quaysong,    bass:[0,-2,-3,-1,0,-4,-2,0], transpose:0},
   walk:  {bpm:86,  lead:glasssong,   bass:[-2,-4,-3,0,-2,-1,-3,0], transpose:5},
@@ -50,6 +56,10 @@ const progressions={
   belfry:{bpm:76,  lead:belfry,      bass:[0,-3,-1,-4,-2,-3,-1,0], transpose:-5},
   battle:{bpm:143, lead:battle,      bass:[0,0,-2,-1,0,-4,-2,-1], transpose:0},
   boss:  {bpm:158, lead:finalBattle, bass:[0,-4,-3,0,-2,-3,-1,0], transpose:-2},
+  shore: {bpm:79,  lead:shore,       bass:[0,-2,-4,0,-3,-4,-1,0], transpose:0},
+  courier:{bpm:84, lead:courier,     bass:[-3,-2,-1,-4,-2,-3,-1,0], transpose:-5},
+  choir: {bpm:96,  lead:choir,       bass:[0,-3,-2,0,-2,-1,-4,0], transpose:0},
+  sails: {bpm:113, lead:sails,       bass:[0,-2,-3,-1,-4,-3,-2,0], transpose:5},
   ending:{bpm:94,  lead:ending,      bass:[0,-2,-3,-1,0,-4,-2,0], transpose:5},
 }
 export type Track=keyof typeof progressions
@@ -160,8 +170,8 @@ export class Orchestra {
     const chord=tune.bass[bar%tune.bass.length],offset=tune.transpose
     const f=(degree:number)=>pitch(degree,offset)
     const active=track==='boss'||track==='battle'
-    const quiet=track==='belfry'
-    const airy=track==='walk'||track==='ending'||track==='post'
+    const quiet=track==='belfry'||track==='courier'
+    const airy=['walk','ending','post','sails','choir'].includes(track)
     const voice=this.themes
     const wobble=(rand(index+88)-.5)*.013
     if(i===0){
@@ -196,6 +206,11 @@ export class Orchestra {
         this.tone(voice,dt+.007,hz*2.001,v*.18,beat*length+.21,attack,-.08)
         this.breath(voice,dt,2400,.035,.14)
       }else this.bell(voice,dt,hz,quiet?v*.74:v,.11,beat*length+1.15)
+      if(track==='choir'&&i%2===0){
+        this.tone(voice,dt+.086,f(k-2),.053,beat*length+.78,.17,-.48)
+        this.tone(voice,dt+.155,f(k-5),.065,beat*length+1.05,.19,.43)
+      }
+      if(track==='shore'&&i===0)this.breath(voice,t,720,.041,.94)
       if((pos>=8&&i%3===0 || track==='boss'&&i===0)&&k>=2)
         this.tone(voice,dt+.014,f(k-3),.047,beat*length+1,.1,-.34)
     }

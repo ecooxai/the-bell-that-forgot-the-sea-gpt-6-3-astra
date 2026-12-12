@@ -2,7 +2,7 @@
 export interface Point { x:number; z:number }
 export type Hero='nagi'|'ren'|'mio'
 export type Kind=Hero|'ferry'|'scribe'|'wisp'|'wraith'|'warden'
-export type PropKind='gate'|'memory'|'chest'|'bell'
+export type PropKind='gate'|'memory'|'chest'|'bell'|'crane'
 export interface Prop extends Point {id:string;kind:PropKind;r:number}
 export interface SceneProp extends Prop {active:boolean}
 export interface Spawn extends Point {id:string;kind:Kind;yaw?:number}
@@ -30,7 +30,7 @@ export interface Unit extends Point {
 }
 export interface Order extends Point {
   kind:'attack'|'move'|'use'|'spell'|'hold'
-  target?:string; spell?:string
+  target?:string; spell?:string; via?:Point[]
 }
 export interface Hazard extends Point {
   id:number; owner:string; kind:'nova'|'drain'|'crash'|'mend'|'mark'; r:number; left:number; total:number; power:number

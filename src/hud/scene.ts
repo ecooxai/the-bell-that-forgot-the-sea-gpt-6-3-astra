@@ -1,8 +1,7 @@
-import type {Game} from '../game'
-import type {HudHooks,Point,Hero,Unit} from '../types'
+import type {HudHooks,Point,Hero} from '../types'
 import {MAPS} from '../maps'
 import {group,wakeHint,hasSeals} from '../game/encounters'
-import {PARTY,NAMES,heroSkills,PROP_NAMES,COLORS,distance,skillById,clamp,effectList} from '../game/codex'
+import {PARTY,NAMES,heroSkills,PROP_NAMES,COLORS,distance,skillById,clamp} from '../game/codex'
 import {button,esc,icon} from './glyph'
 import type {PanelModel} from './panels'
 export interface ViewModel extends PanelModel {
@@ -34,7 +33,6 @@ const core=():string=>'<div class="ao-barTop">'+
     'ao-person ao-'+hero)).join('')+button('pause','Tactical pause (Space)','','ao-pause')+'</div>'+
   '<div class="ao-actionbar"><div class="ao-controls"></div><div class="ao-extras"></div></div></div>'
 export class SceneUI{
-  private controls:HTMLElement
   private labels:HTMLElement
   private lines:SVGSVGElement
   private nodes=new Map<string,HTMLElement>()
@@ -56,7 +54,6 @@ export class SceneUI{
     this.root.innerHTML='<svg class="ao-lines"></svg><div class="ao-labels"></div><div class="ao-hud">'+core()+'</div>'
     const get=<T extends Element=HTMLElement>(s:string)=>root.querySelector<T>(s)!
     this.lines=get<SVGSVGElement>('.ao-lines')
-    this.controls=get('.ao-hud')
     this.labels=get('.ao-labels')
     this.zones=get('.ao-zone');this.goal=get('.ao-goal')
     this.context=get('.ao-context');this.status=get('.ao-announce')
@@ -170,7 +167,7 @@ export class SceneUI{
       x=clamp(x,width/2+2,w-width/2-2)
       const d=h<400?18:w<550?21:26
       for(let n=0;n<3;n++){
-        if(this.used.some(([a,b,c,f])=>Math.abs(y-b)<d&&Math.abs(x-a)<(c+width)/2+2)){
+        if(this.used.some(([a,b,c])=>Math.abs(y-b)<d&&Math.abs(x-a)<(c+width)/2+2)){
           y-=d+2
         }else break
       }
@@ -185,7 +182,7 @@ export class SceneUI{
     const objective=g.objective().id
     for(const u of s.units){
       const party=u.faction==='party',foe=u.faction==='foe',friend=u.faction==='friend'
-      const upper=u.kind==='warden'?3.72:u.kind==='wisp'?1.96:u.kind==='ren'?2.32:2.13
+      const upper=u.kind==='warden'?3.72:u.id==='b1'||u.id==='b2'?2.24:u.kind==='wisp'?1.96:u.kind==='ren'?2.32:2.13
       const p=project(u,u.hp<=0?.72:upper)
       if(!p)continue
       if(u.hp<=0){
@@ -222,8 +219,25 @@ export class SceneUI{
       }
       const target=item.id===objective
       const near=distance(g.leader(),item)<6
+      if(item.kind==='crane'&&!near&&item.id!==hoverId)continue
       const named=target||near||item.id===hoverId
       this.label('p'+item.id,p,icon(item.kind)+(named?esc(PROP_NAMES[item.id]):''),'ao-label '+(target?'ao-current':'')+(named?'':' ao-small')+(under?' ao-under':''),'unit:'+item.id,named?113:28)
+    }
+    const goal=g.object(objective)
+    const tagged=this.currentSet.has('p'+objective)||this.currentSet.has('npc'+objective)
+    if(goal&&!tagged&&!s.combat&&!this.m.activeSkill&&h>=420&&w>=290){
+      const projected=project(goal,.95)
+      if(projected){
+        const x=projected.x-w/2,y=projected.z-h/2
+        const left=w/2-(w<550?62:90),top=h/2-(w<550?108:152)
+        const bottom=h/2-(w<550?182:236)
+        const k=Math.min(left/(Math.abs(x)||1),Math.max(20,y<0?top:bottom)/(Math.abs(y)||1),1)
+        const angle=5*Math.round(Math.atan2(x,-y)*36/Math.PI)
+        const label='name' in goal?goal.name:PROP_NAMES[goal.id]
+        if(k<1&&label)this.label('nav_'+objective,{x:w/2+x*k,z:h/2+y*k},
+          '<span style="transform:rotate('+angle+'deg)">'+icon('navigate')+'</span>'+esc(label),
+          'ao-waypoint','unit:'+objective)
+      }
     }
     for(const f of s.fx){
       if(f.kind!=='float')continue
@@ -241,7 +255,7 @@ export class SceneUI{
       const paths=[]
       for(const u of g.party()){
         let start=project(u,.08)
-        for(const [i,o] of u.orders.entries()){
+        for(const o of u.orders){
           const p=project((o.target&&g.object(o.target))||o,.08)
           if(!p||!start)continue
           const color=COLORS[u.kind]

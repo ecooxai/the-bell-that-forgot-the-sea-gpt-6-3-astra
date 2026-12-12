@@ -2,12 +2,12 @@ import * as T from 'three/webgpu'
 
 export type Backend = 'webgpu' | 'webgl'
 
-export async function createRenderer(canvas: HTMLCanvasElement, backend: Backend) {
+export async function createRenderer(canvas: HTMLCanvasElement, backend: Backend, antialias=true) {
   if (backend === 'webgpu' && !('gpu' in navigator)) {
     throw new Error('WebGPU is unavailable in this browser. Choose WebGL 2 to continue.')
   }
   const renderer = new T.WebGPURenderer({
-    canvas, forceWebGL: backend === 'webgl', antialias: true, alpha: false,
+    canvas, forceWebGL: backend === 'webgl', antialias, alpha: false,
     powerPreference: 'high-performance', outputBufferType: T.UnsignedByteType
   })
 

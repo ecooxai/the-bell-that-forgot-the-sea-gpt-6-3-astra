@@ -6,7 +6,8 @@
 import {browser} from './chromium.mjs'
 import {strict as check} from 'node:assert'
 import {mkdirSync} from 'node:fs'
-const dir='tmp/mobile'
+const watch=process.env.WATCH==='1'
+const dir=watch?'tmp/dispatch':'tmp/mobile'
 mkdirSync(dir,{recursive:true})
 const b=await browser(),errors=[]
 const base='http://127.0.0.1:5173/?debug=1&backend='+(process.env.BACKEND||'webgl')
@@ -72,11 +73,38 @@ try{
   await open()
   await tap('panel:orders');await tap('difficulty:story');await tap('back')
   await visit('itsuki');await pick('letter','debt','commission','close')
+  if(watch){
+    await tap('panel:map')
+    const point=await p.locator('.ao-chart').evaluate(el=>{
+      const target=new DOMPoint(-9.55,11.95).matrixTransform(el.getScreenCTM())
+      return {x:target.x,y:target.y}
+    })
+    await p.touchscreen.tap(point.x,point.y)
+    await tick(5)
+    await shot('plum')
+    await tap('unit:redCrane');await tick(3)
+    await pick('dispatch','dispatchRoute','close')
+  }
   await visit('ume');await pick('boat','close')
   await visit('ledger');await pick('ledger2','close')
   await visit('ume');await pick('answer','close')
   await visit('toGarden');await pick('crossWalk');await tick(.6)
   await shot('walk')
+  if(watch){
+    await visit('reedWest');await pick('mioVerse','close')
+    await visit('cache1');await pick('close')
+    await tick(.35);await shot('west')
+    await visit('watchPost');await shot('orders')
+    await pick('releaseWatch','watchHome','close')
+    await tick(1);await shot('relieved')
+    const f=(await get()).flags
+    check(f.freedWatch&&f.watchWard)
+    await visit('toBelfry')
+    check.equal((await get()).key,'toBelfry')
+    check.equal(battles,2,'the north patrol should be relieved, not attacked')
+    check.deepEqual(errors,[])
+    console.log('PASS touch search at plum tree, red crane, west trail and peaceful discharge')
+  }else{
   await visit('toPost');await pick('descend','mailbag','postHint','close')
   await tick(.4);await shot('post')
   await visit('lanternTide');await pick('sort_Tide_Red','lanternTide','sort_Tide_White','close')
@@ -95,6 +123,7 @@ try{
   check(final.area===1&&final.flags.lostMail,'missing optional reward')
   check.deepEqual(errors,[])
   console.log('PASS touch route through all lamps and back · '+battles+' encounters · saved and reloaded from the browser')
+  }
 }catch(e){
   console.error(String(e.stack).slice(0,700),errors.slice(0,3))
   await shot('failure').catch(()=>{})

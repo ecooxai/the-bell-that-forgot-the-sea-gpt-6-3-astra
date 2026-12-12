@@ -6,6 +6,7 @@ export class Sound {
   private audio?:AudioContext
   private band?:Orchestra
   private track:Track='quay'
+  private lastCoda=0
   private next=0
   private step=0
   private music=48
@@ -46,6 +47,16 @@ export class Sound {
     this.track=name
     this.step=0
     this.next=(this.audio?.currentTime??0)+.19
+  }
+  finale(name:string,seconds:number,afterword:string){
+    if(!name||!isTrack(name)){this.lastCoda=0;return}
+    const replay=!afterword&&seconds<this.lastCoda-.2
+    if(this.track==='ending'||replay){
+      this.track=name
+      this.step=0
+      this.next=(this.audio?.currentTime??0)+.12
+    }
+    this.lastCoda=seconds
   }
   volume(music:number,effects:number){
     this.music=music

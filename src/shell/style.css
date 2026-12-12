@@ -83,3 +83,19 @@ body{display:grid;place-items:center;overscroll-behavior:none;background:radial-
   #shell .secondary button{padding-inline:.5em}
   #shell .front .primary{min-width:83%;padding-block:.5em}
 }
+@container (max-height:650px){
+  .sheet{padding:16px 20px}
+  .sheet label{padding:5px 0}
+  .sheet h2{font-size:27px;margin-bottom:14px}
+  .sheet .actions{padding-top:10px;margin-top:10px}
+}
+#arrival{position:absolute;inset:0;z-index:34;display:grid;place-items:center;text-align:center;pointer-events:none;background:linear-gradient(165deg,#d1eff8,#fff2da)}
+#arrival strong{display:block;font:500 clamp(24px,6.5cqw,69px)/1.1 Georgia,serif;letter-spacing:-.045em;margin:.35em 0 .32em}
+#arrival span{font:500 italic clamp(16px,2.85cqw,30px)/1.3 Georgia,serif;color:#246b73}
+#arrival.ready{animation:landfall 1.15s ease-in both}
+@keyframes landfall{0%,22%{opacity:1}100%{opacity:0}}
+#shell .sheet details{font-size:14px;line-height:1.5;overflow-wrap:anywhere;margin-bottom:.9em;color:#305575}
+#shell .sheet summary{cursor:pointer}
+@media (prefers-reduced-motion:reduce){
+  #arrival.ready{animation-duration:.01s}
+}

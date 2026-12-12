@@ -1,0 +1,358 @@
+[
+  {
+    "backend": "webgpu",
+    "area": 0,
+    "setup": {
+      "ms": 18,
+      "draws": 28,
+      "tris": 178052,
+      "geos": 40,
+      "tex": 4
+    },
+    "fps": 60.1,
+    "p95": 19.1,
+    "drawMedian": 3.7,
+    "drawP95": 10.4,
+    "hottest": [
+      [
+        "(idle) @ native",
+        55.22
+      ],
+      [
+        "(program) @ native",
+        16.46
+      ],
+      [
+        "submit @ native",
+        1.25
+      ],
+      [
+        "updateMatrixWorld @ three.tsl-DSi7SrmU.js",
+        1.2
+      ],
+      [
+        "project @ three_webgpu.js",
+        0.9
+      ],
+      [
+        "update @ three.tsl-DSi7SrmU.js",
+        0.82
+      ],
+      [
+        "ring @ effects.ts",
+        0.82
+      ],
+      [
+        "getCurrentTexture @ native",
+        0.77
+      ],
+      [
+        "update @ actors.ts",
+        0.77
+      ],
+      [
+        "writeBuffer @ native",
+        0.6
+      ],
+      [
+        "beginRenderPass @ native",
+        0.56
+      ],
+      [
+        "get @ three_webgpu.js",
+        0.56
+      ],
+      [
+        "multiplyMatrices @ three.tsl-DSi7SrmU.js",
+        0.56
+      ],
+      [
+        "_draw @ three_webgpu.js",
+        0.52
+      ],
+      [
+        "update @ three_webgpu.js",
+        0.47
+      ],
+      [
+        "pose @ actors.ts",
+        0.47
+      ],
+      [
+        "setXYZ @ three.tsl-DSi7SrmU.js",
+        0.47
+      ],
+      [
+        "animate @ main.ts",
+        0.47
+      ]
+    ]
+  },
+  {
+    "backend": "webgpu",
+    "area": 1,
+    "setup": {
+      "ms": 422,
+      "draws": 37,
+      "tris": 155768,
+      "geos": 37,
+      "tex": 4
+    },
+    "fps": 59.5,
+    "p95": 20.3,
+    "drawMedian": 5.7,
+    "drawP95": 10.4,
+    "hottest": [
+      [
+        "(program) @ native",
+        32.76
+      ],
+      [
+        "(idle) @ native",
+        30.5
+      ],
+      [
+        "submit @ native",
+        2.99
+      ],
+      [
+        "update @ actors.ts",
+        1.31
+      ],
+      [
+        "replace @ scene.ts",
+        1.22
+      ],
+      [
+        "project @ three_webgpu.js",
+        1.09
+      ],
+      [
+        "label @ scene.ts",
+        1.04
+      ],
+      [
+        "update @ world.ts",
+        1
+      ],
+      [
+        "pose @ actors.ts",
+        0.9
+      ],
+      [
+        "get @ three_webgpu.js",
+        0.9
+      ],
+      [
+        "updateMatrixWorld @ three.tsl-DSi7SrmU.js",
+        0.9
+      ],
+      [
+        "multiplyMatrices @ three.tsl-DSi7SrmU.js",
+        0.86
+      ],
+      [
+        "setFromEuler @ three.tsl-DSi7SrmU.js",
+        0.81
+      ],
+      [
+        "ring @ effects.ts",
+        0.72
+      ],
+      [
+        "setVertexBuffer @ native",
+        0.72
+      ],
+      [
+        "compose @ three.tsl-DSi7SrmU.js",
+        0.68
+      ],
+      [
+        "point @ effects.ts",
+        0.63
+      ],
+      [
+        "writeBuffer @ native",
+        0.63
+      ]
+    ]
+  },
+  {
+    "backend": "webgpu",
+    "area": 3,
+    "setup": {
+      "ms": 455,
+      "draws": 35,
+      "tris": 117580,
+      "geos": 32,
+      "tex": 4
+    },
+    "fps": 45.1,
+    "p95": 60.6,
+    "drawMedian": 5.1,
+    "drawP95": 31.5,
+    "hottest": [
+      [
+        "(idle) @ native",
+        40.8
+      ],
+      [
+        "(program) @ native",
+        23.24
+      ],
+      [
+        "label @ scene.ts",
+        1.73
+      ],
+      [
+        "submit @ native",
+        1.52
+      ],
+      [
+        "updateMatrixWorld @ three.tsl-DSi7SrmU.js",
+        1.24
+      ],
+      [
+        "project @ three_webgpu.js",
+        1.24
+      ],
+      [
+        "update @ world.ts",
+        1.11
+      ],
+      [
+        "update @ actors.ts",
+        0.97
+      ],
+      [
+        "_renderObjectDirect @ three_webgpu.js",
+        0.97
+      ],
+      [
+        "replace @ scene.ts",
+        0.97
+      ],
+      [
+        "point @ effects.ts",
+        0.9
+      ],
+      [
+        "update @ three.tsl-DSi7SrmU.js",
+        0.9
+      ],
+      [
+        "multiplyMatrices @ three.tsl-DSi7SrmU.js",
+        0.9
+      ],
+      [
+        "setXYZW @ three.tsl-DSi7SrmU.js",
+        0.76
+      ],
+      [
+        "get @ three_webgpu.js",
+        0.69
+      ],
+      [
+        "writeBuffer @ native",
+        0.69
+      ],
+      [
+        "update @ three_webgpu.js",
+        0.69
+      ],
+      [
+        "render @ scene.ts",
+        0.69
+      ]
+    ]
+  },
+  {
+    "backend": "webgpu",
+    "area": 2,
+    "setup": {
+      "ms": 370,
+      "draws": 28,
+      "tris": 123760,
+      "geos": 28,
+      "tex": 4
+    },
+    "fps": 48.5,
+    "p95": 51.6,
+    "drawMedian": 4.1,
+    "drawP95": 17.9,
+    "hottest": [
+      [
+        "(idle) @ native",
+        48.56
+      ],
+      [
+        "(program) @ native",
+        21.05
+      ],
+      [
+        "submit @ native",
+        1.41
+      ],
+      [
+        "update @ world.ts",
+        1.22
+      ],
+      [
+        "point @ effects.ts",
+        0.9
+      ],
+      [
+        "shard @ effects.ts",
+        0.83
+      ],
+      [
+        "writeBuffer @ native",
+        0.83
+      ],
+      [
+        "updateMatrixWorld @ three.tsl-DSi7SrmU.js",
+        0.83
+      ],
+      [
+        "ring @ effects.ts",
+        0.77
+      ],
+      [
+        "setXYZW @ three.tsl-DSi7SrmU.js",
+        0.77
+      ],
+      [
+        "pose @ actors.ts",
+        0.77
+      ],
+      [
+        "get @ three_webgpu.js",
+        0.77
+      ],
+      [
+        "project @ three_webgpu.js",
+        0.77
+      ],
+      [
+        "replace @ scene.ts",
+        0.77
+      ],
+      [
+        "_renderObjectDirect @ three_webgpu.js",
+        0.7
+      ],
+      [
+        "updateNode @ three_webgpu.js",
+        0.7
+      ],
+      [
+        "multiplyMatrices @ three.tsl-DSi7SrmU.js",
+        0.7
+      ],
+      [
+        "setXYZ @ three.tsl-DSi7SrmU.js",
+        0.58
+      ]
+    ]
+  }
+]

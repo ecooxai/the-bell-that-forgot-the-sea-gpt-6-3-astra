@@ -1,3 +1,4 @@
+import {Arrival} from './shell/arrival'
 import {Scene} from 'three/webgpu'
 import {Game} from './game'
 import {Hud} from './hud'
@@ -18,6 +19,7 @@ const icon=document.querySelector<HTMLLinkElement>('link[rel=icon]')
 if(icon)icon.href='data:image/svg+xml,'+encodeURIComponent(crest.replaceAll('currentColor','#268b96'))
 const debug=import.meta.env.DEV && params.get('debug')==='1'
 const rig=new Rig()
+const arrival=new Arrival(stage)
 const game=new Game()
 const demo=new Game()
 // Stage the initial tableau separately. Returning to the menu never mutates a save.
@@ -34,9 +36,11 @@ let world=new World(scene)
 let renderer:Awaited<ReturnType<typeof createRenderer>>['renderer']|null=null
 let canvas=element<HTMLCanvasElement>('view')
 let prefs=readPreferences()
+let lastAudible=[prefs.music||48,prefs.sfx||60]
 if(debug){
   const backend=params.get('backend')
   if(backend==='webgl'||backend==='webgpu') prefs.backend=backend
+  if(params.get('aa')==='off')prefs.antialias=false
 }
 
 type Mode='loading'|'error'|'settings'|'title'|'confirm'|'play'
@@ -63,7 +67,7 @@ if(debug) Object.assign(window,{aoi:screen})
 if(import.meta.env.DEV) {
   const badge=document.createElement('aside')
   badge.id='iteration'
-  badge.textContent='Iteration 04   ·   70/100'
+  badge.textContent='Iteration 05   ·   70/100'
   stage.appendChild(badge)
 }
 function resize(){
@@ -86,6 +90,7 @@ window.addEventListener('resize',resize)
 
 function show(next:Mode,html=''){
   mode=next
+  if(next!=='play')arrival.reset()
   stage.dataset.mode=mode
   shell.hidden=next==='play'
   shell.innerHTML=html
@@ -111,7 +116,7 @@ function failure(backend:Backend,detail:string){
   const copy=gpu?'Try the WebGL 2 renderer to continue on this device.':'Check hardware acceleration or try a different renderer.'
   show('error',`<section class="sheet"><div class="seal">${crest}</div>
     <p class="eyebrow">Graphics</p><h2>${gpu?'WebGPU':'WebGL 2'} unavailable</h2>
-    <p>${copy}</p><small id="technical"></small>
+    <p>${copy}</p><details><summary>Technical details</summary><small id="technical"></small></details>
     <div class="actions">
       <button id="switch" class="primary" data-focus>Use ${gpu?'WebGL 2':'WebGPU'}</button>
       <button id="retry">Retry</button><button id="options">Settings</button>
@@ -144,7 +149,7 @@ async function initialize(next:Preferences){
     failure(next.backend,'The graphics device took too long to respond.')
   },18000)
   try{
-    const result=await createRenderer(canvas,prefs.backend)
+    const result=await createRenderer(canvas,prefs.backend,prefs.antialias)
     if(attempt!==generation){result.renderer.dispose();return}
     renderer=result.renderer
     renderer.onDeviceLost=()=>{
@@ -188,7 +193,8 @@ function openTitle(){
   action('options',openSettings)
   action('mute',()=>{
     const on=prefs.music||prefs.sfx
-    prefs={...prefs,music:on?0:48,sfx:on?0:60}
+    if(on)lastAudible=[prefs.music,prefs.sfx]
+    prefs={...prefs,music:on?0:lastAudible[0],sfx:on?0:lastAudible[1]}
     sound.volume(prefs.music,prefs.sfx)
     sound.play('tap')
     if(!debug)savePreferences(prefs)
@@ -224,8 +230,10 @@ function openSettings(){
     <label>Resolution <select id="size">${sizes.map(({title},i)=>option(String(i),title,draft.size===i)).join('')}</select></label>
     <label>Orientation <select id="orientation">${option('portrait','Portrait',!draft.landscape)}${option('landscape','Landscape',draft.landscape)}</select></label>
     <small id="pixels"></small>
+    <label for="antialias">Anti-aliasing <input type="checkbox" id="antialias" ${draft.antialias?'checked':''}></label>
     ${slider('music','Music')}${slider('sfx','Effects')}
-    <label for="motion">Camera easing <input type="checkbox" id="motion" ${draft.motion?'checked':''}></label>
+    <label for="motion">Camera motion <input type="checkbox" id="motion" ${draft.motion?'checked':''}></label>
+    <label for="closeups">Dialogue close-ups <input type="checkbox" id="closeups" ${draft.closeups?'checked':''}></label>
     <div class="actions"><button id="back">Cancel</button><button id="apply" data-focus class="primary">Apply</button></div>
   </section>`)
   const value=(id:string)=>element<HTMLInputElement>(id).value
@@ -235,6 +243,8 @@ function openSettings(){
     draft.landscape=value('orientation')==='landscape'
     draft.music=Number(value('music'));draft.sfx=Number(value('sfx'))
     draft.motion=element<HTMLInputElement>('motion').checked
+    draft.antialias=element<HTMLInputElement>('antialias').checked
+    draft.closeups=element<HTMLInputElement>('closeups').checked
     const [w,h]=dimensions(draft)
     element('pixels').textContent=w+' × '+h+' pixels'+(innerWidth<900?' · Shown at half size':' · Shown at native size')+(draft.size===5?' · High GPU load':'')
     sound.volume(draft.music,draft.sfx)
@@ -245,7 +255,7 @@ function openSettings(){
   action('back',closeSettings)
   action('apply',()=>{
     update()
-    if(!ready||prefs.backend!==draft.backend)void initialize(draft)
+    if(!ready||prefs.backend!==draft.backend||prefs.antialias!==draft.antialias)void initialize(draft)
     else{
       prefs=draft
       stage.classList.toggle('reduced',!prefs.motion)
@@ -276,16 +286,37 @@ function render(dt:number){
   world.update(state,dt,rig.camera)
   renderer.render(scene,rig.camera)
 }
+let lastDialogue:object|null=null
+let lastSize=''
 function frame(dt:number){
   if(!ready)return
-  if(mode==='play')game.advance(dt)
+  if(mode==='play'){
+    if(!arrival.pending)game.advance(dt)
+    const s=game.state
+    if(arrival.prepare(s.area,prefs.motion&&!screen.manual&&!s.ending&&!s.dialogue&&!s.combat&&!s.paused))return
+  }
   if(!inGame&&prefs.motion){
     demo.state.time+=dt
     for(const u of demo.state.units)u.animTime+=dt
   }
+  rig.conversation.enabled=prefs.closeups
   rig.update(inGame?game.state:demo.state,dt,!inGame,!prefs.motion)
   render(dt)
-  if(mode==='play')hud.render(dt)
+  if(mode==='play'){
+    hud.render(dt)
+    const dialogue=inGame?game.state.dialogue:null
+    if(dialogue&&(lastDialogue!==dialogue||lastSize!==innerWidth+'x'+innerHeight)){
+      const sheet=mount.querySelector<HTMLElement>('.ao-dialogue')
+      if(sheet){
+        const area=mount.getBoundingClientRect()
+        rig.conversation.room=(sheet.getBoundingClientRect().top-area.top)/Math.max(1,area.height)
+        lastSize=innerWidth+'x'+innerHeight
+        lastDialogue=dialogue
+      }
+    }else if(!dialogue)lastDialogue=null
+    sound.finale(game.state.ending,game.state.endingTime,game.state.afterword)
+    arrival.reveal()
+  }
 }
 function animate(t:number){
   requestAnimationFrame(animate)

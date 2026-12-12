@@ -20,6 +20,7 @@ export const MAPS: AreaDef[] = [
     ],
     props: [
       { kind: 'memory', id: 'ledger', x: -7.5, z: -5.8, r: .58 },
+      { kind: 'crane', id: 'redCrane', x: -9.3, z: 10, r: .45 },
       { kind: 'chest', id: 'cache0', x: 8.7, z: 2.4, r: .58 },
       { kind: 'gate', id: 'toGarden', x: 0, z: -14.5, r: .78 }
     ],
@@ -51,6 +52,7 @@ export const MAPS: AreaDef[] = [
       { kind: 'gate', id: 'toQuay', x: 0, z: 14.75, r: .75 },
       { kind: 'memory', id: 'reedEast', x: 9.4, z: -2.6, r: .56 },
       { kind: 'memory', id: 'reedWest', x: -9.25, z: -2.4, r: .56 },
+      { kind: 'crane', id: 'watchPost', x: -11.9, z: -13.3, r: .45 },
       { kind: 'chest', id: 'cache1', x: -12, z: -6.7, r: .6 },
       { kind: 'gate', id: 'toBelfry', x: 0, z: -14.65, r: .75 }
     ],

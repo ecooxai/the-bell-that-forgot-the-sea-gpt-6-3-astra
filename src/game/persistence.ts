@@ -22,7 +22,7 @@ function saneUnit(u:Unit){
   if(u.r>1.4||u.r<=0||!u.maxHp||u.hp>u.maxHp||u.mp>u.maxMp)return false
   if(!u.cooldowns||typeof u.cooldowns!=='object'||Object.values(u.cooldowns).some(v=>!num(v)))return false
   if(!bounded(u.orders,5)||!u.orders.every(o=>point(o)&&['move','attack','use','spell','hold'].includes(o.kind)&&
-    (!o.target||id(o.target))&&(o.kind!=='spell'||skillById(o.spell??'')?.hero===u.kind)))return false
+    (!o.via||bounded(o.via,4)&&o.via.every(point))&&(!o.target||id(o.target))&&(o.kind!=='spell'||skillById(o.spell??'')?.hero===u.kind)))return false
   return isHero(u.kind)?u.id===u.kind&&u.faction==='party':u.faction!=='party'
 }
 function valid(d:Save) {

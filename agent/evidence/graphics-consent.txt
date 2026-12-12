@@ -1,0 +1,5 @@
+PASS missing before {"webgl":0,"adapter":0,"device":0} after {"webgl":1,"adapter":0,"device":0}
+PASS null-adapter before {"webgl":0,"adapter":1,"device":0} after {"webgl":1,"adapter":1,"device":0}
+PASS rejected-device before {"webgl":0,"adapter":1,"device":1} after {"webgl":1,"adapter":1,"device":1}
+PASS blocked-webgl before {"webgl":1,"adapter":0,"device":0} after {"webgl":1,"adapter":1,"device":0}
+[measure] {"label":"release04-consent","utc":"2026-12-11T23:54:10.887Z","s":8.461,"status":0,"systemAverageCPU":43.3,"systemPeakCPU":58.1,"systemPeakUsedMiB":19677,"processTreePeakRSSMiB":1213,"file":"tmp/measure/release04-consent-2026-12-11T23-54-10-887Z.csv"}

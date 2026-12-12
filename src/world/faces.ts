@@ -48,8 +48,6 @@ export function face(a:Rig,k:Human) {
         a.orb(gold,.218*s,-.105,.018,.014,.015,.012,8)
         if(k==='mio'||k==='nagi')a.path(k==='mio'?vermilion:'#1a9f9e',[[s*.22,-.112,.02,.006],[s*.223,-.148,.018,.015],[s*.22,-.176,.015,.002]],6)
       }
-      const rise=old?-.012:man?.017:k==='mio'?-.003:.006
-      stroke(old?'#ebe7d1':man?c.hair:'#663f49',s*.086,.035,.059,man?.02:.01,.012,s*rise,.005)
       if(!man) {
         const blush=k==='ferry'?'#bd684f':'#ffb49a'
         oval(blush,s*.127,-.079,.028,.009,.003)
@@ -62,7 +60,6 @@ export function face(a:Rig,k:Human) {
     a.loft(c.skin,[[-.117,.012,.009,0,.187],[-.102,.019,.016,0,.195],
       [-.091,.013,.018,0,man?.207:.198],[-.055,.008,.005,0,.197]],10)
     a.stick(c.shade,[-.006,-.105,.207],[.006,-.106,.207],.0013,.0008,5)
-    stroke(man?'#5a3437':'#803e43',0,-.149,man?.047:.035,.0055,old?-.006:-.004,k==='nagi'?.002:0,.004)
     if(k==='ren'){
       a.loft('#442f3f',[[-.234,.033,.06,0,.082],[-.221,.093,.113,0,.05],[-.193,.14,.154,0,.018],[-.178,.124,.131,0,.025]],20,.002)
       a.lock(c.hair,[[0,-.174,.18,.016,.003],[0,-.191,.174,.019,.008],[0,-.22,.16,.004,.002]],6)
@@ -88,6 +85,7 @@ export function face(a:Rig,k:Human) {
     }
     a.patch(c.hair,36,11,crown,true,.17)
     a.orb(c.hair,0,.251,-.013,.052,.019,.052,10)
+    if(k==='ferry')a.orb(c.hair,0,.133,-.029,.213,.129,.207,20)
     // Ink accent on the crown, broken into separate glints like painted cels.
     if(!old) for(const [s,w] of [[.045,.061],[.115,.023],[.78,.103],[.72,.042]]){
       a.patch(c.streak,6,1,(u,v)=>crown(s+w*u,.55+.016*Math.sin(PI*u)+.045*v*Math.sin(PI*u),1.009),true)
@@ -162,8 +160,29 @@ export function face(a:Rig,k:Human) {
       }
     }
   })
-  for(const side of [-1,1]){
-    const s=side
+  // Separate features allow a true blink, a small speaking aperture and
+  // a change of expression. Every line follows the curved cheek surface.
+  a.part('mouth','head',[0,h-.149,.179],()=>{
+    a.at([0,.149,-.179],0,()=>{
+      stroke(man?'#5a3437':'#803e43',0,-.149,man?.047:.035,.0055,old?-.006:-.004,k==='nagi'?.002:0,.004)
+    })
+  })
+  a.part('voice','head',[0,h-.151,.188],()=>{
+    a.orb('#713142',0,0,0,man?.034:.029,.019,.006,12)
+    a.orb('#db6867',.001,-.009,.003,.019,.007,.004,10)
+  })
+  for(const s of [-1,1]){
+    const rise=old?-.012:man?.017:k==='mio'?-.003:.006
+    a.part('brow'+s,'head',[s*.086,h+.035,.178],()=>{
+      a.at([-s*.086,-.035,-.178],0,()=>{
+        stroke(old?'#ebe7d1':man?c.hair:'#663f49',s*.086,.035,.059,man?.02:.01,.012,s*rise,.008)
+      })
+    })
+    a.part('lid'+s,'head',[0,h-.022,0],()=>{
+      a.at([0,.022,0],0,()=>{
+        stroke(line,s*.083,-.022,man?.044:.051,.009,-.009,s*.003,.012)
+      })
+    })
     a.part('eyes'+s,'head',[0,h-.023,0],()=>{
       a.at([0,.023,0],0,()=>{
         const x=s*.083,y=-.025,w=man?.045:.05,height=man?.021:k==='ferry'?.025:.033

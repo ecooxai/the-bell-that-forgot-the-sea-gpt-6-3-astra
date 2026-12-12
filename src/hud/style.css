@@ -345,3 +345,10 @@
   .ao-tableau h2{font-size:17px}
   .ao-visit .ao-postcard{max-height:54cqh}
 }
+.ao-shell .ao-waypoint{
+  display:flex;gap:.42em;padding:.47em .76em;border-radius:2em;
+  font-size:.82em;color:var(--wash);background:var(--glass);
+  box-shadow:var(--elev);border:1px solid var(--sun);
+}
+.ao-waypoint span{color:var(--sun)}
+.ao-shell .ao-waypoint .ao-icon{width:1.08em;height:1.08em}

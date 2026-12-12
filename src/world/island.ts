@@ -4,7 +4,7 @@ import { MAPS } from '../maps'
 import type { GameState } from '../types'
 import { Horizon } from './horizon'
 import { house, stall, mill, rotor } from './architecture'
-import { plum, pot, well, reeds, pool, ruin, column, brazier, grass } from './gardens'
+import { plum, pot, well, reeds, pool, ruin, column, brazier, grass, dispatchWalk } from './gardens'
 import { Landmark } from './objects'
 import { postGround, tidepool, mailbox, wreck, lily, paperGliders } from './post'
 import { terrace, rim } from './ground'
@@ -98,12 +98,17 @@ export class Island {
         grass(a,x,0,z,.16+random()*.18,.21+random()*.25,j*331,true)
       }
       this.root.add(a.mesh(material))
+      const path=new Ink()
+      dispatchWalk(path)
+      const colonnade=path.mesh(material)
+      this.root.add(colonnade)
+      this.solids.push({x:-14.235,z:-9.782,r:6.325,h:3.479,meshes:[colonnade]})
     }
     this.props=MAPS[index].props.map(p=>new Landmark(p,this.material))
     for(const p of this.props){
       this.root.add(p.root)
       const {x,z,kind}=p.prop
-      if(kind==='gate'||kind==='bell'||kind==='memory'){
+      if(kind==='gate'||kind==='bell'||kind==='memory'||kind==='crane'){
         const meshes:T.Mesh[]=[]
         p.root.traverse(m=>{if(m instanceof T.Mesh)meshes.push(m)})
         this.solids.push({x,z,r:kind==='bell'?4.52:kind==='gate'?2.31:1,h:kind==='bell'?8:kind==='gate'&&z<0?4.36:2.44,meshes})

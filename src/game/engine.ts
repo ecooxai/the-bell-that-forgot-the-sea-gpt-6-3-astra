@@ -1,4 +1,4 @@
-import type {GameState,Hero,Unit,Point,FxKind,Anim} from '../types'
+import type {Hero,Unit,Point,FxKind,Anim} from '../types'
 import {initialState,PARTY,isHero,nextXP,makeUnit,MASTERIES,relic,clamp} from './codex'
 import type {Skill} from './codex'
 import {MAPS} from '../maps'

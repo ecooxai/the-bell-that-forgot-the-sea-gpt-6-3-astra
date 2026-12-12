@@ -1,7 +1,7 @@
-import type {Point, Unit, Order, Hero, Formation, Hazard, Difficulty} from '../types'
+import type {Point, Unit, Order, Formation, Hazard, Difficulty} from '../types'
 import {Campaign} from './campaign'
 import {DIFFICULTIES,group,isHunter,isMender,isSeal,isTwinned,hasHarmony,hasSeals,wakeHint} from './encounters'
-import {skillById,PARTY,isHero,clamp,distance,COLORS,armor,makeUnit,NAMES,PROP_NAMES} from './codex'
+import {skillById,clamp,distance,COLORS,armor,makeUnit,PROP_NAMES} from './codex'
 import type {School,Skill} from './codex'
 import {visible,resolve,steer,separate} from './motion'
 
@@ -91,7 +91,8 @@ export class Game extends Campaign {
   }
   private order(u:Unit,order:Order,queue=false){
     if(queue&&u.orders.length>=5)return this.reject(u.name+' has five orders already.')
-    if(!queue)u.orders=[]
+    // Holding has no end time. A new command releases it even in queue mode.
+    if(!queue||u.orders[0]?.kind==='hold')u.orders=[]
     u.orders.push(order)
     return true
   }
@@ -109,13 +110,17 @@ export class Game extends Campaign {
     this.sound('tap')
   }
   /** The first selected member occupies the tap. Other members take rows relative to travel. */
-  private destinations(dest:Point,units:Unit[],queue:boolean){
+  private destinations(dest:Point,units:Unit[],queue:boolean,approaching=false){
     const leader=units.find(u=>u.id===this.state.selected[0])??units[0]
     const from=(queue?leader.orders.at(-1):null)??leader
     const d=distance(dest,from)
     const dx=d>.1?(dest.x-from.x)/d:0,dz=d>.1?(dest.z-from.z)/d:-1
-    const spacing=this.state.formation==='spread'?2.95:1.35
-    const depth=this.state.formation==='line'?0:this.state.formation==='spread'?1.85:1.28
+    // Compress only while walking up to a shoreline interaction. Otherwise a
+    // spread party can route opposite sides of the same pool and draw patrols.
+    const narrow=approaching&&(Math.abs(dest.x)>10||Math.abs(dest.z)>12)
+    const form=narrow?'wedge':this.state.formation
+    const spacing=form==='spread'?2.95:1.35
+    const depth=form==='line'?0:form==='spread'?1.85:1.28
     let n=0
     return units.map(u=>{
       if(u===leader)return resolve(this.state.area,dest,u.r)
@@ -159,11 +164,19 @@ export class Game extends Campaign {
     const units=this.selected()
     if(!units.length)return this.reject('Choose a standing ally.')
     const leader=units.find(u=>u.id===this.state.selected[0])??units[0]
-    const dest=this.destinations(obj,units,queue)
+    const dest=this.destinations(obj,units,queue,true)
     let ok=false
     units.forEach((u,i)=>{
-      if(u===leader)ok=this.order(u,{kind:'use',target:id,...position(obj)},queue)
-      else this.order(u,{kind:'move',...dest[i]},queue)
+      const order:Order=u===leader?{kind:'use',target:id,...position(obj)}:{kind:'move',...dest[i]}
+      // The watch post is serviced by the outer causeway. A shortest path
+      // around the eastern bank walks into the patrol you are trying to save.
+      if(id==='watchPost'&&u.z>-9){
+        order.via=[]
+        if(u.x>-7&&u.z>-3)order.via.push({x:-8.15,z:-1.55})
+        order.via.push({x:-12.73,z:-7.91},{x:-12.74,z:-10.57})
+      }
+      const accepted=this.order(u,order,queue)
+      if(u===leader)ok=accepted
     })
     if(ok){
       this.sound('move')
@@ -287,7 +300,9 @@ export class Game extends Campaign {
         u.cooldowns.revived=0
         if(this.flags.resolve&&s.area===2)u.buff=10
         if(this.flags.guardPledge){u.shield=12;u.ward=7}
+        if(s.area===2&&this.flags.watchWard){u.shield+=28;u.ward=12;this.fx('ward',u,'#ffd972',1.4,.8)}
       }
+      if(s.area===2&&this.flags.watchSong)s.resonance=3
       s.combat=true;s.target=enemy.id;s.paused=s.autoPause
       this.keyboard={x:0,z:0}
       this.sound('danger');this.log(s.paused?'Contact · Give orders, then resume.':'Contact · Pause to give orders.','battle')
@@ -338,6 +353,12 @@ export class Game extends Campaign {
     if(first){
       const target=first.target?this.object(first.target):undefined
       if(first.target&&!target){u.orders.shift();return}
+      if(first.via?.length){
+        const next=first.via[0]
+        u.intent='Following the causeway'
+        if(distance(u,next)<.4||!this.walk(u,next))first.via.shift()
+        return
+      }
       if(first.kind==='hold'){
         u.intent='Holding position';this.animate(u,'idle')
         const target=this.closest(u,this.enemies(true))
@@ -363,7 +384,11 @@ export class Game extends Campaign {
       if(first.kind==='attack'){
         const foe=this.unit(first.target!)
         if(!alive(foe)){u.orders.shift();return}
+        const before=u.reload
         this.attackTurn(u,foe)
+        // In a sequence, make one successful attack and continue. The last
+        // attack repeats until the foe falls or the player changes orders.
+        if(u.orders[0]===first&&u.orders.length>1&&before<=0&&u.reload>0)u.orders.shift()
         return
       }
       if(first.kind==='spell'){
@@ -450,7 +475,7 @@ export class Game extends Campaign {
         for(const a of foes){
           const marked=a.marked>0
           this.damage(a,power(30),'steel',u)
-          if(marked&&a.hp>0){
+          if(marked){
             a.marked=0
             this.damage(a,power(30),'true',u)
             this.float(a,'Rupture','#fff295')

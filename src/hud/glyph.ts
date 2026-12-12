@@ -36,6 +36,7 @@ const marks:Record<string,string>={
   spread:'M3 8l9 8 9-8M3 13V8h5m8 0h5v5',
   gate:'M3 21V10a9 9 0 0118 0v11M7 12h10m-4-4 4 4-4 4',
   memory:'M12 2l7 10-7 10-7-10ZM12 5v14',
+  crane:'M2 6l9 5 11-7-7 10 3 5-7-2-5 4 2-8ZM8 13l7 1M11 11v6',
   chest:'M3 10q0-5 4-5h10q4 0 4 5v9H3Zm0 2h18m-9-2v5',
   bell:'M12 3q7 0 7 11l2 2H3l2-2Q5 3 12 3ZM9 19q3 4 6 0',
   talk:'M3 4h18v13H9l-5 4v-4H3ZM7 9h10m-10 4h5',

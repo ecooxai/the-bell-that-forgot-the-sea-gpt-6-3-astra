@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {Ink,PI,TAU} from './ink'
 import { bell, brass, gold, dark, plaster, slate, lacquer, timber, roof, lantern } from './architecture'
-import { postSignal, lampColor } from './post'
+import { postSignal, lampColor, mailbox } from './post'
 import type {Prop} from '../types'
 
 function chest(base:Ink,top:Ink) {
@@ -84,6 +84,35 @@ function gate(base:Ink,top:Ink,isNorth:boolean) {
   })
 }
 
+
+/** Four visible paper folds on each wing carry the harbour's red dispatches.
+ * The same silhouette at a distant watch post connects the two clues. */
+function dispatch(base:Ink,top:Ink,watch:boolean){
+  const red='#f53f3e',pink='#ff7456',shadow='#ad1f43',edge='#ffe493'
+  if(watch){
+    base.loft('#586b73',[[0,.526],[.122,.521],[.224,.389],[.263,.371]],7)
+    base.loft('#f3e7c3',[[.241,.331],[.862,.236],[.929,.381]],8)
+    base.loft('#457880',[[.714,.291],[.829,.271]],8)
+    base.loft(brass,[[.826,.281],[.87,.301]],8)
+    base.loft(slate,[[.909,.387],[1.031,.393]],8)
+    base.ring(edge,0,1.04,0,.269,.026,16,PI/2)
+  }else base.at([0,0,0],.423,()=>mailbox(base),[.781,.781,.781])
+  top.at([0,0,0],.894,()=>{
+    top.loft(shadow,[[-.121,.012,.023],[-.047,.131,.177],[.054,.141,.176],[.131,.051,.087]],4)
+    for(const s of [-1,1]){
+      const wing:[number,number,number]=[.645*s,.403,-.194]
+      top.quad(red,[0,.032,.173],[s*.19,-.012,-.091],wing,wing,true)
+      top.quad(pink,[0,.032,.173],wing,[s*.085,.138,-.004],[s*.085,.138,-.004],true)
+      top.quad(shadow,[0,.046,-.192],wing,[s*.19,-.012,-.091],[s*.19,-.012,-.091],true)
+      top.quad(edge,[s*.23,.15,.042],[s*.278,.18,.022],wing,wing,true)
+    }
+    top.lock(red,[[0,-.01,.082,.092,.078],[0,.308,.308,.038,.036],[0,.361,.396,.046,.069],[0,.286,.528,.005]],4,.003)
+    top.lock(pink,[[0,-.014,-.062,.091,.087],[0,.079,-.225,.063,.056],[0,.293,-.598,.002]],4,.003)
+    top.lock(edge,[[0,.354,.397,.035,.026],[0,.281,.536,.003]],4)
+    top.path(edge,[[0,.079,-.124,.019],[0,.161,-.036,.018],[0,.073,.09,.015]],5)
+  })
+}
+
 function tideBell(base:Ink,top:Ink) {
   base.loft('#40344e',[[0,2.537],[.211,2.521],[.382,2.298]],22)
   base.loft('#973e51',[[.358,2.346],[.581,2.076]],22)
@@ -115,6 +144,7 @@ export class Landmark {
   constructor(public prop:Prop,mat:T.Material){
     const base=new Ink(),top=new Ink(),gem=new Ink()
     switch(prop.kind){
+      case 'crane':dispatch(base,top,prop.id==='watchPost');this.restY=prop.id==='watchPost'?1.26:1.46;break
       case 'chest':chest(base,top);this.restY=.51;break
       case 'memory':
         if(lampColor(prop.id)||prop.id==='lostMail')postSignal(base,top,prop.id)
@@ -140,6 +170,10 @@ export class Landmark {
       this.moving.rotation.x=-this.open*1.98
     }else if(lampColor(this.prop.id)){
       this.moving.visible=!active
+    }else if(kind==='crane'){
+      this.moving.position.y=this.restY+.069*Math.cos(time*2.47)
+      this.moving.rotation.set(.08*Math.sin(time*1.43),.311*Math.sin(time*1.271),.088*Math.cos(time*1.865))
+      this.moving.visible=active
     }else if(kind==='memory'){
       this.moving.position.y=this.restY+(active?.091+.038*Math.sin(time*2.49):0)
       this.moving.rotation.y=this.prop.id==='ledger'?.135:time*.683
@@ -149,7 +183,7 @@ export class Landmark {
       this.moving.position.y=this.restY+Math.sin(time*1.71)*.026
     }else this.moving.rotation.z=.095*Math.sin(time*1.186)
     this.note.visible=active&&kind!=='bell'
-    this.note.position.y=(kind==='gate'?1.44:kind==='memory'?(this.prop.id==='lostMail'?2.93:2.578):1.14)+Math.sin(time*2.783)*.115
+    this.note.position.y=(kind==='crane'?2.247:kind==='gate'?1.44:kind==='memory'?(this.prop.id==='lostMail'?2.93:2.578):1.14)+Math.sin(time*2.783)*.115
     this.note.rotation.y=time*1.04
   }
 }

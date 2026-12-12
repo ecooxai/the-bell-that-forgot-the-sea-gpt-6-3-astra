@@ -1,0 +1,11 @@
+{"backend":"webgpu","area":1,"objects":1,"canvases":1,"geos":37,"textures":4,"frameCalls":160,"closeups":true,"reduced":false,"arrival":false,"heapMiB":18.42,"bufferMiB":28.29}
+regions 3/2/0/1 [[32,4],[28,4],[28,4],[37,4]]
+{"backend":"webgl","area":1,"objects":1,"canvases":1,"geos":37,"textures":4,"frameCalls":40,"closeups":false,"reduced":true,"arrival":false,"heapMiB":20.85,"bufferMiB":46.09}
+regions 3/2/0/1 [[32,4],[28,4],[28,4],[37,4]]
+{"backend":"webgpu","area":1,"objects":1,"canvases":1,"geos":37,"textures":4,"frameCalls":22,"closeups":false,"reduced":true,"arrival":false,"heapMiB":21.15,"bufferMiB":48.86}
+regions 3/2/0/1 [[32,4],[28,4],[28,4],[37,4]]
+{"backend":"webgpu","area":1,"objects":1,"canvases":1,"geos":37,"textures":4,"frameCalls":22,"closeups":false,"reduced":true,"arrival":false,"heapMiB":21.46,"bufferMiB":48.86}
+regions 3/2/0/1 [[32,4],[28,4],[28,4],[37,4]]
+{"backend":"webgpu","area":1,"objects":1,"canvases":1,"geos":37,"textures":4,"frameCalls":24,"closeups":false,"reduced":true,"arrival":false,"heapMiB":21.66,"bufferMiB":48.86}
+PASS single stage, graphics transitions, region returns and reduced motion
+[measure] {"label":"lifecycle","utc":"2026-12-12T00:02:56.201Z","s":33.365,"status":0,"systemAverageCPU":52.5,"systemPeakCPU":78.6,"systemPeakUsedMiB":20448,"processTreePeakRSSMiB":1491,"file":"tmp/measure/lifecycle-2026-12-12T00-02-56-201Z.csv"}

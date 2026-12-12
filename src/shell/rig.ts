@@ -1,3 +1,4 @@
+import {ConversationCamera} from './conversation'
 import {MathUtils, PerspectiveCamera, Raycaster, Vector2, Vector3, Plane} from 'three/webgpu'
 import type {GameState, Point} from '../types'
 
@@ -9,6 +10,7 @@ const initialYaw = .23
  * The central portion of a larger drawing buffer is the actual playfield.
  * Camera frustum and hit testing account for the clipped edges consistently. */
 export class Rig {
+  readonly conversation=new ConversationCamera()
   camera = new PerspectiveCamera(32,.75,.08,260)
   private ray = new Raycaster()
   private v = new Vector3()
@@ -113,7 +115,9 @@ export class Rig {
       this.sceneId=-1
       this.fitView()
     }
+    if(cinematic||isTitle)this.conversation.clear()
     if(cinematic){this.endingShot(state,reducedMotion);return}
+    if(!isTitle&&this.conversation.update(camera,state,this.ratio,dt,reducedMotion))return
     if(isTitle) {
       if(!reducedMotion)this.titleT+=dt
       const angle=.123+.08*Math.sin(this.titleT*.12)

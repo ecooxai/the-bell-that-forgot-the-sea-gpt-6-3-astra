@@ -1,7 +1,7 @@
 import type {HudHooks,Point,Hero,Formation,GameState,Difficulty,Afterword} from '../types'
 import type {Game} from '../game'
 import type {SaveSlot} from '../game/engine'
-import {COLORS,PARTY,heroSkills,skillById,isHero,clamp,distance} from '../game/codex'
+import {COLORS,PARTY,heroSkills,skillById,isHero,clamp} from '../game/codex'
 import {SceneUI} from './scene'
 import {renderPanel} from './panels'
 import type {Panel} from './panels'
@@ -458,7 +458,7 @@ export class Hud{
     if(this.toastTime<=0)this.toast=''
     for(const item of s.log)if(item.id>this.lastLog){
       this.lastLog=item.id
-      if(['danger','warn','victory','rank','zone','loot'].includes(item.kind)||item.kind==='tactic'&&!s.paused)this.message(item.text,item.kind==='danger'?2.1:3)
+      if(['danger','warn','victory','rank','zone','loot','banter'].includes(item.kind)||item.kind==='tactic'&&!s.paused)this.message(item.text,item.kind==='danger'?2.1:3)
     }
   }
   render(dt:number){
