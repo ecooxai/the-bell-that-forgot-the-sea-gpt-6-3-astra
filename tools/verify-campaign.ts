@@ -8,7 +8,8 @@ import type {Unit} from '../src/types'
 
 let g = new Game()
 const store=new Map<string,string>()
-const dir='tmp/ending-fixtures'
+const testLight=process.argv.includes('--harbour-light')
+const dir=testLight?'tmp/ending-fixtures-lit':'tmp/ending-fixtures'
 mkdirSync(dir,{recursive:true})
 function fixture(name:string){
   writeFileSync(dir+'/'+name+'.json',JSON.stringify(Object.fromEntries(store)))
@@ -113,7 +114,36 @@ g.newGame()
 visit('itsuki');pick('letter','debt','commission','close')
 visit('ume');pick('boat','close')
 const earlyXP=g.state.story.xp
-visit('lastBoat');pick('boatNote','close')
+visit('lastBoat')
+assert.deepEqual(g.state.dialogue!.options.map(o=>o.next),['boatNote','close'])
+pick('boatNote','close')
+if(testLight){
+  // Follow the same save through the reunion. An unfinished bearing belongs
+  // only to the current dialogue, and completing it grants no rewards.
+  const prior=structuredClone(g.state.story)
+  visit('lastBoat')
+  assert.deepEqual(g.state.dialogue!.options.map(o=>o.next),['close','aimLight'])
+  pick('aimLight','lightLeft','lightLeft','lightLeft')
+  assert.equal(g.state.dialogue!.bearing,-2)
+  pick('lightRight','close')
+  assert.deepEqual(g.state.story,prior)
+  visit('lastBoat')
+  const units=structuredClone(g.state.units)
+  pick('aimLight')
+  assert.equal(g.state.dialogue!.bearing,0)
+  pick('lightRight')
+  assert.equal(g.state.dialogue!.bearing,1)
+  assert.equal(g.state.story.flags.harbourLight,undefined)
+  pick('lightRight','close')
+  assert.deepEqual(g.state.units,units)
+  assert(g.save())
+  g=new Game();assert(g.continueGame())
+  assert.deepEqual(g.state.story,{...prior,flags:{...prior.flags,harbourLight:true}})
+  visit('lastBoat')
+  assert.match(g.state.dialogue!.line,/handwriting/)
+  assert.deepEqual(g.state.dialogue!.options.map(o=>o.next),['close'])
+  pick('close')
+}
 assert.equal(g.state.story.xp,earlyXP)
 visit('cache0');pick('close');assert(g.equip('ren','knot'))
 visit('ledger');pick('ledger2','ledger3','close')
@@ -149,6 +179,8 @@ const rescueXP=g.state.story.xp
 for(let i=0;i<2;i++){
   visit('lastBoat')
   assert.match(g.state.dialogue!.line,/I did take the seat/)
+  assert.equal(!!g.state.story.flags.harbourLight,testLight)
+  assert.deepEqual(g.state.dialogue!.options.map(o=>o.next),testLight?['close']:['close','aimLight'])
   pick('close')
 }
 assert.equal(g.state.story.xp,rescueXP)

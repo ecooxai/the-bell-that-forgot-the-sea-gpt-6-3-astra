@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import {Ink,PI,TAU} from './ink'
 import { bell, brass, gold, dark, plaster, slate, lacquer, timber, roof, lantern } from './architecture'
 import { postSignal, lampColor, mailbox } from './post'
+import {HarbourLight} from './harbourLight'
 import {lastFerry} from './landing'
 import {FERRY} from '../ferry'
 import type {Prop} from '../types'
@@ -140,13 +141,18 @@ export class Landmark {
   root=new T.Group()
   moving:T.Mesh
   fixed:T.Mesh
+  light?:HarbourLight
   private restY=0
   private note:T.Mesh
   private open=0
   constructor(public prop:Prop,mat:T.Material){
     const base=new Ink(),top=new Ink(),gem=new Ink()
     switch(prop.kind){
-      case 'mooring':lastFerry(base,top,prop.x,prop.z);break
+      case 'mooring':
+        lastFerry(base,top,prop.x,prop.z)
+        this.light=new HarbourLight(base,mat,prop)
+        this.root.add(this.light.root)
+        break
       case 'crane':dispatch(base,top,prop.id==='watchPost');this.restY=prop.id==='watchPost'?1.26:1.46;break
       case 'chest':chest(base,top);this.restY=.51;break
       case 'memory':

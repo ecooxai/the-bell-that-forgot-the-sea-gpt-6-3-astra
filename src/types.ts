@@ -51,7 +51,7 @@ export interface Story {
 }
 export interface Option {label:string;note?:string;next:string}
 export interface Dialogue {
-  key:string;speaker:string;line:string;options:Option[]
+  key:string;speaker:string;line:string;options:Option[];bearing?:number
 }
 export interface LogEntry {id:number;kind:string;text:string}
 export type Afterword='ume'|'itsuki'|'party'

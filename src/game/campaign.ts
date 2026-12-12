@@ -246,17 +246,35 @@ export class Campaign extends Engine {
         return say('Toma’s voice','Ume? Is that my bucket? … No, don’t come out here. I’ve got the rope. I’ve got it. Just keep singing.',
           option('Give them the dock','reunion2','Last Fare · Revive once per fight. Party fully rested.'))
       case 'reunion2':return say('Mio','A wet footprint on dry stone. Then another. One voice brought his name back. Think what the whole quay could do for the bell.')
-      case 'lastBoat':
+      case 'aimLight':
+      case 'lightLeft':
+      case 'lightRight': {
+        // Keep the envelope shot. Dropping the dialogue resets an unfinished turn.
+        const bearing=key==='aimLight'?0:Math.max(-2,(s.dialogue?.bearing??0)+(key==='lightLeft'?-1:1))
+        if(bearing===2){
+          f.harbourLight=true
+          return this.say('lastBoat','Harbour light','The twin marks shine. Now a ferryman can find this quay even in fog.')
+        }
+        const offset=['Four notches','Three notches','Two notches','One notch'][bearing+2]
+        this.say('lastBoat','Harbour light',offset+' left of the twin brass marks.',
+          option(bearing===-2?'Left stop reached':'Turn left','lightLeft'),option('Turn right','lightRight'),leave)
+        s.dialogue!.bearing=bearing
+        return
+      }
+      case 'lastBoat': {
+        const reply=f.harbourLight?[end]:[end,option('Aim the harbour light','aimLight')]
         if(f.reunited){
           this.flag('boatHome','Two cushions on the lower ferry. Ume and Toma are taking the morning crossing together.')
-          return say('Lower ferry',f.boatNote?'A red ribbon ties the rope twice. Under the spare cushion, someone has written back. “I did take the seat. She made me row all the way home. — Toma”':'A red ribbon ties the rope twice. Two cushions on the seat. A note in two hands. “Your turn to row tomorrow.” “It’s been my turn for ten years.”')
+          return say('Lower ferry',f.boatNote?'A red ribbon ties the rope twice. Under the spare cushion, someone has written back. “I did take the seat. She made me row all the way home. — Toma”':'A red ribbon ties the rope twice. Two cushions on the seat. A note in two hands. “Your turn to row tomorrow.” “It’s been my turn for ten years.”',...reply)
         }
-        if(f.boatNote)return say('Lower ferry','Your handwriting is still there, folded into the mooring rope. “If you’re reading this, she saved you a seat.”')
+        if(f.boatNote)return say('Lower ferry','Your handwriting is still there, folded into the mooring rope. “If you’re reading this, she saved you a seat.”',...reply)
         return say('Lower ferry','One cushion on a bench for two. An envelope under the rope. Inside is a sketch of two bowls, one still steaming.',
           option('Write a line on the back','boatNote','“If you’re reading this, she saved you a seat.”'),option('Fold it back into the rope','close'))
+      }
       case 'boatNote':
         this.flag('boatNote','I left a note for the missing passenger at the lower ferry. The gangway starts on the south side of Kite Quay.')
-        return say('Nagi','No stamp. No address. I’ll trust the next passenger to open it.')
+        return say('Nagi','No stamp. No address. I’ll trust the next passenger to open it.',
+          option('Continue','close','Reread the note to aim the harbour light.'))
       case 'redCrane':
         return say('Nagi','A red crane in the plum branches. Someone made it out of a dispatch. The date on the wing is the day Toma sailed.',
           option('Unfold the dispatch','dispatch'),option('Leave it in the branches','close'))

@@ -160,7 +160,10 @@ export class Island {
       }
       for(const m of o.meshes)m.material=mask?this.sight.mat:this.material
     }
-    for(const p of this.props)p.update(state.time,dt,state.props.find(s=>s.id===p.prop.id)?.active??false,!!state.story.flags.reunited)
+    for(const p of this.props){
+      p.update(state.time,dt,state.props.find(s=>s.id===p.prop.id)?.active??false,!!state.story.flags.reunited)
+      p.light?.update(state.dialogue?.bearing,!!state.story.flags.harbourLight,!!state.reducedMotion,dt)
+    }
   }
   dispose() {
     const unique=new Set<T.Material>()
