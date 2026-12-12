@@ -1,32 +1,36 @@
 # The Bell That Forgot the Sea
 
-Original 3D anime party adventure. Keep code, geometry, art, sound and story original to this project. Do not import artwork or other projects. Third-party code dependencies are declared in package.json. Work from the project root and check git worktree list and git status before changing branches. Preserve local work. Keep generated bundles, raw captures and test profiles out of git.
+Read [the handoff](agent/continue.md) first, then [status](agent/status.md) and [the original brief](task.md). Keep task.md verbatim. Follow the latest user instructions for timing, permissions and delivery. Preserve previous status and handoff files in agent/archive with the UTC date and release number before replacing them.
 
-## Files
+## Working together
 
-- src/game and src/hud own the deterministic simulation, story, HUD and gameplay input.
-- src/types.ts is the shared contract. src/ferry.ts is the geometry contract between navigation, rendering and camera ray tests. Coordinate any changes with the other systems.
-- src/world, src/world.ts, src/maps.ts and src/renderer.ts own the visual scene and renderer.
-- src/main.ts and src/shell own initialization, camera, title, settings and synthesized sound.
-- src/gallery.ts and gallery.html provide the separate animated GLB gallery. Source generators live under tools and public/media is a generated directory.
-- public/showcase.html and public/showcase.css present the films and downloads. Update tools/film/showcase.mjs to regenerate the HTML. Run npm run media in a full Git clone for the generated downloads.
-- tools contains measurement, testing and delivery scripts. See agent/continue.md and agent/status.md for handoff.
+- Use WTRuby in the existing project. List available models first. Use the latest GPT-6.3 Astra at high reasoning effort for planning, implementation, testing, debugging, art, independent reviews and deployment. Keep the main agent on coordination. Divide ownership by file and assign separate 3D objects to individual contributors.
+- Inspect git worktree list, status, branches and remotes. Preserve user changes. Reconcile relevant local and remote source work with the integration branch gpt-6.3-astra-legendary-rpg before starting a model-named task branch. Keep at most four worktrees, with extra trees beside the project. Keep gh-pages separate for built output.
+- Create original characters, environments, motion, stories, effects and music within this project. Use clean silhouettes, restrained cel shading and a light blue default sky. Review all sides in motion. No external assets, other projects, generated pictures or art skills. Inspect reference images visually. Keep dependencies declared in package.json. Keep media, profiles, captures, builds and credentials out of source commits. Keep base64 out of terminal output.
 
-## Working conventions
+## Source map
 
-Use Node 22.22 or newer and npm ci. Start npm run dev and open http://127.0.0.1:5173/. Run npm run build to typecheck and create dist. Run other tests with node tools/measure.mjs NAME COMMAND ARGS on Linux. Look in tmp/measure/ for timing and one-second host CPU, RAM and child tree RSS. Investigate unexpected loads and runs over five minutes. Preserve real captures and actual elapsed minutes for the release reel.
+| Area | Files |
+| --- | --- |
+| Simulation, quests, saves, controls and HUD | src/game, src/hud and src/types.ts |
+| Shared ferry terrain, movement and picking | src/ferry.ts |
+| Scene, models and rendering | src/world, src/world.ts, src/maps.ts and src/renderer.ts |
+| Startup, settings, camera and synthesized score | src/main.ts and src/shell |
+| Animated gallery and downloads | src/gallery.ts, gallery.html and public/media |
+| Films and download page | tools/film, public/showcase.css and generated public/showcase.html |
 
-WebGPU is the default. Check explicit player consent for WebGL and avoid silent fallback. The initial renderer resolution is 900 by 1200 with CSS dimensions halved when the viewport width is under 900. Test both orientations. Keep the player save when switching graphics. Check load and different endings after save migrations. Archive previous agent/status.md and agent/continue.md in agent/archive before a new session.
+Coordinate changes to the shared contracts across consumers. Regenerate the download page with tools/film/showcase.mjs. Review model changes against the six exported clips and refresh affected GLBs and gallery cache keys. Runtime-only dialogue poses and exported animation take different paths.
 
-Reserve the shared GPU for one test at a time with flock -w 180 tmp/gpu.lock node tools/measure.mjs NAME COMMAND ARGS. For npm test use flock -w 180 tmp/gpu.lock npm test. Avoid overlapping other project browser jobs. Keep the lock outside the measurement so waiting is excluded from test duration.
+## Build and review
 
+Use Node 22.22+ and npm ci. Start npm run dev at http://127.0.0.1:5173/. Run npm run build for type checking and dist. npm test, npm run build and npm run media include the Linux monitor. Wrap other tests in `node tools/measure.mjs NAME COMMAND ARGS`. Reserve the shared GPU **before** starting the timer with `flock -w 180 tmp/gpu.lock` in front of the measured command. Create tmp first. Run one browser job at a time. Keep timings and one-second CPU, memory and process-tree RSS samples in tmp/measure. Investigate abnormal load and jobs over five minutes before repeating them.
 
-## Release checks
+- Keep WebGPU first and require explicit consent for WebGL 2. Start at 900 × 1200 with matching CSS dimensions, both halved below 900 CSS pixels of viewport width. Retain portrait and landscape resolution presets. Test backend failure, saving across switches, touch and keyboard controls, narrow layouts and reduced motion.
+- Check campaign branches, legacy saves, tactical pause, queued targets, companion promises and afterwords. On the lower ferry verify both directions, tap beside the envelope, save on the slope and try the light before and after rescue. Check the counterseal, Keeper from the chest, View island, close orbit and compact dialogue.
+- Use normal player input on a frozen build for independent reviews. Development-only diagnostics can isolate a problem. Keep each score out of 100 tied to the scope and revision checked. Show iteration and score at bottom right in the preview. Reassess after improvements. A passing build alone gives no chapter rating.
 
-Keep light-weight source metadata in agent/evidence. The source branch is gpt-6.3-astra-legendary-rpg. Static output and generated media belong on the separate gh-pages branch. Source builds use a clean snapshot and copies of the corresponding media. Rebuild GLB animation exports and the gallery cache key after character motion changes. Keep credited and clean variants distinct. Check the public revision, download hashes and clips with tools/verify-pages.sh and tools/verify-media.mjs. Only publish to an authorized destination.
+## Publication
 
-Exercise the campaign, navigation and migration tests plus appropriate browser checks. For the ferry validate both directions, the first touch beside the envelope and applying the lower-deck save. Exercise the Keeper from a chest approach and hold tactical pause while switching characters. Review the optional island camera, first-contact spell targets, dialogue close-ups and the explicit backend failure paths on small and large layouts. The camera and renderer diagnostics in the development server are excluded from production. Keep scores scoped to the revision and route actually assessed.
+Keep original and credited media pairs with model and tool names. Follow [the film workflow](tools/film/README.md) and the exact timeline in task.md. Retain real capture times, command logs, source revisions and measured durations. Distinguish capture minutes, mastering hours, session duration, movie frame rate and interactive performance.
 
-## Media integrity
-
-Keep source and media revisions separate. The tools/film scripts combine procedural game shots with real timestamped development captures. Store the source revision, command events and measured duration of each shot. Do not change the historical clock when regenerating overlays. Preserve raw and credited copies of downloadable media. Review both 60-second cuts. Verify the static release by checking each public file against its expected hash. Keep runtime performance measurements distinct from fixed-step film rates.
+Use [the restoration instructions](README.md#restore-the-gallery-and-films) before building the complete site. Keep the manifest and lightweight evidence in agent. Integrate reviewed changes on the source branch and publish the matching clean dist to the authorized GitHub Pages branch. Verify revision.txt, public controls, download hashes and playback. See tools/pages.sh, tools/verify-pages.sh and tools/verify-media.mjs.
