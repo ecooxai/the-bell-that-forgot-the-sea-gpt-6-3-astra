@@ -53,8 +53,8 @@ const markup=`<!doctype html>
 <p>Ten winters late, a letter reaches Nagi. Follow three travelers through Aoi, then see how the chapter grew from its first silhouettes.</p></div>
 <section aria-label="Chapter films">
 <div class="films">
-${motion('Landscape',[1600,1000],'1600x1000')}
-${motion('Portrait',[1000,1200],'1000x1200')}</div>
+${motion('Portrait',[1000,1200],'1000x1200')}
+${motion('Landscape',[1600,1000],'1600x1000')}</div>
 <details class="notes"><summary>What happens in the films</summary>
 <p>The party walks down to a ferry and takes the path back. Ten seconds in, the opening scene gives way to the first iteration and fourteen real development captures. The cast returns at 25 seconds. In the last half, Ren chooses an oath that protects Nagi, Nagi holds the gold seal to ward the party and the Keeper stands between the travelers and the bell.</p>
 <p>The soundtrack is instrumental. The credited versions show elapsed minutes at capture and total work time at mastering. Timings jump back during the development sequence. The films combine staged camera moves with recorded game commands on a fixed 24-frame clock. Runtime speed depends on your device.</p></details>

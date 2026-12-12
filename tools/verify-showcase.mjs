@@ -2,11 +2,13 @@
  * showcase and staging a complete release. URL must include the base path. */
 import assert from 'node:assert/strict'
 import {browser} from './chromium.mjs'
+import {firefox} from 'playwright-core'
 import {mkdirSync} from 'node:fs'
 const base=process.env.URL||'http://127.0.0.1:5173/'
-const dir='tmp/showcase'
+const useFirefox=process.env.ENGINE==='firefox'
+const dir='tmp/showcase'+(useFirefox?'-ff':'')
 mkdirSync(dir,{recursive:true})
-const b=await browser()
+const b=useFirefox?await firefox.launch({headless:false,firefoxUserPrefs:{'dom.webgpu.enabled':false,'webgl.disabled':true}}):await browser()
 try{
   const p=await b.newPage({viewport:{width:1480,height:1024},hasTouch:true})
   const errors=[]
@@ -32,11 +34,22 @@ try{
     await p.setViewportSize({width,height});await p.waitForTimeout(300)
     const size=await p.evaluate(()=>[document.documentElement.scrollWidth,innerWidth])
     assert.equal(size[0],size[1])
+    const order=await p.evaluate(()=>[...document.querySelectorAll('.films video')].map(v=>{
+      const r=v.getBoundingClientRect()
+      return {top:r.top,left:r.left,name:v.getAttribute('aria-label')}
+    }))
+    assert.equal(order[0].name,'Portrait')
+    assert.ok(width<=720?order[0].top<order[1].top:order[0].left<order[1].left)
+    if(width===390){
+      await p.locator('nav a:last-child').focus()
+      await p.keyboard.press('Tab')
+      assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Portrait')
+    }
     await p.screenshot({path:dir+'/films-'+width+'.jpg',quality:89})
   }
   await p.setViewportSize({width:1024,height:820})
-  for(const [index,[w,h,duration]] of [[1600,1000,60],[1000,1200,60],[1600,1000,20]].entries()){
-    const clip=p.locator('video').nth(index)
+  for(const [name,w,h,duration] of [['Landscape',1600,1000,60],['Portrait',1000,1200,60],['Cast turntable',1600,1000,20]]){
+    const clip=p.locator('video[aria-label="'+name+'"]')
     await clip.scrollIntoViewIfNeeded()
     const state=await clip.evaluate(async node=>{
       node.muted=true
@@ -54,7 +67,7 @@ try{
   await p.goto(base+'gallery.html')
   const media=p.locator('footer a[href="./showcase.html"]')
   await media.click();await p.waitForURL(base+'showcase.html')
-  await p.addInitScript(()=>{delete Navigator.prototype.gpu})
+  if(!useFirefox)await p.addInitScript(()=>{delete Navigator.prototype.gpu})
   await p.goto(base)
   await p.waitForSelector('#switch')
   assert.equal(await p.locator('.mediaLink').getAttribute('href'),'./showcase.html')

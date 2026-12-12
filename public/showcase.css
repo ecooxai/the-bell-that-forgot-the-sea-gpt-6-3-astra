@@ -28,7 +28,7 @@ p{max-width:62ch;color:var(--muted);margin:.6rem 0 1rem}
 section{padding:2.8rem 0;border-bottom:1px solid var(--line);scroll-margin-top:1rem}
 section:first-of-type{padding-top:0}
 .films,.cast,.islands{display:grid;gap:clamp(14px,2.5vw,28px)}
-.films{grid-template-columns:minmax(0,1.92fr) minmax(0,1fr)}
+.films{grid-template-columns:minmax(0,1fr) minmax(0,1.92fr)}
 video,img{display:block;width:100%;height:auto;object-fit:contain;border-radius:10px;background:#e3edf2}
 video{background:#07192c}
 .movie>p{margin:.35rem 0 .7rem;font-size:.95rem}
@@ -63,7 +63,6 @@ footer p{margin:0}
 }
 @media(max-width:720px){
   .films{grid-template-columns:1fr;row-gap:1.8rem}
-  .films article:last-child{grid-row:1}
   .films video{max-height:70svh;width:auto;max-width:100%;margin-inline:auto}
   nav{gap:12px;font-size:.875rem}
   nav a[href="#islands"]{display:none}
