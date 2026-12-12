@@ -1,6 +1,6 @@
 # Iteration reviews
 
-Numbers are project-specific working assessments, not independent ratings. Times use the UTC clock from the start on 2026-12-11 at 22:54:31. The actual build, integration and story checks are recorded separately. Each reel uses the recorded elapsed minute, with original captures retained under tmp/iterations during editing.
+The table records working estimates. Independent chapter reviews are identified by name and revision. Times use the UTC clock from the start on 2026-12-11 at 22:54:31. The actual build, integration and story checks are recorded separately. Each reel uses the recorded elapsed minute, with original captures retained under tmp/iterations during editing.
 
 | Round | First capture UTC | Elapsed minutes | Score | Findings and next changes |
 |---|---|---:|---:|---|
@@ -9,3 +9,6 @@ Numbers are project-specific working assessments, not independent ratings. Times
 | 03 | 23:22:53.751 | 28.38 | 52/100 | First functional HUD, tactical interactions and map navigation. Desktop browser tests exercised touch and keyboard commands, dialogue, saving, pause and spell targeting. Concurrent GPU testing and auto-reload caused intermittent failures. Serialize tests and disable automatic reload while measuring. Further scene, performance and long-session verification are pending. |
 | 04 | 23:35:01 | 40.50 | 70/100 | Independent review snapshot of the four-area candidate. An actual Story route reached all four endings and optional encounters. The reviewer identified a moving target problem during tactical pause, overlapping labels and repeated ending compositions. The second public candidate incorporates fixes and new epilogue scenes. The initial review does not validate every later change. |
 | 05 | 23:57:14–23:57:32 | 62.7–63.0 | 70/100 provisional | The first real dialogue-camera pass kept faces above the text on desktop and emulated phones. Added user-controlled close-ups and anti-aliasing, destination transitions, separate musical endings and cast exports. The last independent score is retained until a fresh chapter review. |
+| 06 | 00:19–00:33 | 85–99 | 78/100 reference | The independent [release 05 review](../reviews/2026-12-12-release05.md) scored frozen revision f1ef8e6. That score carries forward until a fresh evaluation. New work includes indexed target names, labelled compact actions, a dedicated dock reunion, Keeper framing and a separate island camera. Check encounter variety, revised silhouettes and the remaining build on the public site. |
+
+The [ten process frames](milestones.json) used for the edits are a finer record of visual development. Each entry names its original source, clock, exact elapsed minutes and SHA-256. The downloadable milestone archive contains the unmodified originals and credited copies. A capture is a development checkpoint and does not imply a separate independent review.

@@ -1,6 +1,7 @@
+import {unitLabel} from './foeNames'
 import type {HudHooks,Point,Hero} from '../types'
 import {MAPS} from '../maps'
-import {group,wakeHint,hasSeals} from '../game/encounters'
+import {group,wakeHint,hasSeals,priority,isSupport,linkWard} from '../game/encounters'
 import {PARTY,NAMES,heroSkills,PROP_NAMES,COLORS,distance,skillById,clamp} from '../game/codex'
 import {button,esc,icon} from './glyph'
 import type {PanelModel} from './panels'
@@ -61,6 +62,28 @@ export class SceneUI{
     this.actions=get('.ao-controls');this.extras=get('.ao-extras')
     this.callout=get('.ao-callout')
   }
+  private distantFoe(){
+    const m=this.m,s=m.game.state
+    if(!s.combat)return ''
+    const important=priority(s)?.id
+    const score=(id:string)=>id===important?3:id==='b1'||id==='b2'?2:id===s.target?1:0
+    const foes=m.game.enemies(true).sort((a,b)=>score(b.id)-score(a.id))
+    for(const u of foes){
+      const p=m.hooks.project(u,1)
+      const w=m.width,h=m.height
+      // A target tucked behind the compact menu needs the same alternative
+      // as a target beyond the camera edge.
+      const marker=p&&p.x>w-100?m.hooks.project(u,u.kind==='wisp'?1.96:2.13):undefined
+      const underMenu=marker&&marker.z<66
+      if(p&&!underMenu&&p.x>=0&&p.z>=0&&p.x<w&&p.z<h)continue
+      const angle=p?Math.atan2(p.z-h*.5,p.x-w*.5):Math.PI*.5
+      const arrow=['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(angle*4/Math.PI)+8)%8]
+      const name=unitLabel(u)
+      return button('panel:targets','Off screen · '+name+' · Open target list',
+        '<span aria-hidden="true">'+arrow+'</span> '+esc(name)+' · Target list','ao-distant')
+    }
+    return ''
+  }
   private refreshDock(){
     const m=this.m,g=m.game,s=g.state,quest=g.objective()
     const focus=g.leader()
@@ -118,7 +141,7 @@ export class SceneUI{
       const sealed=hasSeals(s)
       const clock=sealed&&!s.paused?'Break the seals':s.paused?'Tactical pause':'In battle'
       context+='<div class="ao-clock"><i></i>'+clock+(queued?' · Queue':'')+'</div>'
-      if(focused)context+=button('panel:targets','Choose a target · '+target.name,'<span>'+esc(target.name)+'</span><b>'+target.hp+' / '+target.maxHp+'</b>'+icon('target'),'ao-target')
+      if(focused)context+=button('panel:targets','Choose a target · '+unitLabel(target),'<span>'+esc(unitLabel(target))+'</span><b>'+target.hp+' / '+target.maxHp+'</b>'+icon('target'),'ao-target')
     }
     if(s.combat){
       const ready=s.resonance===3
@@ -129,16 +152,26 @@ export class SceneUI{
     const skill=skillById(m.activeSkill||m.hoverSkill)
     if(skill){
       const aim=skill.aim==='foe'?'Choose a foe':skill.aim==='ally'?'Choose an ally':skill.aim==='ground'?'Choose a location':'Cast on self'
-      replace(this.callout,'<div class="ao-tip"><div><b>'+esc(skill.title)+' · '+aim+'</b><small>'+esc(skill.body)+'</small></div>'+
+      replace(this.callout,'<div class="ao-tip"><div><b>'+esc(skill.title)+' · '+aim+'</b><small>'+esc(skill.body)+'</small>'+(skill.aim==='foe'?this.distantFoe():'')+'</div>'+
         (m.activeSkill?button('cancel','Cancel targeting',icon('close'),'ao-round'):'')+'</div>')
     }else if(s.combat&&s.paused){
       const foe=focused?target:g.enemies(true)[0]
       let hint=wakeHint[group(foe?.id??'')]??'Give each ally an order.'
-      if(s.area===2&&!hasSeals(s))hint='Spread apart. Interrupt the Keeper’s next cast.'
-      if(s.hazards.length)hint='Move out of danger or interrupt the caster.'
+      if(s.area===2&&!hasSeals(s))hint='Spread out. Ren’s Bellbreaker can interrupt.'
+      const urgent=priority(s)
+      if(s.hazards.length&&!urgent)hint='Step clear or use Ren’s Bellbreaker.'
+      if(urgent){
+        if(urgent.id==='e1')hint='The link is down. Strike the guard now.'
+        if(urgent.id==='e2')hint='Tap the target panel for the Mending light.'
+        if(urgent.id==='d3')hint='Interrupt with Bellbreaker or Aftertone.'
+      }else if(s.area!==2&&s.area!==0&&!s.hazards.length){
+        hint=foe?.kind==='wisp'?'Close in with steel attacks.':'Use echo arts against armoured guards.'
+      }
       const queued=g.party().filter(u=>u.orders.length).map(u=>u.name+' · '+u.orders.length)
-      const summary=queued.length?queued.join('   /   '):'Choose an ally and an art, then tap Resume.'
-      replace(this.callout,'<div class="ao-tip"><div><b>'+esc(hint)+'</b><small>'+summary+'</small></div></div>')
+      const distant=this.distantFoe()
+      const summary=queued.length?queued.join('   /   '):distant?'':'Choose an ally and an art, then resume.'
+      replace(this.callout,'<div class="ao-tip ao-tactic"><div><b>'+esc(hint)+'</b>'+
+        (summary?'<small>'+summary+'</small>':'')+distant+'</div></div>')
     }else if(!s.story.flags.commission&&s.area===0&&s.time<14&&!s.combat){
       replace(this.callout,'<div class="ao-hint">Tap Itsuki to talk · Drag to orbit</div>')
     }else replace(this.callout,'')
@@ -165,6 +198,10 @@ export class SceneUI{
     let x=p.x,y=p.z
     if(width){
       x=clamp(x,width/2+2,w-width/2-2)
+      if(cls.includes('hostile')&&y<66&&w<=550){
+        x=Math.min(x,w-58-width/2)
+        y=Math.max(y,30)
+      }
       const d=h<400?18:w<550?21:26
       for(let n=0;n<3;n++){
         if(this.used.some(([a,b,c])=>Math.abs(y-b)<d&&Math.abs(x-a)<(c+width)/2+2)){
@@ -193,9 +230,11 @@ export class SceneUI{
         if(s.combat)continue
         this.label('npc'+u.id,p,icon('talk')+esc(u.name),'ao-label '+(u.id===objective?'ao-current':''),'unit:'+u.id,83)
       }else if(foe||s.combat||u.id===hoverId||this.m.activeSkill==='chime'){
-        const showName=u.id==='b1'||u.id==='b2'||u.id===hoverId||u.id===s.target||party&&this.m.activeSkill==='chime'||u.kind==='warden'
-        const name=showName?'<b>'+esc(u.name)+'</b>':''
-        const status=u.stunned>0?'Stun':u.marked>0?'Mark':u.shield>0?'+'+u.shield:u.slowed>0?'Slow':u.kind==='warden'&&hasSeals(s)?'Sealed':u.buff>0?'Haste':''
+        const display=unitLabel(u)
+        const showName=foe&&u.active&&(display!==u.name||isSupport(u))||u.id==='b1'||u.id==='b2'||u.id===hoverId||u.id===s.target||party&&this.m.activeSkill==='chime'||u.kind==='warden'
+        const name=showName?'<b>'+esc(display)+'</b>':''
+        const ward=foe?linkWard(s,u):0
+        const status=u.stunned>0?'Stun':ward?'Ward '+Math.round(100*ward)+'%':u.marked>0?'Mark':u.shield>0?'+'+u.shield:u.slowed>0?'Slow':u.kind==='warden'&&hasSeals(s)?'Sealed':u.buff>0?'Haste':''
         const bars='<i><i style="width:'+scale(u.hp,u.maxHp)+'"></i></i>'
         const cls='ao-status '+(foe?'hostile':'friendly')+(u.id===s.target?' ao-aimed':'')
         this.label('hp'+u.id,p,name+bars+(status?'<small>'+status+'</small>':''),cls,'unit:'+u.id,showName?84:44)
@@ -233,7 +272,7 @@ export class SceneUI{
         const bottom=h/2-(w<550?182:236)
         const k=Math.min(left/(Math.abs(x)||1),Math.max(20,y<0?top:bottom)/(Math.abs(y)||1),1)
         const angle=5*Math.round(Math.atan2(x,-y)*36/Math.PI)
-        const label='name' in goal?goal.name:PROP_NAMES[goal.id]
+        const label='name' in goal?unitLabel(goal):PROP_NAMES[goal.id]
         if(k<1&&label)this.label('nav_'+objective,{x:w/2+x*k,z:h/2+y*k},
           '<span style="transform:rotate('+angle+'deg)">'+icon('navigate')+'</span>'+esc(label),
           'ao-waypoint','unit:'+objective)

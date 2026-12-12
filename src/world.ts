@@ -7,6 +7,7 @@ import {shadowMaterial} from './world/ground'
 import {Finale, finaleTint, stageUnit} from './world/finale'
 import {Effects} from './world/effects'
 import {Actor} from './world/actors'
+import {Reunion} from './world/reunion'
 
 export class World {
   private material=inkMaterial()
@@ -15,6 +16,7 @@ export class World {
   private island?:Island
   private effects=new Effects()
   private ending?:Finale
+  private reunion?:Reunion
   private endColor=new T.Color()
   private cast=new Map<string,Actor>()
   constructor(private scene:T.Scene) {
@@ -57,6 +59,20 @@ export class World {
     if(state.ending)this.effects.root.visible=false
     else this.effects.update(state)
     for(const actor of this.cast.values())actor.root.visible=false
+    const family=state.area===0&&state.story.flags.reunited&&state.units.find(u=>u.id==='ume')
+    if(family){
+      if(!this.reunion){
+        this.reunion=new Reunion(this.material,this.shadows,family)
+        this.stage.add(this.reunion.root)
+      }
+      if(this.reunion.update(view,dt,camera)){
+        this.effects.root.visible=false
+        return
+      }
+    }else if(this.reunion){
+      this.reunion.dispose()
+      this.reunion=undefined
+    }
     for(const source of state.units) {
       const unit=ending?stageUnit(source,ending,endTime):source
       if(!unit)continue
@@ -73,6 +89,7 @@ export class World {
     }
   }
   dispose() {
+    this.reunion?.dispose()
     this.ending?.dispose()
     this.island?.dispose()
     for(const actor of this.cast.values())actor.dispose()

@@ -58,7 +58,7 @@ export interface GameState {
   target:string; serial:number; sceneId:number; sound:LogEntry[]; autoPause:boolean
 }
 export interface HudHooks {
-  openSettings:()=>void; openTitle:()=>void
+  openSettings:()=>void; openTitle:()=>void; viewIsland?:()=>void
   /** Projection uses CSS pixels relative to the HUD. Projected z is screen y. */
   project:(p:Point,y:number)=>Point|null; unproject:(x:number,y:number)=>Point|null
   rotate:(dx:number)=>void; zoom:(delta:number)=>void; resetCamera:()=>void

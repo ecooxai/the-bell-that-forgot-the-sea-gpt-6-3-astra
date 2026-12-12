@@ -6,8 +6,9 @@
 import {browser} from './chromium.mjs'
 import {strict as check} from 'node:assert'
 import {mkdirSync} from 'node:fs'
-const watch=process.env.WATCH==='1'
-const dir=watch?'tmp/dispatch':'tmp/mobile'
+const ward=process.env.WARD==='1'
+const watch=!ward&&process.env.WATCH==='1'
+const dir=ward?'tmp/ward-mobile':watch?'tmp/dispatch':'tmp/mobile'
 mkdirSync(dir,{recursive:true})
 const b=await browser(),errors=[]
 const base='http://127.0.0.1:5173/?debug=1&backend='+(process.env.BACKEND||'webgl')
@@ -90,7 +91,31 @@ try{
   await visit('ume');await pick('answer','close')
   await visit('toGarden');await pick('crossWalk');await tick(.6)
   await shot('walk')
-  if(watch){
+  if(ward){
+    await tap('panel:orders');await tap('difficulty:voyage');await tap('back')
+    await tap('all');await tap('panel:map');await tap('route:reedEast')
+    await tick(9)
+    check((await get()).paused)
+    for(const [width,height] of [[390,844],[320,560],[844,390],[900,1200]]){
+      await p.setViewportSize({width,height})
+      // The browser delivers ResizeObserver on the next layout frame.
+      await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+      await tick(.5);await tick(.05)
+      await shot('warning'+width)
+      const pill=p.locator('.ao-distant:visible').first()
+      const visible=!!(await pill.count())
+      console.log('ward',width,'offscreen target',visible?await pill.innerText():'none')
+      if(width<=390)check(visible,'Missing distant target control at '+width)
+      if(visible)await pill.tap()
+      else await tap('panel:targets')
+      check.match(await p.locator('.ao-sheet').innerText(),/80% damage reduction/)
+      await shot('targets'+width)
+      await tap('targetOrder:e2')
+      check.match(await p.locator('.ao-target').innerText(),/Mending light/)
+    }
+    check.deepEqual(errors,[])
+    console.log('PASS offscreen support, touch target picker and visible ward at four viewport sizes')
+  }else if(watch){
     await visit('reedWest');await pick('mioVerse','close')
     await visit('cache1');await pick('close')
     await tick(.35);await shot('west')

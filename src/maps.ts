@@ -58,12 +58,12 @@ export const MAPS: AreaDef[] = [
     ],
     units: [
       { kind: 'wraith', id: 'e1', x: 7.4, z: 1.1, yaw: -.72 },
-      { kind: 'wisp', id: 'e2', x: 9.6, z: .45, yaw: -.68 },
-      { kind: 'wraith', id: 'w1', x: -7.6, z: 1.3, yaw: .72 },
-      { kind: 'wisp', id: 'w2', x: -9, z: .44, yaw: .62 },
+      { kind: 'wisp', id: 'e2', x: 10.65, z: -4.85, yaw: -.68 },
+      { kind: 'wraith', id: 'w1', x: -7.6, z: 2.45, yaw: .72 },
+      { kind: 'wisp', id: 'w2', x: -8.8, z: -4.45, yaw: .62 },
       { kind: 'wraith', id: 'g1', x: 0, z: -7.65 },
-      { kind: 'wisp', id: 'g2', x: 2.7, z: -9.9, yaw: -.38 },
-      { kind: 'wisp', id: 'g3', x: -2.9, z: -9.85, yaw: .38 }
+      { kind: 'wisp', id: 'g2', x: 4.1, z: -11.45, yaw: -.38 },
+      { kind: 'wisp', id: 'g3', x: -4.1, z: -11.45, yaw: .38 }
     ]
   },
   {
@@ -116,11 +116,11 @@ export const MAPS: AreaDef[] = [
     ],
     units: [
       { kind: 'wraith', id: 'p1', x: -.7, z: 3.15 },
-      { kind: 'wisp', id: 'p2', x: 1.65, z: 2.14, yaw: -.28 },
-      { kind: 'wisp', id: 'p3', x: -2.69, z: 1.13, yaw: .47 },
+      { kind: 'wisp', id: 'p2', x: 4.9, z: .25, yaw: -.28 },
+      { kind: 'wisp', id: 'p3', x: -5.15, z: .3, yaw: .47 },
       { kind: 'wraith', id: 'd1', x: .36, z: -8.78 },
-      { kind: 'wraith', id: 'd2', x: -2.63, z: -9.17, yaw: .39 },
-      { kind: 'wisp', id: 'd3', x: .05, z: -11.06 }
+      { kind: 'wraith', id: 'd2', x: -3.9, z: -9.3, yaw: .39 },
+      { kind: 'wisp', id: 'd3', x: 2.15, z: -12.35 }
     ]
   }
 ]

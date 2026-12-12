@@ -46,6 +46,34 @@ export class ConversationCamera {
   }
   update(camera:PerspectiveCamera,s:GameState,ratio:number,dt:number,reduced:boolean){
     if(!this.enabled||!s.dialogue||s.combat){this.clear();return false}
+    if(s.area===0&&s.dialogue.key==='returnBrother'){
+      if(this.key!=='dock'){this.clear();this.key='dock'}
+      this.age+=Math.min(.1,dt)
+      const approach=reduced?0:1-MathUtils.smoothstep(this.age,0,1.779)
+      const height=Math.max(3.74,(3.42+.82*approach)/ratio)
+      const distance=height/(2*Math.tan(camera.fov*Math.PI/360))
+      const target=-4.96-(.5-clamp(.44*this.room,.195,.34))*height
+      camera.position.set(.473,-3.635,34-distance)
+      camera.lookAt(-.055-.557*approach,target,34)
+      camera.updateMatrixWorld(true)
+      return true
+    }
+    if(s.area===2&&s.dialogue.speaker==='The Keeper'){
+      // A fixed reverse angle protects the boss introduction even if the
+      // player triggered the scene from beside the east chest.
+      if(this.key!=='keeper'){this.clear();this.key='keeper'}
+      this.age=Math.min(6,this.age+dt)
+      const drift=reduced?0:1-Math.exp(-this.age*.51)
+      const wide=s.dialogue.key==='keeperIntro'
+      const height=wide?Math.max(10.15/ratio,4.9/clamp(this.room,.33,.8)):Math.max(4.5/ratio,3.65/clamp(this.room,.33,.8))
+      const distance=height/(2*Math.tan(camera.fov*Math.PI/360))
+      const targetY=(wide?1.95:2.35)-(.5-clamp(.47*this.room,.17,.39))*height
+      const offset=wide?-.69+.94*drift:1.13-.58*drift
+      camera.position.set(offset,(wide?3.4:2.12)+Math.max(0,height-8)*.27,-4.7+distance)
+      camera.lookAt(0,targetY,-4.7)
+      camera.updateMatrixWorld(true)
+      return true
+    }
     const speaker=s.units.find(u=>u.hp>0&&u.faction!=='foe'&&u.name===s.dialogue!.speaker)
     // Keep a held reply on the listener when they read the letter or hear a voice.
     const actor=speaker??this.subject

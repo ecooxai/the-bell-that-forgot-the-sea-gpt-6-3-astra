@@ -1,0 +1,10 @@
+#panorama{position:absolute;inset:0;z-index:3;cursor:grab;touch-action:none;user-select:none;color:var(--paper)}
+#panorama:active{cursor:grabbing}
+#panorama button{position:absolute;right:clamp(12px,3cqw,28px);top:clamp(12px,3cqw,28px);border:1px solid #fff3;color:inherit;background:#102844df;border-radius:24px;min-height:44px;padding:0 20px;cursor:pointer;font-size:15px;font-weight:600;line-height:1.1;box-shadow:0 3px 14px #06162729}
+#panorama button:focus-visible{outline:3px solid #f6cc6a;outline-offset:2px}
+#panorama div{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;background:#102844e8;text-align:center;border-radius:16px;padding:16px 24px;pointer-events:none;transition:opacity .33s ease}
+#panorama.quiet div{opacity:0}
+#panorama strong{display:block;font:500 clamp(24px,4.5cqw,40px)/1 Georgia,serif}
+#panorama span{display:block;letter-spacing:.03em;color:#ffdb8e;margin-top:.58em;font-size:clamp(12px,2cqw,16px)}
+#stage.reduced #panorama div{transition:none}
+.ao-shell .ao-menu-grid .ao-chip.ao-vista{grid-column:1/-1;background:#1b606c;color:var(--wash);justify-content:center}

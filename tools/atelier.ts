@@ -27,7 +27,10 @@ export async function createStudio(backend,width,height){
     if(subject.startsWith('area')){
       const [mapId,ending]=subject.slice(4).split('-')
       const area=Number(mapId), map=MAPS[area]
-      if(ending){state.ending=ending;state.endingTime=time}
+      if(ending==='reunion'){
+        state.story.flags.reunited=true
+        state.dialogue={key:'returnBrother',speaker:'Toma’s voice',line:'Ume? Is that my bucket? No, don’t come out here. I’ve got the rope. I’ve got it. Just keep singing.',options:[]}
+      }else if(ending){state.ending=ending;state.endingTime=time}
       state.area=area
       state.units=[...state.units.slice(0,3),...map.units.map(u=>makeUnit(u,area))]
       state.props=map.props.map(p=>({...p,active:true}))
@@ -61,7 +64,9 @@ export async function createStudio(backend,width,height){
       camera.updateProjectionMatrix()
     }
     camera.updateMatrixWorld()
-    world?.update(state,.016,camera)
+    if(subject==='area0-reunion'){
+      for(let j=0;j<Math.ceil(30*time);j++)world?.update(state,1/30,camera)
+    }else world?.update(state,.016,camera)
     for(let j=0;j<3;j++){
       await new Promise(resolve=>requestAnimationFrame(resolve))
       renderer.render(scene,camera)

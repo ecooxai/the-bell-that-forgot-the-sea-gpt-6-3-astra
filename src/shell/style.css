@@ -40,8 +40,8 @@ body{display:grid;place-items:center;overscroll-behavior:none;background:radial-
 #shell .front .primary:hover{background:#f7dfad}
 #shell .front .primary span{padding-left:1em;color:#207482}
 .secondary{display:flex;align-items:center;gap:4px;font-size:.78em}
-#shell .secondary button{padding:.6em .85em;white-space:nowrap}
-#shell .secondary button:hover{background:#fff2}
+#shell .secondary :is(button,a){padding:.6em .85em;white-space:nowrap}
+#shell .secondary :is(button,a):hover{background:#fff2}
 .wide .front{align-items:flex-start;justify-content:center;padding-left:4cqw;gap:8cqh;background:linear-gradient(90deg,#fcf9eeef,#fffaf0a6 32%,transparent 60%)}
 .wide .front .titleActions,.wide .front .logo{width:43cqw;color:var(--ink)}
 .wide .front .seal{width:clamp(42px,8cqw,102px)}
@@ -70,8 +70,8 @@ body{display:grid;place-items:center;overscroll-behavior:none;background:radial-
 
 #shell :focus:not(:focus-visible){outline:none}
 #stage:not(.keyboard) #shell :focus-visible{outline:none}
-.secondary button+button{position:relative}
-.secondary button+button:before{content:'';position:absolute;width:1px;height:1em;background:currentColor;opacity:.28;top:calc(50% - .5em);left:-2px}
+.secondary>*+*{position:relative}
+.secondary>*+*:before{content:'';position:absolute;width:1px;height:1em;background:currentColor;opacity:.28;top:calc(50% - .5em);left:-2px}
 @container (max-width:340px){
   #shell{padding:8px}
   .sheet{font-size:13px;padding:14px}
@@ -80,7 +80,7 @@ body{display:grid;place-items:center;overscroll-behavior:none;background:radial-
   .sheet .actions{font-size:13px;gap:5px}
   .sheet .actions button{padding:5px 8px!important}
   .secondary{max-width:100%;gap:0;flex-wrap:wrap;justify-content:center}
-  #shell .secondary button{padding-inline:.5em}
+  #shell .secondary :is(button,a){padding-inline:.5em}
   #shell .front .primary{min-width:83%;padding-block:.5em}
 }
 @container (max-height:650px){
@@ -98,4 +98,18 @@ body{display:grid;place-items:center;overscroll-behavior:none;background:radial-
 #shell .sheet summary{cursor:pointer}
 @media (prefers-reduced-motion:reduce){
   #arrival.ready{animation-duration:.01s}
+}
+
+#cast{display:inline-flex;align-items:center;min-height:40px;color:inherit;text-decoration:none;font-weight:600;border-radius:6px}
+@container (max-width:400px){
+  .front .secondary{gap:0;font-size:11.5px}
+  #shell .secondary :is(button,a){padding-inline:.62em}
+}
+@container (max-width:320px){
+  #shell .secondary :is(button,a){padding-inline:.38em}
+}
+@container (max-width:275px){
+  .secondary:has(#fresh){display:grid;grid-template-columns:1fr 1fr;width:100%}
+  #shell .secondary:has(#fresh) :is(button,a){min-height:30px;padding:.18em .3em;justify-content:center}
+  .secondary:has(#fresh)>:nth-child(3):before{display:none}
 }

@@ -399,8 +399,8 @@ export class Campaign extends Engine {
       case 'trialStart':
         this.flags.trial=true
         s.dialogue=null;s.paused=false
-        for(const [i,x] of [-3.9,-1.65,1.65,3.9].entries()){
-          const u=makeUnit({kind:i===0||i===3?'wisp':'wraith',id:'t'+i,x,z:i===0||i===3?-9:-10.65,yaw:Math.PI},2)
+        for(const [i,x] of [-6.3,-2.3,2.3,6.3].entries()){
+          const u=makeUnit({kind:i===0||i===3?'wisp':'wraith',id:'t'+i,x,z:i===0||i===3?-11:-9.65,yaw:Math.PI},2)
           u.name=i===0||i===3?'Lantern bearers':'Oar bearer'
           s.units.push(u);this.fx('burst',u,'#b7e8ff',1.6,1)
         }
@@ -504,7 +504,7 @@ export class Campaign extends Engine {
     if(!this.state.combat&&this.state.area<2){
       if(this.state.area===0&&this.flags.commission&&!this.flags.dispatch&&!this.flags.birdHint&&
         this.party().some(u=>u.x< -2.4&&u.z>5.5&&u.z<10.5)){
-        this.flag('birdHint')
+        this.flag('birdHint','Nagi spotted a red paper bird under the plum tree, west of the sail loft on Kite Quay.')
         this.log('Nagi · Something red is caught in the plum tree.','banter')
       }
       if(this.state.area===1&&this.flags.dispatch&&!this.flags.trailHint&&

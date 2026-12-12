@@ -9,6 +9,26 @@ const plank='#775772',pine='#383956',water='#2385a2',glow='#9affea',
 const lamps:Record<string,string>={lanternMoon:moon,lanternTide:'#ffcf63',lanternWind:glow}
 export const lampColor=(id:string)=>lamps[id]
 
+  const lanes=[
+    [[-.18,18],[-.18,2.16],[-3.24,-.21],[-2.83,-2.973],[.32,-5.62],[-.93,-17]],
+    [[-16,2.263],[-.16,2.263],[3.42,.019],[15,.019]],
+    [[-14,11.468],[6.69,11.468],[11.32,9.422],[11.32,-8.23],[8.49,-11.675],[-13.68,-11.675]],
+    [[-9.58,12.12],[-10.48,1.753],[-11.328,-8.862],[-13.58,-15.245]]
+  ]
+
+export function onCauseway(x:number,z:number){
+  for(let i=0;i<lanes.length;i++){
+    const lane=lanes[i],r=i===0?2:1.51
+    for(let j=1;j<lane.length;j++){
+      const a=lane[j-1],b=lane[j]
+      const dx=b[0]-a[0],dz=b[1]-a[1]
+      const t=Math.min(1,Math.max(0,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)))
+      if((x-a[0]-t*dx)**2+(z-a[1]-t*dz)**2<r*r)return true
+    }
+  }
+  return false
+}
+
 /** Sea-low planked streets. Ground remains at foot level while tide pools
  * have actual openings, an inset floor and the surface below the planks. */
 export function postGround(map:AreaDef, outline:[number,number][]){
@@ -40,12 +60,6 @@ export function postGround(map:AreaDef, outline:[number,number][]){
       x+=w
     }
   }
-  const lanes=[
-    [[-.18,18],[-.18,2.16],[-3.24,-.21],[-2.83,-2.973],[.32,-5.62],[-.93,-17]],
-    [[-16,2.263],[-.16,2.263],[3.42,.019],[15,.019]],
-    [[-14,11.468],[6.69,11.468],[11.32,9.422],[11.32,-8.23],[8.49,-11.675],[-13.68,-11.675]],
-    [[-9.58,12.12],[-10.48,1.753],[-11.328,-8.862],[-13.58,-15.245]]
-  ]
   g.lineJoin='round'
   for(let j=0;j<lanes.length;j++){
     const pts=lanes[j],w=j?2.65:3.67

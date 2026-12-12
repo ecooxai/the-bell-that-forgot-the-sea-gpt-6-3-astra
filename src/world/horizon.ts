@@ -151,6 +151,7 @@ function foundations(index:number,mat:T.Material){
 export class Horizon {
   root=new T.Group()
   private sky:T.Mesh
+  private distant:T.Mesh
   private waterTime=uniform(0)
   private tint=uniform(new T.Color('#ffffff'))
   private shift=uniform(0)
@@ -170,7 +171,7 @@ export class Horizon {
       tone(palette.sun),smoothstep(area===2?.993:.9983,area===2?.9933:.9986,sun))
     skyM.colorNode=mix(skyColor,this.tint,this.shift.mul(.81))
     this.sky=new T.Mesh(new T.SphereGeometry(147,28,15),skyM)
-    this.sky.renderOrder=-12
+    this.sky.renderOrder=12
     this.root.add(this.sky)
     const seaM=new T.MeshBasicNodeMaterial()
     const p=positionWorld, phase=this.waterTime
@@ -182,6 +183,9 @@ export class Horizon {
     const ground=mix(tone(palette.water),tone(palette.shallow),swell)
     seaM.colorNode=mix(ground,tone(area===3?'#69bcce':'#e3fffa'),smoothstep(1.465,1.702,gleam).mul(.707))
     const sea=new T.Mesh(new T.PlaneGeometry(240,240),seaM)
+    // Let the opaque stage fill depth first, keeping wave calculations
+    // out of pixels already covered by land. Transparent VFX still follow.
+    sea.renderOrder=11
     sea.rotation.x=-PI/2;sea.position.y=area===3?-.226:-6.71
     // Extend the view ray through every high, off-map fragment down to
     // sea level. If it lands on a playable tile the fragment is a foreground
@@ -192,7 +196,8 @@ export class Horizon {
     const landing=positionWorld.add(rayToFragment.mul(drop))
     const outside=max(abs(landing.x).sub(16.55),abs(landing.z).sub(18.55))
     backdrop.maskNode=positionWorld.y.lessThan(.135).or(rayToFragment.y.greaterThanEqual(0)).or(outside.greaterThan(0))
-    this.root.add(sea,foundations(area,mat),field(area,backdrop,this.clusters),fringe(area,backdrop))
+    this.distant=field(area,backdrop,this.clusters)
+    this.root.add(sea,foundations(area,mat),this.distant,fringe(area,backdrop))
     for(const c of this.clusters)this.root.add(c.mesh)
     if(area===0)for(let j=0;j<4;j++){
       const a=new Ink()
@@ -209,6 +214,7 @@ export class Horizon {
   }
   update(camera:T.Camera,time:number){
     this.sky.position.copy(camera.position)
+    this.distant.visible=this.area!==0||camera.position.y>=-2
     if(this.clusters.length){
       camera.getWorldDirection(this.heading)
       this.heading.y=0;this.heading.normalize()

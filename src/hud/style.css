@@ -352,3 +352,27 @@
 }
 .ao-waypoint span{color:var(--sun)}
 .ao-shell .ao-waypoint .ao-icon{width:1.08em;height:1.08em}
+/* Keep the first tactical cue and the names it refers to on short screens. */
+@container (max-height:480px) and (min-width:286px) {
+  .ao-shell .ao-art{flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:1px}
+  .ao-shell .ao-art span{display:block;font-size:10px;line-height:1.08;text-align:center;white-space:normal}
+  .ao-art span small{display:none}
+  .ao-artIcon{width:1.95em;height:1.95em}
+  .ao-artIcon .ao-icon{width:1.38em;height:1.38em}
+  .ao-shell .ao-extras button{width:2.95em}
+  .ao-inBattle .ao-callout .ao-tip{padding:.42em .68em}
+  .ao-tactic small{display:block;margin-top:1px;font-size:10.5px;line-height:1.08}
+}
+@container (max-height:480px) {
+  .ao-shell .ao-dialogue{padding:.65em 1em;max-height:63cqh}
+  .ao-dialogue .ao-speaker{line-height:1.1}
+  .ao-dialogue .ao-lineText{font-size:1.1em;line-height:1.28;margin:.34em 0 .52em}
+  .ao-dialogue .ao-choices .ao-row{padding:.41em .24em;min-height:36px;line-height:1.28}
+  .ao-dialogue .ao-row small{margin-top:1px}
+}
+
+.ao-shell .ao-tip .ao-distant{display:flex;border-radius:.48em;gap:.45em;padding:.32em .66em;min-height:2.3em;background:#dcf0eb;color:#125d5e;margin:.44em auto 0 0;font-size:.9em}
+.ao-tip .ao-distant span{font-size:1.3em;line-height:1}
+@container (max-height:480px){
+  .ao-shell .ao-tip .ao-distant{margin-top:.21em;min-height:2em}
+}

@@ -10,6 +10,7 @@ const wardrobe={
   ren:{coat:'#3f4e7a',trim:'#27315d',legs:deep,boot:'#373866',sash:'#9a4436',shirt:'#60719e'},
   mio:{coat:persimmon,trim:plum,legs:'#542a4a',boot:'#713649',sash:'#cc3847',shirt:white},
   scribe:{coat:'#7088b6',trim:'#3f436c',legs:'#4d4461',boot:'#3c2c3d',sash:'#bc6347',shirt:'#fbdfad'},
+  toma:{coat:'#305e76',trim:'#163e51',legs:'#463348',boot:'#633939',sash:'#eca354',shirt:'#faefd8'},
   ferry:{coat:'#277e91',trim:'#154562',legs:'#414566',boot:'#663b38',sash:'#ed783e',shirt:'#f1e5cb'}
 }
 
@@ -26,7 +27,7 @@ export function crest(a:Rig, size:number, x:number,y:number,z:number, color=gold
 }
 
 export function human(a:Rig,k:Human){
-  const nagi=k==='nagi',ren=k==='ren',mio=k==='mio',old=k==='scribe',ferry=k==='ferry'
+  const nagi=k==='nagi',ren=k==='ren',mio=k==='mio',old=k==='scribe',ferry=k==='ferry'||k==='toma'
   const c=wardrobe[k], w=ren?1.27:old||ferry?1.11:1, heavy=ren||old
   const q=skin(k)
   const sx=.221*w,hip=.108*w
@@ -102,6 +103,11 @@ export function human(a:Rig,k:Human){
       if(mio){
         a.loft('#fff2dc',[[.299,.12,.102],[.369,.108,.093],[.406,.096,.077]],15,.004)
         crest(a,.055,0,.286,.14)
+      }
+      if(k==='toma'){
+        a.loft('#247f86',[[.296,.133,.14],[.335,.164,.134],[.378,.129,.118]],18,.004)
+        crest(a,.053,-.119,.241,.166)
+        a.lock('#eea552',[[-.174,.313,.105,.021],[-.043,.197,.174,.024],[.131,.021,.103,.022]],6)
       }
       if(old){
         a.lock('#eed49d',[[-.093,.33,.107,.022],[-.028,.206,.174,.026],[.082,.004,.115,.022]],7)

@@ -1,6 +1,6 @@
 import type {Point, Unit, Order, Formation, Hazard, Difficulty} from '../types'
 import {Campaign} from './campaign'
-import {DIFFICULTIES,group,isHunter,isMender,isSeal,isTwinned,hasHarmony,hasSeals,wakeHint} from './encounters'
+import {DIFFICULTIES,group,isHunter,isMender,isSeal,isTwinned,hasHarmony,hasSeals,linkWard,wakeHint} from './encounters'
 import {skillById,clamp,distance,COLORS,armor,makeUnit,PROP_NAMES} from './codex'
 import type {School,Skill} from './codex'
 import {visible,resolve,steer,separate} from './motion'
@@ -313,9 +313,12 @@ export class Game extends Campaign {
       const offset=('1230'.indexOf(u.id.at(-1)??'')+1)*.34
       u.cooldowns.special=(isMender(u)?3.3:u.kind==='warden'?2.8:u.kind==='wisp'?3.7:5.4)+offset
       if(isHunter(u))u.buff=5
-      if(u.id==='e1')this.protect(u,68)
+      if(u.id==='e1')this.protect(u,68,false)
       if(u.kind==='warden'&&this.flags.mercy)u.hp=Math.min(u.hp,Math.round(u.maxHp*.86))
     }
+    // Start the warning before the encounter snapshot. Retry and load then
+    // preserve both the decision and the entire time available to act.
+    this.beginPattern(group(enemy.id))
     const hint=wakeHint[group(enemy.id)]
     if(hint)this.log(hint,'tactic')
     if(first){
@@ -324,6 +327,49 @@ export class Game extends Campaign {
       s.paused=true
       this.write('battle')
       s.paused=prev
+    }
+  }
+  private beginPattern(id:string){
+    const party=this.party()
+    if(!party.length)return
+    const start=(u:Unit,p:Point,kind:Hazard['kind'],r:number,seconds:number,power:number)=>{
+      this.hazard(u,p,kind,r,seconds,power)
+      u.cooldowns.special=seconds*this.challenge.windup+(this.state.difficulty==='tactics'?4.8:7.5)
+    }
+    if(id==='e'){
+      const guard=this.unit('e1'),light=this.unit('e2')
+      if(alive(guard)&&alive(light))start(light,guard,'mend',4.1,4.1,0)
+    }
+    if(id==='w'){
+      const caster=this.unit('w2')
+      if(alive(caster)){
+        const back=party.reduce((a,b)=>distance(a,caster)>distance(b,caster)?a:b)
+        start(caster,back,'drain',2.9,3.65,26)
+      }
+    }
+    if(id==='g'||id==='t'){
+      const voices=this.enemies(true).filter(a=>isTwinned(a)&&group(a.id)===id)
+      if(voices.length===2){
+        // Two distinct circles punish a tight formation. One silence stops the
+        // entire song. The pressure on the outer ranks is visible during pause.
+        for(const [i,u] of voices.entries())
+          start(u,i?party[party.length-1]:party[0],'nova',2.5,id==='t'?4.15:4.5,33)
+      }
+    }
+    if(id==='p'){
+      const caster=this.unit('p2'),guard=this.unit('p1')
+      if(alive(caster)&&alive(guard)){
+        start(caster,guard,'mark',3.85,3.5,28)
+        guard.cooldowns.anchor=caster.recovery
+      }
+    }
+    if(id==='d'){
+      const letter=this.unit('d3'),a=this.unit('d1'),b=this.unit('d2')
+      if(alive(letter)&&alive(a)&&alive(b)){
+        const centre={x:(a.x+b.x)/2,z:(a.z+b.z)/2}
+        letter.cooldowns.recall=5.2*this.challenge.windup
+        start(letter,centre,'mend',5.35,4.65,0)
+      }
     }
   }
   private walk(u:Unit,p:Point){
@@ -542,10 +588,10 @@ export class Game extends Campaign {
     this.float(u,'+'+(u.hp-hp),'#65ffd6')
     this.fx('heal',u,'#6dffca',1.35,.8)
   }
-  private protect(u:Unit,n:number){
+  private protect(u:Unit,n:number,popup=true){
     u.shield=Math.max(u.shield,n);u.ward=8
     this.fx('ward',u,'#ffda79',1,.7)
-    this.float(u,'+'+n+' ward','#ffdc92')
+    if(popup)this.float(u,'+'+n+' ward','#ffdc92')
   }
   private damage(u:Unit,n:number,school:School,attacker:Unit){
     if(!alive(u))return
@@ -554,7 +600,7 @@ export class Game extends Campaign {
       multiplier*=this.challenge.received
       if(u.orders[0]?.kind==='hold')multiplier*=.85
     }else if(u.faction==='foe'){
-      multiplier*=this.challenge.damage
+      multiplier*=this.challenge.damage*(1-linkWard(this.state,u))
       if(u.kind==='warden'&&hasSeals(this.state)){
         multiplier*=.35
         // Story channels blocked force back to a seal. Attacking it directly
@@ -573,7 +619,8 @@ export class Game extends Campaign {
     u.hp=Math.max(0,u.hp-hit+absorbed)
     if(absorbed===hit)this.float(u,'Guard','#ffdc90')
     else this.float(u,'−'+(hit-absorbed),u.faction==='party'?'#ffb9ad':school==='true'?'#ffed94':'#ffffff')
-    if(u.faction==='foe'&&u.taunt===0)u.threat=attacker.id
+    // A pursuing hunter commits to its flank unless Ren draws its attention.
+    if(u.faction==='foe'&&u.taunt===0&&!(isHunter(u)&&u.cooldowns.hunt>4.5))u.threat=attacker.id
     if(u.hp>0){
       if(u.faction==='party'&&this.state.pauseOnWound&&previous/u.maxHp>.3&&u.hp/u.maxHp<=.3){
         this.state.paused=true;this.keyboard={x:0,z:0}
@@ -597,14 +644,6 @@ export class Game extends Campaign {
     if(u.faction==='foe'){
       this.flags['down_'+u.id]=true
       this.log(u.name+' dissolved','kill')
-      if(u.id==='e2'){
-        const guard=this.unit('e1')
-        if(alive(guard)){
-          guard.shield=guard.ward=0
-          this.float(guard,'Link cut','#91ffe3')
-          this.log('The Mooring guard’s barrier shatters.','tactic')
-        }
-      }
       if((u.id==='b1'||u.id==='b2')&&!hasSeals(this.state))this.log('Both seals are dark. Strike the Keeper.','tactic')
     }else{
       this.log(u.name+' fell · Use Homecoming or tea.','warn')
@@ -616,10 +655,37 @@ export class Game extends Campaign {
   }
   private cancelCasts(u:Unit){
     const s=this.state
-    const danger=s.hazards.filter(h=>h.owner===u.id)
-    s.hazards=s.hazards.filter(h=>h.owner!==u.id)
-    if(danger.length)s.fx=s.fx.filter(f=>!danger.some(h=>h.id===f.id))
-    return !!danger.length
+    if(u.id==='e2'){
+      const guard=this.unit('e1')
+      if(alive(guard)){
+        guard.shield=guard.ward=0
+        this.float(guard,'Link cut','#91ffe3')
+        this.log(u.hp?'The guard is exposed while the light is stunned.':'The Mooring guard’s barrier shatters.','tactic')
+      }
+    }
+    if(u.id==='p2'){
+      const guard=this.unit('p1')
+      if(guard)guard.cooldowns.anchor=0
+    }
+    const cancelled=new Set<number>()
+    for(const h of s.hazards){
+      if(h.owner!==u.id){
+        // Either half of a duet can be interrupted. An unrelated solo cast
+        // must keep running when the other lantern is disabled.
+        if(!isTwinned(u)||h.kind!=='nova'||group(h.owner)!==group(u.id))continue
+        const partner=this.unit(h.owner)
+        if(!alive(partner)||!isTwinned(partner))continue
+        partner.recovery=0;partner.intent=''
+        this.float(partner,'Song broken','#fff2a8')
+        this.log('Duet broken · Both blasts stop. The guards lose their ward.','tactic')
+      }
+      cancelled.add(h.id)
+    }
+    if(cancelled.size){
+      s.hazards=s.hazards.filter(h=>!cancelled.has(h.id))
+      s.fx=s.fx.filter(f=>!cancelled.has(f.id))
+    }
+    return cancelled.size>0
   }
   private interrupt(u:Unit,duration:number){
     if(!alive(u))return
@@ -635,7 +701,7 @@ export class Game extends Campaign {
     const fx=this.fx('danger',p,kind==='drain'?'#b888ee':kind==='mend'?'#75eace':'#ff685f',r,total)
     this.state.hazards.push({id:fx.id,kind,owner:u.id,x:p.x,z:p.z,r,total,left:total,power})
     this.animate(u,'cast',true);u.recovery=total;u.reload=total+.3
-    const title=kind==='drain'?'Hush':kind==='crash'?'Reef break':kind==='mend'?'Mending pulse':kind==='mark'?'Wax seal':'Undertow'
+    const title=kind==='drain'?'Hush':kind==='crash'?'Reef break':kind==='mend'?(u.cooldowns.recall?'Recall':'Mending pulse'):kind==='mark'?'Wax seal':isTwinned(u)?'Lantern duet':'Undertow'
     u.intent=title
     if(this.state.hazards.filter(h=>h.owner===u.id).length===1){
       this.log(title+(kind==='mend'?' · Interrupt the healer.':' · Move clear or interrupt.'),'danger')
@@ -651,6 +717,16 @@ export class Game extends Campaign {
       if(!alive(owner))continue
       if(h.kind==='mend'){
         this.fx('heal',h,'#75eace',h.r,.7)
+        // The Dead letter can recall a guard once, during its opening
+        // channel. Other blue pulses heal living allies inside the ring.
+        if(owner.id==='d3'&&owner.cooldowns.recall){
+          for(const a of s.units)if((a.id==='d1'||a.id==='d2')&&a.hp===0&&distance(a,h)<h.r){
+            delete this.flags['down_'+a.id]
+            this.heal(a,0);a.intent='';a.reload=1
+            this.log(a.name+' returned inside the blue circle.','tactic')
+          }
+          owner.cooldowns.recall=0
+        }
         for(const a of this.enemies(true))if(group(a.id)===group(owner.id)&&distance(a,h)<h.r){
           this.protect(a,40);this.heal(a,26)
         }
@@ -724,6 +800,9 @@ export class Game extends Campaign {
       if(distance(u,t)<8&&visible(this.state.area,u,t))this.strike(u,t)
       else{u.intent='Protecting the Keeper';this.animate(u,'idle')}
       return
+    }
+    if(u.cooldowns.anchor&&distance(u,t)>u.range+t.r*.45){
+      face(u,t);this.animate(u,'idle');u.intent='Guarding the seal';return
     }
     this.attackTurn(u,t)
   }

@@ -300,6 +300,13 @@ export async function reviewModels(options:ReviewOptions){
       frame(4.886,i===5?.38:1.095,i===5?.774:.079)
       await save('Nagi-'+clips[i].name+'.png')
     }
+    for(const name of ['Ren','Mio','Keeper']){
+      scene.clear()
+      const model=await acquire(name)
+      pose(model,.637,1.379,5)
+      frame(4.196,name==='Ren'?.849:.43,name==='Keeper'?.62:.315)
+      await save(name+'-Fall.png')
+    }
   }else if(action==='film'){
     const party=await Promise.all(['Nagi','Ren','Mio'].map(n=>acquire(n)))
     const keeper=await acquire('Keeper')

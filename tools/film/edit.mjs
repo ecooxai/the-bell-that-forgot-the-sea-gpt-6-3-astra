@@ -11,16 +11,16 @@ const [w,h]=format==='tall'?[1000,1200]:[1600,1000]
 if(!['tall','wide'].includes(format))throw new Error('Expected tall or wide')
 const work='tmp/reel/'+format
 const exportDir=proof?work+'/proof':'public/media'
-const hours=elapsed()/60
+const hours=process.env.WORK_HOURS?Number(process.env.WORK_HOURS):elapsed()/60
 mkdirSync(exportDir,{recursive:true})
 const shots=[]
 const load=file=>JSON.parse(readFileSync(file,'utf8'))
 const addClip=(scene,caption)=>{
   const data=load(work+'/'+scene+'/capture.json')
   if(!proof&&(data.count!==data.frames||data.width!==w||data.height!==h))throw new Error('Incomplete shot '+scene)
-  shots.push({scene,caption,frames:data.count,minutes:data.minutes})
+  shots.push({scene,direct:data.direct,caption,frames:data.count,minutes:data.minutes})
 }
-const history=readFileSync('tmp/iterations/index.jsonl','utf8').trim().split('\n').map(row=>JSON.parse(row))
+const history=load('agent/evidence/milestones.json').map(row=>({...row,shot:'tmp/reel/history/'+row.file}))
 const first=history.find(s=>s.tag==='i01'&&s.title==='title')
 if(!first)throw new Error('Missing first capture')
 const milestone=(record,label,hint,frames,card=false)=>{
@@ -33,9 +33,10 @@ if(proof){
   milestone(first,'01   /   First silhouettes','Camera and composition',24)
 }else{
   addClip('title')
-  addClip('quay',['Kite Quay','Follow a letter sent ten winters ago'])
+  addClip('coast',['Kite Quay','A harbor high above the sea'])
+  addClip('quay',['Ten winters late','A letter washes ashore'])
   milestone(first,'First iteration','The opening scene',48,true)
-  const edits=load('tmp/reel/iterations.json')
+  const edits=history
   if(!edits.length||edits[0].tag!=='i01')throw new Error('Every edit begins with iteration one')
   let n=0
   for(const [i,cut] of edits.entries()){
@@ -49,8 +50,9 @@ if(proof){
   addClip('walk',['Glassreed Walk','Explore the garden under salt'])
   addClip('choice')
   addClip('battle')
+  addClip('post',['The Sunken Post','Follow a hidden route below the quay'])
   addClip('keeper',['The Hollow Belfry','Face the Keeper of the last bell'])
-  addClip('garden',['Three companions','Find out what the sea remembers'])
+  addClip('ending',['A choice at the bell','Four ways to answer the sea'])
   addClip('finale')
   if(shots.reduce((total,s)=>total+s.frames,0)!==1440)throw new Error('Expected 60 seconds at 24 fps')
 }
@@ -61,9 +63,26 @@ function ffmpeg(args){
 }
 const ids=['clean','credit']
 for(const [i,shot] of shots.entries()){
-  const input=shot.still?['-loop','1','-framerate','24','-i',shot.still]:['-framerate','24','-i',work+'/'+shot.scene+'/%04d.jpg']
+  const input=shot.still?['-loop','1','-framerate','24','-i',shot.still]:shot.direct?['-i',work+'/'+shot.scene+'/video.ivf']:['-framerate','24','-i',work+'/'+shot.scene+'/%04d.jpg']
   const common=[]
-  if(shot.still){
+  if(shot.still&&!shot.card){
+    const horizontal=w>h
+    const rect=horizontal?{w:960,h:824,x:598,y:34}:{w:880,h:862,x:60,y:208}
+    const top=horizontal?327:44
+    const left=horizontal?68:64
+    const [number,label]=shot.caption[0].split('   /   ')
+    const step=Number(number)
+    common.push(
+      'scale='+rect.w+':'+rect.h+':force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos',
+      'pad='+w+':'+h+':'+rect.x+'+('+rect.w+'-iw)/2:'+rect.y+'+('+rect.h+'-ih)/2:color=0x10263f',
+      text('AOI    /    IN DEVELOPMENT    '+number+' of '+String(history.length),left,top,19,'0x87dacc'),
+      text(label,left-2,top+40,49,'white','Liberation Serif'),
+      text(shot.caption[1],left,top+108,25,'0xffda94'))
+    const barY=horizontal?top+172:top+146
+    for(let segment=0;segment<history.length;segment++){
+      common.push('drawbox=x='+(left+segment*36)+':y='+barY+':w=30:h=3:c='+(segment<step?'0xf4c063':'0x315371')+':t=fill')
+    }
+  }else if(shot.still){
     common.push('scale='+w+':'+(h-108)+':force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos',
       'pad='+w+':'+h+':(ow-iw)/2:(oh-108-ih)/2:color=0x122844')
   }
@@ -73,13 +92,12 @@ for(const [i,shot] of shots.entries()){
       text(shot.caption[0],'(w-tw)/2','h*.40',69,'white','Liberation Serif'),
       text(shot.caption[1],'(w-tw)/2','h*.40+94',30,'0xf8cf7b'),
       'drawbox=x=iw/2-38:y=ih*.40-33:w=76:h=3:c=0xf2c66f:t=fill')
-  }else if(shot.caption){
+  }else if(shot.caption&&!shot.still){
     common.push('drawbox=x=36:y=40:w=620:h=116:c=0x10283e@0.90:t=fill',
       'drawbox=x=36:y=40:w=5:h=116:c=0xf1be56:t=fill',
       text(shot.caption[0],64,57,40,'white','Liberation Serif'),
       text(shot.caption[1],65,112,23,'0xf7d893'))
   }
-  if(!proof&&i===0)common.push('fade=t=in:start_frame=0:nb_frames=7')
   if(!proof&&i===shots.length-1)common.push('fade=t=out:start_frame='+(shot.frames-14)+':nb_frames=14')
   const graph='[0:v]'+common.join(',')+',split=2[clean][copy];[copy]'+creditLines(shot.minutes,hours).join(',')+'[credit]'
   const outputs=ids.flatMap(id=>['-map','['+id+']','-frames:v',String(shot.frames),'-an','-c:v','libx264',
@@ -91,7 +109,7 @@ for(const id of ids){
   const filename=exportDir+'/'+prefix+'-'+w+'x'+h+(id==='credit'?'-Showcase':'')+'.mp4'
   writeFileSync(work+'/'+id+'.txt',shots.map((_,i)=>"file '"+id+i+".mp4'").join('\n')+'\n')
   ffmpeg(['-f','concat','-safe','0','-i',work+'/'+id+'.txt','-i','tmp/reel/score.wav','-map','0:v:0','-map','1:a:0',
-    '-c:v','copy','-c:a','aac','-af','volume=6.5dB','-b:a','192k','-movflags','+faststart','-t',String(shots.reduce((n,s)=>n+s.frames,0)/24),filename])
+    '-c:v','copy','-c:a','aac','-af','volume=5.3dB','-b:a','192k','-movflags','+faststart','-t',String(shots.reduce((n,s)=>n+s.frames,0)/24),filename])
   const info=JSON.parse(execFileSync('ffprobe',['-v','error','-show_entries','stream=width,height,codec_name,nb_frames,duration,avg_frame_rate','-of','json',filename],{encoding:'utf8'}))
   const v=info.streams[0],a=info.streams[1]
   if(v.width!==w||v.height!==h||v.codec_name!=='h264'||a.codec_name!=='aac'||!proof&&(+v.nb_frames!==1440||Math.abs(+v.duration-60)>.003||Math.abs(+a.duration-60)>.05))throw new Error(JSON.stringify(info))

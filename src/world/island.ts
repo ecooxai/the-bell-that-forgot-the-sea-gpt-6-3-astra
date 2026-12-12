@@ -26,7 +26,9 @@ function cutaway(){
     coverage=min(coverage,visible)
   }
   const dither=fract(dot(floor(screenCoordinate.xy),vec2(.75487766,.56984029)))
-  mat.maskNode=coverage.greaterThan(dither)
+  // Even if the actor touches an obstacle, retain its low footprint.
+  const base=smoothstep(-.229,-.068,positionWorld.y.negate())
+  mat.maskNode=max(coverage,base).greaterThan(dither)
   return {mat,targets}
 }
 
@@ -57,7 +59,7 @@ export class Island {
             for(const s of [-1,1])pot(a,s*1.336,1.986,j+s+32)
             break
           case 'stall':
-            stall(a,j);pot(a,-1.235,.749,j*21)
+            stall(a,o.x>0?1:0);pot(a,-1.235,.749,j*21)
             break
           case 'wind': {
             mill(a)

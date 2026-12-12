@@ -8,6 +8,7 @@ Original 3D anime party adventure. Keep code, geometry, art, sound and story ori
 - src/types.ts is the shared contract. Coordinate any changes with the other systems.
 - src/world, src/world.ts, src/maps.ts and src/renderer.ts own the visual scene and renderer.
 - src/main.ts and src/shell own initialization, camera, title, settings and synthesized sound.
+- src/gallery.ts and gallery.html provide the separate animated GLB gallery. Source generators live under tools and public/media is a generated directory.
 - tools contains measurement, testing and delivery scripts. See agent/continue.md and agent/status.md for handoff.
 
 ## Working conventions
@@ -17,3 +18,10 @@ Use Node 22.22 or newer and npm ci. Start npm run dev and open http://127.0.0.1:
 WebGPU is the default. Check explicit player consent for WebGL and avoid silent fallback. The initial renderer resolution is 900 by 1200 with CSS dimensions halved when the viewport width is under 900. Test both orientations. Keep the player save when switching graphics. Check load and different endings after save migrations. Archive previous agent/status.md and agent/continue.md in agent/archive before a new session.
 
 Reserve the shared GPU for one test at a time with flock -w 180 tmp/gpu.lock node tools/measure.mjs NAME COMMAND ARGS. For npm test use flock -w 180 tmp/gpu.lock npm test. Avoid overlapping other project browser jobs. Keep the lock outside the measurement so waiting is excluded from test duration.
+
+
+## Release checks
+
+Keep light-weight source metadata in agent/evidence. The source branch is gpt-6.3-astra-legendary-rpg. Static output and generated media belong on the separate gh-pages branch. Source builds use a clean snapshot and copies of the corresponding media. Rebuild GLB animation exports and the gallery cache key after character motion changes. Keep credited and clean variants distinct. Check the public revision, download hashes and clips with tools/verify-pages.sh and tools/verify-media.mjs. Only publish to an authorized destination.
+
+Exercise the campaign, navigation and migration tests plus appropriate browser checks. Review the optional island camera, first-contact spell targets, dialogue close-ups and the explicit backend failure paths on small and large layouts. The camera and renderer diagnostics in the development server are excluded from production. Keep scores scoped to the revision and route actually assessed.

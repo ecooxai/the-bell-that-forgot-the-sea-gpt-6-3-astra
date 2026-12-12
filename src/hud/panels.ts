@@ -1,8 +1,9 @@
+import {unitLabel} from './foeNames'
 import type {Game} from '../game'
 import type {Hero,Unit,Formation,Difficulty,Order} from '../types'
 import {MAPS} from '../maps'
 import {afterword} from '../game/chapters'
-import {DIFFICULTIES,PROFILES,hasSeals,hasHarmony} from '../game/encounters'
+import {DIFFICULTIES,PROFILES,hasSeals,hasHarmony,priority,linkWard} from '../game/encounters'
 import {COLORS,PARTY,NAMES,ROLES,MASTERIES,nextXP,armor,effectList,relic,heroSkills,skillById,PROP_NAMES} from '../game/codex'
 import {icon,esc,button,chip} from './glyph'
 
@@ -23,6 +24,10 @@ const condition=(g:Game,u:Unit)=>{
   const effects=effectList(u)
   if(u.kind==='warden'&&hasSeals(g.state))effects.push('Brass seals · 65% damage reduction')
   if(hasHarmony(g.state,u))effects.push('Duet')
+  const ward=linkWard(g.state,u)
+  if(ward)effects.push('Linked · '+percent(ward)+' damage reduction')
+  const cast=g.state.hazards.find(h=>h.owner===u.id)
+  if(cast)effects.push(u.intent+' · '+cast.left.toFixed(1)+'s')
   if(u.orders[0]?.kind==='hold')effects.push('Holding · 15% damage reduction')
   return effects.join(' · ')||'Clear'
 }
@@ -57,8 +62,8 @@ function ending(g:Game){
 }
 function defeat(g:Game){
   return box(subtitle('The tide returns')+'<h2>The party fell</h2>'+
-    '<p>Retry from first contact. Orders can be changed before you resume.</p>'+
-    note(hasSeals(g.state)?'Break the floating Brass seals first. They block 65% of damage to the Keeper. Tap the enemy panel to target either seal.':g.state.area===2?'Spread out at the second toll. A barrier can soften the blast, or interrupt it with Bellbreaker.':'Glass Rain marks groups. Follow with Crosswind to rupture their marks. Use tide tea to bring a fallen ally back.')+
+    '<p>Retry with time paused. Change your orders or choose Story in Orders. Last checkpoint takes you back before the fight.</p>'+
+    note(priority(g.state)?.detail??(hasSeals(g.state)?'Break both Brass seals first. They block 65% of damage to the Keeper. Tap the enemy panel to target either seal.':g.state.area===2?'Spread out at the second toll. A barrier can soften the blast, or interrupt it with Bellbreaker.':'Glass Rain marks groups. Follow with Crosswind to rupture their marks. Use tide tea to bring a fallen ally back.'))+
     '<div class="ao-actions">'+chip('retry','Retry encounter','target','ao-primary')+chip('loadslot:auto','Last checkpoint','save')+chip('exit','Title','menu')+'</div>')
 }
 function buildMap(g:Game){
@@ -67,7 +72,7 @@ function buildMap(g:Game){
   const objects=[
     ...s.props.filter(p=>p.active&&(p.kind!=='crane'||s.story.flags['seen_'+p.id]||
       (p.id==='watchPost'?s.story.flags.dispatch:s.story.flags.watchFound))).map(p=>({id:p.id,x:p.x,z:p.z,title:PROP_NAMES[p.id],color:p.kind==='gate'?'#40888c':'#af873f',type:'object'})),
-    ...s.units.filter(p=>p.hp>0).map(p=>({id:p.id,x:p.x,z:p.z,title:p.name,color:p.faction==='foe'?'#ce584d':p.faction==='friend'?'#ae7933':COLORS[p.kind],type:p.faction}))]
+    ...s.units.filter(p=>p.hp>0).map(p=>({id:p.id,x:p.x,z:p.z,title:unitLabel(p),color:p.faction==='foe'?'#ce584d':p.faction==='friend'?'#ae7933':COLORS[p.kind],type:p.faction}))]
   const dots=objects.map(o=>{
     const player=o.type==='party',active=o.id===q.id
     const a=player?'select:'+o.id:'route:'+o.id
@@ -145,12 +150,14 @@ function targets(m:PanelModel){
   const g=m.game,s=g.state,skill=skillById(m.activeSkill)
   let html=head('Choose a target',skill?skill.title:g.selected().map(u=>u.name).join(' · '))
   html+=note(skill?'Choose an enemy to aim '+skill.title+'.':'Choose a foe to focus attacks. The information button shows strengths and conditions.')
-  if(hasSeals(s))html+=note('Break both flying Brass seals first. Until then, the Keeper takes 65% less damage.')
+  const urgent=priority(s)
+  if(urgent)html+=note(urgent.detail)
+  if(hasSeals(s))html+=note('Break both Brass seals first. Until then, the Keeper takes 65% less damage.')
   for(const u of g.enemies(true).sort((a,b)=>Number(a.kind==='warden')-Number(b.kind==='warden'))){
     const cond=condition(g,u)
     const hp=u.hp+' / '+u.maxHp+' health'
-    html+='<div class="ao-foeRow">'+row('targetOrder:'+u.id,u.name,hp+(cond==='Clear'?'':' · '+cond),icon('target'),u.id===s.target||u.id==='b1'||u.id==='b2'?'ao-highlight':'')+
-      button('inspect:'+u.id,'Inspect '+u.name,icon('info'),'ao-round')+'</div>'
+    html+='<div class="ao-foeRow">'+row('targetOrder:'+u.id,unitLabel(u),hp+(cond==='Clear'?'':' · '+cond),icon('target'),u.id===s.target||u.id==='b1'||u.id==='b2'||u.id===urgent?.id?'ao-highlight':'')+
+      button('inspect:'+u.id,'Inspect '+unitLabel(u),icon('info'),'ao-round')+'</div>'
   }
   return html
 }
@@ -163,12 +170,13 @@ function inspect(g:Game,id:string){
     warden:'The second toll targets each ally. Spread apart. At the last toll the Keeper summons reinforcements.',
     ferry:'Ferryman of Kite Quay',scribe:'Keeper of the post office',...ROLES
   }
-  return head(u.name,u.faction==='foe'?'Hostile':'Ally')+statistics(g,u)+note(PROFILES[id]?.note??notes[u.kind])+
+  return head(unitLabel(u),u.faction==='foe'?'Hostile':'Ally')+statistics(g,u)+note(PROFILES[id]?.note??notes[u.kind])+
     line('Current action',u.intent||'Waiting')+
     (u.faction==='foe'?'<div class="ao-actions">'+chip('route:'+id,'Focus attacks','target','ao-primary')+'</div>':'')
 }
 function orderLabel(g:Game,o:Order){
-  const target=o.target?g.unit(o.target)?.name??PROP_NAMES[o.target]:''
+  const unit=o.target?g.unit(o.target):undefined
+  const target=unit?unitLabel(unit):o.target?PROP_NAMES[o.target]:''
   const place=Math.abs(Math.round(o.x))+(o.x<0?'W':'E')+' '+Math.abs(Math.round(o.z))+(o.z<0?'N':'S')
   if(o.kind==='spell'){
     const skill=skillById(o.spell!)
@@ -203,6 +211,7 @@ const pages:Record<string,[string,string][]> = {
   Travel:[
     ['Move','Tap the ground or use WASD. Tap a person, chest or gate to approach. F finds the nearest interaction.'],
     ['Party','Select a companion with 1, 2 or 3. Use 4 to move everyone. Shift-select to group allies.'],
+    ['View island','Press V or choose View island in the Journey menu. Drag to orbit. Tap or press Escape to return.'],
     ['Touch','Hold a toolbar button to read its description. Tap the enemy health panel to target an enemy even when it is off screen.'],
     ['Camera','Drag to orbit. Scroll or pinch to zoom. Drag with two fingers or the right mouse button to pan. Press C to follow again.'],
     ['Journey','M opens the map, J the journal, I the pack. The current goal at top left opens the journal. Tap a destination on the map to approach.'],
@@ -213,10 +222,12 @@ const pages:Record<string,[string,string][]> = {
     ['Arts','Use Q, E or R, then tap a foe, ally or spot. Homecoming can target a fallen party card. Focus refills over time.'],
     ['Tactics','Queue up to five actions with Shift or Queue. A queued attack strikes once before the next order. The last attack repeats.'],
     ['Hold','Hold ground attacks within reach and reduces damage taken by 15%. A new order releases Hold. Open Orders to change formation and automatic attacks.'],
-    ['Interrupt','Leave red circles before impact. Ren’s Bellbreaker interrupts an attack. Mio’s Aftertone can interrupt marked targets.'],
+    ['Interrupt','Leave red and violet circles before impact. Ren’s Bellbreaker stops a cast. Mio’s Aftertone interrupts a marked target.'],
+    ['Links','Stun the Mending light to strip the guard’s barrier. Stunning either linked lantern stops both blasts. Use the target panel to reach enemies outside the view.'],
+    ['Blue circles','Menders heal enemies inside. The Dead letter can also revive guards with its first pulse. Interrupt it or pull the guards out of the circle.'],
     ['Refrain','Charge Refrain by rupturing marks and interrupting attacks. At three charges tap Refrain or press B to restore health and focus to standing allies.'],
     ['Difficulty','Open Orders to choose Story, Voyage or Tactician. You can slow combat and turn on automatic pauses for heavy damage.'],
-    ['Combos','Glass Rain or Red Thread applies a mark. Use Crosswind to consume it for extra damage. Use tea to restore health and focus or revive.']
+    ['Combos','Mio’s Glass Rain and Nagi’s Red Thread mark foes. Nagi’s Crosswind consumes marks for extra damage. Use tea to restore health and focus or revive.']
   ],
   Records:[
     ['Save','Open the menu to save. Autosaves occur after encounters, choices and travel. Browser storage is local to this device.'],
@@ -237,7 +248,8 @@ function menu(m:PanelModel){
     chip('panel:inventory','Pack','bag'),chip('panel:orders','Orders','queue'),chip('panel:log','Events','log'),
     !s.combat?chip('camp','Camp','camp'):chip('panel:targets','Targets','target'),
     chip('panel:guide','How to play','info'),chip('settings','Settings','menu'),
-    chip('panel:save','Save','save'),chip('panel:load','Load','journal'),chip('panel:title','Title screen','arrow')
+    chip('panel:save','Save','save'),chip('panel:load','Load','journal'),chip('panel:title','Title screen','arrow'),
+    chip('vista','View island','map','ao-vista')
   ].join('')+'</div>'
   html+=note(m.game.sessionOnly?'Device storage unavailable. Your saves will last for this tab only.':'Time stands still while a page is open.')
   return html

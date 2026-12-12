@@ -93,7 +93,28 @@ export function wraith(a:Rig) {
 
 /** Hollow regalia. The halo indexes the stolen names as loose paper slips. */
 export function warden(a:Rig){
-  a.part('core','root',[0,1.52,0],()=>{
+  // When the armour falls away its empty heart and the last names
+  // remain. These move on their own joints in both the game and GLB.
+  a.part('remnant','root',[0,1.98,.42],()=>{
+    a.ring(brass,0,0,0,.292,.057,26)
+    a.ring(gold,0,0,.045,.286,.024,26)
+    a.ring(gold,0,0,-.045,.286,.024,26)
+    a.orb(lacquer,0,0,0,.247,.248,.107,15,.006)
+    for(const side of [-1,1]){
+      a.orb(ember,0,0,.091*side,.137,.177,.058,11)
+      a.orb(light,0,0,.141*side,.048,.127,.032,9)
+      a.lock(gold,[[side*.267,.073,0,.051],[side*.409,.156,.012,.056],[side*.547,.321,-.062,.006]],7,.005)
+      a.lock(brass,[[side*.283,.049,0,.043],[side*.408,.082,0,.041],[side*.506,.155,.016,.004]],7,.004)
+    }
+  })
+  for(let j=0;j<6;j++)a.part('name'+j,'root',[0,1.98,.42],()=>{
+    a.box(bone,0,0,0,.179,.373,.014)
+    a.box(lacquer,0,.129,0,.16,.06,.019)
+    a.box(voidInk,0,-.041,0,.021,.141,.021)
+    a.box(brass,.043,-.024,0,.019,.101,.021)
+  })
+  a.part('regalia','root',[0,0,0])
+  a.part('core','regalia',[0,1.52,0],()=>{
     a.loft(night,[[-.48,.376,.297],[-.181,.449,.302],[.072,.337,.261],[.32,.454,.321],[.751,.696,.442],[.937,.525,.391]],16,.012)
     a.loft(lacquer,[[-.247,.547,.405],[-.169,.491,.364],[.005,.442,.322]],12,.01)
     a.loft(gold,[[-.088,.484,.353],[-.027,.485,.356]],12)

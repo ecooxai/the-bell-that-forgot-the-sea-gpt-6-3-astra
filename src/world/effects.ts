@@ -2,6 +2,9 @@ import * as T from 'three/webgpu'
 import {attribute} from 'three/tsl'
 import type {FX, GameState} from '../types'
 import {PI,TAU} from './ink'
+import {isSeal} from '../game/encounters'
+import {MAPS} from '../maps'
+import {onCauseway} from './post'
 
 const swatches=new Map<string,T.Color>()
 function color(code:string) {
@@ -9,7 +12,7 @@ function color(code:string) {
   return swatches.get(code)!
 }
 const ink=color('#272544'),shine=color('#fff9de'), focus=color('#ffe788'),
-      danger=color('#ff503f'),tide=color('#75fbea'),rose=color('#ff8aaa')
+      danger=color('#ff503f'),tide=color('#75fbea'),violet=color('#b888ee')
 const tones:Record<string,T.Color>={nagi:color('#19decd'),ren:color('#9ab1ff'),mio:color('#ff955c')}
 const cap=24576
 
@@ -22,6 +25,10 @@ export class Effects {
   private material=new T.MeshBasicNodeMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,forceSinglePass:true})
   root=new T.Mesh(this.geometry,this.material)
   private n=0
+  private lastArea=-1
+  private lastTime=0
+  private lastStep=new Map<string,number>()
+  private wakes:{x:number,z:number,birth:number}[]=[]
   constructor(){
     this.geometry.setAttribute('position',this.pos)
     this.geometry.setAttribute('rgba',this.rgba)
@@ -143,17 +150,20 @@ export class Effects {
   /** Brass flows toward the Keeper only while a seal is intact. A low
    * catenary keeps both the line of fire and the party's faces readable. */
   private wardLinks(state:GameState){
-    const boss=state.units.find(u=>u.id==='kami')
-    if(!boss||boss.hp<=0)return
     const t=state.reducedMotion?0:state.time
     for(const u of state.units){
-      if(u.hp<=0||(u.id!=='b1'&&u.id!=='b2'))continue
+      const seal=isSeal(u),aegis=u.id==='e2',duet=u.id==='g2'||u.id==='t0'
+      if(u.hp<=0||(!seal&&!aegis&&!duet))continue
+      const target=seal?'kami':aegis?'e1':u.id==='g2'?'g3':'t3'
+      const boss=state.units.find(v=>v.id===target)
+      if(!boss||boss.hp<=0)continue
+      if(!seal&&(!u.active||u.stunned>0||duet&&(!boss.active||boss.stunned>0)))continue
       const x=u.x,z=u.z,dx=boss.x-x,dz=boss.z-z
       const length=Math.max(.001,Math.hypot(dx,dz))
       const px=dz/length,pz=-dx/length
       const n=Math.max(7,Math.min(26,Math.ceil(length*3)))
-      const y=(d:number)=>1.204+.493*d-.528*Math.sin(PI*d)
-      const bright=color('#ffa023')
+      const y=(d:number)=>1.204+(seal?.493:0)*d-(seal?.528:.34)*Math.sin(PI*d)
+      const bright=aegis?color('#29bcd4'):color('#ffa023'),accent=aegis?tide:focus
       for(let j=0;j<n;j++){
         const da=j/n,db=(j+1)/n
         const xa=x+da*dx,za=z+da*dz,xb=x+db*dx,zb=z+db*dz
@@ -167,13 +177,101 @@ export class Effects {
           this.point(xb-w*px,y(db)-h,zb-w*pz,c,a)
         }
       }
-      const count=Math.ceil(length/.672)
+      const count=Math.min(18,Math.ceil(length/.672))
       for(let j=0;j<count;j++){
-        const p=(j+t*1.823)%count/count
-        this.shard(x+dx*p,y(p),z+dz*p,.093,.142,focus,1)
+        const phase=(j+t*1.823)%count/count,p=duet&&j%2?1-phase:phase
+        this.shard(x+dx*p,y(p),z+dz*p,.093,.142,accent,1)
+      }
+      if(!seal){
+        if(aegis)this.ring(boss.x,.076,boss.z,.731,.03,accent,.915)
+        continue
       }
       this.ring(x,.076,z,.731,.03,focus,.915)
       this.teeth(x,z,.852,focus,.921,4,t*.347,.119)
+    }
+  }
+
+  /** Wind carries one signature material per island. Low-density, seeded
+   * paths avoid flicker, keep the tactical deck clear and stop on pause. */
+  private ambient(state:GameState){
+    const t=state.time
+    if(state.reducedMotion){this.wakes=[];return}
+    const map=MAPS[state.area]
+    if(this.lastArea!==state.area||t<this.lastTime){
+      this.wakes=[]
+      this.lastStep.clear()
+    }
+    this.lastArea=state.area;this.lastTime=t
+    if(state.area===0){
+      const petal=color('#ffaca7'),lit=color('#ffe2c6')
+      for(const o of map.obstacles)if(o.id==='plum'){
+        for(let j=0;j<25;j++){
+          const phase=t*(.131+.006*(j%7))+j*.383+o.x*.44
+          const p=phase-Math.floor(phase)
+          const x=o.x+2.81*Math.cos(j*8.47)+2.366*p+.331*Math.sin(phase*9.617)
+          const y=4.277*(1-p)+.076*Math.sin(j+phase*13.223)
+          const z=o.z+2.172*Math.sin(j*6.63)+1.91*p+.236*Math.sin(phase*7.14)
+          const f=t*3.7+j*.71,h=.042*Math.sin(f),w=.041+.021*Math.sin(j)
+          const alpha=Math.min(1,p*6,(1-p)*5)*.89
+          this.point(x-w,y-h,z,lit,alpha)
+          this.point(x+w*.186,y+.012,z+.033,petal,alpha)
+          this.point(x+w,y+h,z,petal,alpha)
+          this.point(x+w,y+h,z,petal,alpha)
+          this.point(x+w*.186,y+.012,z+.033,petal,alpha)
+          this.point(x,y-.025,z-.039,lit,alpha)
+        }
+      }
+    }else if(state.area===1){
+      for(let k=-2;k<=2;k++){
+        const x=k*6.92,top=11.59-Math.abs(k)*2.32
+        for(let j=0;j<12;j++){
+          const p=(t*(.245+.028*(j%4))+.311*j+.162*k)%1
+          const f=p<0?p+1:p
+          const y=top-f*(top+5.584),z=-32.56+f*1.223
+          const a=x+.288+.437*Math.sin(k*4.749+j*6.91)
+          const alpha=.782*Math.sin(Math.PI*f)
+          this.point(a-.042,y,z,shine,alpha)
+          this.point(a+.051,y,z,shine,alpha)
+          this.point(a,y+1.355,z-.098,shine,0)
+        }
+      }
+      for(const o of map.obstacles)if(o.id==='pool')for(let j=0;j<3;j++){
+        const p=(.51*t+.3333*j)%1
+        const r=(.282+p*.613)*o.r
+        this.ring(o.x,.15,o.z,r,.033,tide,.684*Math.sin(PI*p),j*.623+t*.19,2.76)
+      }
+    }else if(state.area===2){
+      const ember=color('#ffad4c')
+      for(const o of map.obstacles)if(o.id==='incense')for(let j=0;j<15;j++){
+        const p=(t*(.243+.018*(j%3))+j*.276)%1
+        const x=o.x+.469*Math.sin(t+j*2.341)+.739*p,z=o.z+.339*Math.cos(t+j*5.917)+.538*p
+        this.shard(x,1.484+p*2.681,z,.032,.077,ember,.884*Math.sin(PI*p),.024)
+      }
+    }else if(state.area===3){
+      const moon=color('#c8f7ff')
+      for(const o of map.obstacles)if(o.id==='tidepool'){
+        for(let j=0;j<12;j++){
+          const u=t*.198+j*2.391+o.z,r=o.r*(.315+.517*Math.sin(j*16.71))
+          const pulse=.5+.5*Math.cos(j+t*2.467)
+          this.shard(o.x+Math.cos(u)*r,.665+.354*Math.sin(t*1.35+o.x+j),o.z+Math.sin(u)*r,
+            .02+.009*pulse,.065,moon,.328+.644*pulse)
+        }
+      }
+      // Draw moving wakes only on submerged stone, never over the high planks.
+      for(const u of state.units){
+        if(u.faction!=='party'||u.hp<=0||u.anim!=='run'||onCauseway(u.x,u.z))continue
+        const last=this.lastStep.get(u.id)??-1
+        if(t-last<.225)continue
+        this.lastStep.set(u.id,t)
+        const side=this.wakes.length%2?-.121:.121
+        this.wakes.push({x:u.x+Math.cos(u.yaw)*side,z:u.z-Math.sin(u.yaw)*side,birth:t})
+      }
+      while(this.wakes.length&&this.wakes[0].birth<t-.745)this.wakes.shift()
+      for(const v of this.wakes){
+        const p=(t-v.birth)/.745,r=.083+.379*(1-(1-p)**2)
+        this.ring(v.x,.022,v.z,r,.014+.019*(1-p),moon,.64*(1-p),.289,4.669,.364*(1-p),0,0,22)
+        if(p<.57)this.ring(v.x,.021,v.z,r*.728,.013,tide,.39*(1-p/.57),4.19,2.984)
+      }
     }
   }
 
@@ -181,7 +279,7 @@ export class Effects {
     this.n=0
     const now=state.time
     for(const h of state.hazards){
-      const f=1-h.left/h.total, {x,z,r}=h,c=h.kind==='drain'?rose:danger
+      const f=1-h.left/h.total, {x,z,r}=h,c=h.kind==='mend'?tide:h.kind==='drain'?violet:danger
       const opacity=.243+.049*Math.sin(now*10)
       this.ring(x,.04,z,r,r,c,opacity+.086,0,TAU,opacity,0,0,60)
       this.ring(x,.055,z,r,.086,c,.93,0,TAU,.91,0,0,60)
@@ -227,8 +325,9 @@ export class Effects {
         }
       }
     }
-    if(state.area===2)this.wardLinks(state)
+    this.wardLinks(state)
     for(const f of state.fx)this.animate(f,now)
+    this.ambient(state)
     this.root.visible=this.n>0
     this.geometry.setDrawRange(0,Math.floor(this.n/3)*3)
     for(const attr of [this.pos,this.rgba]){

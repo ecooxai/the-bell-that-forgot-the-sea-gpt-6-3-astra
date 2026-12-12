@@ -1,5 +1,6 @@
 import type {GameState} from '../types'
 import {PROP_NAMES} from './codex'
+import {priority} from './encounters'
 export type Objective={text:string;detail:string;id:string}
 export interface Quest extends Objective {done:boolean;chapter:string}
 export function objective(s:GameState):Objective {
@@ -11,9 +12,11 @@ export function objective(s:GameState):Objective {
       detail:'While a Brass seal remains, the Keeper resists 65% of damage. Strike the two linked totems with steel first.',
       id:seals[0].id
     }
+    const urgent=priority(s)
+    if(urgent)return urgent
     const enemy=s.units.find(u=>u.id===s.target&&u.hp>0&&u.active)??s.units.find(u=>u.faction==='foe'&&u.hp>0&&u.active)
     return {text:enemy?.kind==='warden'?'Silence the Keeper':'Clear the echoes',id:enemy?.id??'',
-      detail:'Move out of red circles or interrupt with Bellbreaker. Glass Rain marks a group for Crosswind.'}
+      detail:'Leave red circles or use Ren’s Bellbreaker to interrupt. Mio’s Glass Rain marks foes for Nagi’s Crosswind.'}
   }
   if(s.area===0){
     if(!f.commission)return {text:'Meet the quay scribe',detail:'Take the undeliverable letter to Itsuki beside the market stall.',id:'itsuki'}

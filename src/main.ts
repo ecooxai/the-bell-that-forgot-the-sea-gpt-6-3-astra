@@ -1,3 +1,5 @@
+import {ITERATION} from './iteration'
+import {Panorama} from './shell/panorama'
 import {Arrival} from './shell/arrival'
 import {Scene} from 'three/webgpu'
 import {Game} from './game'
@@ -20,6 +22,7 @@ if(icon)icon.href='data:image/svg+xml,'+encodeURIComponent(crest.replaceAll('cur
 const debug=import.meta.env.DEV && params.get('debug')==='1'
 const rig=new Rig()
 const arrival=new Arrival(stage)
+const panorama=new Panorama(stage,leavePanorama)
 const game=new Game()
 const demo=new Game()
 // Stage the initial tableau separately. Returning to the menu never mutates a save.
@@ -43,7 +46,7 @@ if(debug){
   if(params.get('aa')==='off')prefs.antialias=false
 }
 
-type Mode='loading'|'error'|'settings'|'title'|'confirm'|'play'
+type Mode='loading'|'error'|'settings'|'title'|'confirm'|'play'|'panorama'
 let mode:Mode='loading'
 let inGame=false
 let ready=false
@@ -53,7 +56,7 @@ let generation=0
 const hud=new Hud(mount,game,{
   project:rig.project,unproject:rig.unproject,zoom:rig.zoom,rotate:rig.rotate,pan:rig.pan,follow:rig.follow,
   facing:rig.facing,resetCamera:rig.resetCamera,
-  openSettings,openTitle,changeTrack:sound.changeTrack,play:sound.play
+  openSettings,openTitle,viewIsland,changeTrack:sound.changeTrack,play:sound.play
 })
 hud.setActive(false)
 
@@ -67,7 +70,7 @@ if(debug) Object.assign(window,{aoi:screen})
 if(import.meta.env.DEV) {
   const badge=document.createElement('aside')
   badge.id='iteration'
-  badge.textContent='Iteration 05   ·   70/100'
+  badge.textContent=ITERATION
   stage.appendChild(badge)
 }
 function resize(){
@@ -82,6 +85,7 @@ function resize(){
   canvas.style.width=sw+'px';canvas.style.height=sh+'px'
   if(renderer&&(canvas.width!==w||canvas.height!==h))renderer.setSize(w,h,false)
   rig.resize(sw,sh,cw,ch)
+  if(mode==='panorama')panorama.resize(rig.camera)
   stage.classList.toggle('wide',cw/ch>1.16&&cw>=620)
   stage.classList.toggle('short',ch<520)
 }
@@ -89,10 +93,11 @@ resize()
 window.addEventListener('resize',resize)
 
 function show(next:Mode,html=''){
+  if(mode==='panorama')panorama.close()
   mode=next
   if(next!=='play')arrival.reset()
   stage.dataset.mode=mode
-  shell.hidden=next==='play'
+  shell.hidden=next==='play'||next==='panorama'
   shell.innerHTML=html
   hud.setActive(next==='play')
   if(!shell.hidden){
@@ -181,6 +186,7 @@ function openTitle(){
     <nav class="titleActions" aria-label="Main menu">
       <button id="play" class="primary" data-focus>${resume?(hasSession?'Resume':'Continue'):'Begin voyage'} <span aria-hidden="true">→</span></button>
       <div class="secondary">${resume?'<button id="fresh">New voyage</button>':''}<button id="options">Settings</button>
+      <a id="cast" href="./gallery.html" ${hasSession?'target="_blank" rel="noopener" aria-label="Character gallery, opens in a new tab"':'aria-label="Character gallery"'}>Gallery</a>
       <button id="mute">${prefs.music||prefs.sfx?'Sound on':'Sound off'}</button></div>
     </nav></div>`)
   action('play',()=>begin(hasSession?'resume':resume?'continue':'new'))
@@ -212,6 +218,19 @@ function begin(which:'new'|'resume'|'continue'){
   show('play')
   rig.update(game.state,0,false,!prefs.motion)
   hud.render(0)
+}
+function viewIsland(){
+  if(mode!=='play'||game.busy)return
+  show('panorama')
+  panorama.open(rig.camera,game.state,prefs.motion)
+  sound.play('page')
+}
+function leavePanorama(){
+  if(mode!=='panorama')return
+  show('play')
+  render(0)
+  last=performance.now()
+  sound.play('tap')
 }
 function closeSettings(){
   sound.volume(prefs.music,prefs.sfx)
@@ -290,6 +309,13 @@ let lastDialogue:object|null=null
 let lastSize=''
 function frame(dt:number){
   if(!ready)return
+  if(mode==='panorama'){
+    const view=panorama.view(game.state,dt)
+    world.update(view,dt,panorama.camera)
+    panorama.depth(scene.fog)
+    renderer?.render(scene,panorama.camera)
+    return
+  }
   if(mode==='play'){
     if(!arrival.pending)game.advance(dt)
     const s=game.state
@@ -299,13 +325,12 @@ function frame(dt:number){
     demo.state.time+=dt
     for(const u of demo.state.units)u.animTime+=dt
   }
-  rig.conversation.enabled=prefs.closeups
-  rig.update(inGame?game.state:demo.state,dt,!inGame,!prefs.motion)
-  render(dt)
-  if(mode==='play'){
+  const dialogue=mode==='play'?game.state.dialogue:null
+  // Measure new text before choosing a shot, including the first frame.
+  // During ordinary play update projected labels after the camera moves.
+  if(dialogue){
     hud.render(dt)
-    const dialogue=inGame?game.state.dialogue:null
-    if(dialogue&&(lastDialogue!==dialogue||lastSize!==innerWidth+'x'+innerHeight)){
+    if(lastDialogue!==dialogue||lastSize!==innerWidth+'x'+innerHeight){
       const sheet=mount.querySelector<HTMLElement>('.ao-dialogue')
       if(sheet){
         const area=mount.getBoundingClientRect()
@@ -313,7 +338,13 @@ function frame(dt:number){
         lastSize=innerWidth+'x'+innerHeight
         lastDialogue=dialogue
       }
-    }else if(!dialogue)lastDialogue=null
+    }
+  }else lastDialogue=null
+  rig.conversation.enabled=prefs.closeups
+  rig.update(inGame?game.state:demo.state,dt,!inGame,!prefs.motion)
+  render(dt)
+  if(mode==='play'){
+    if(!dialogue)hud.render(dt)
     sound.finale(game.state.ending,game.state.endingTime,game.state.afterword)
     arrival.reveal()
   }

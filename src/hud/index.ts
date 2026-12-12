@@ -194,6 +194,7 @@ export class Hud{
       case 'camp':this.closePage();g.camp();break
       case 'talk':this.closePage();g.talk(arg as Hero);break
       case 'back':this.back();break
+      case 'vista':this.closePage();this.hooks.viewIsland?.();break
       case 'settings':this.closePage();this.hooks.openSettings();break
       case 'exit':this.closePage();this.hooks.openTitle();break
       case 'retry':g.retry();break
@@ -280,6 +281,7 @@ export class Hud{
       return
     }
     if(g.busy)return
+    if(key==='KeyV'&&(!this.panel||this.panel==='menu')){e.preventDefault();this.action('vista');return}
     if(key==='Escape'){
       e.preventDefault()
       if(this.panel)this.back()

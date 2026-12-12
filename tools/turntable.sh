@@ -9,7 +9,7 @@ name="$MODEL_OUT/Aoi-Turntable-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS"
 mkdir -p "$d"
 if [[ "${1:-}" != "encode" ]]; then
   for a in 0 120 240 360; do
-    START="$a" END=$((a+120)) flock -w 180 tmp/gpu.lock node tools/measure.mjs "turntable-$a" node tools/models.mjs film
+    START="$a" END=$((a+120)) flock -w 720 tmp/gpu.lock node tools/measure.mjs "turntable-$a" node tools/models.mjs film
   done
 fi
 node tools/measure.mjs turntable-encode ffmpeg -hide_banner -v error -y -filter_threads 2 -filter_complex_threads 2 \

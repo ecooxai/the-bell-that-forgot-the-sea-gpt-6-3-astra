@@ -32,12 +32,13 @@ try{
     passage('belfry',10,12.1)
     passage('walk',12.1,24.85)
     passage('ending',25,29.77,18)
-    passage('quay',30,37.16,48)
-    passage('battle',37.25,44.66)
-    passage('boss',44.7,51.3)
-    passage('ending',51.4,58.9,72)
+    passage('quay',30,36.35,48)
+    passage('battle',36.5,43.36)
+    passage('post',43.5,46.93)
+    passage('boss',47,52.36)
+    passage('sails',52.5,58.86)
     for(const [name,time] of [['gate',0],['page',10],['page',12],['rank',24.95],['gate',30],
-      ['pause',37.15],['magic',39.4],['shield',42.27],['danger',44.7],['gate',51.4],['victory',57.3]]){
+      ['pause',36.5],['magic',38.55],['shield',40.05],['gate',43.5],['danger',47],['gate',52.5],['victory',57.5]]){
       events.push({time,play:()=>band.cue(name,time)})
     }
     events.sort((a,b)=>a.time-b.time)

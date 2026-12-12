@@ -1,0 +1,121 @@
+/**
+ * Normal-clock test from a clean browser, through visible controls only.
+ * The optional URL must be a public or local build without diagnostic flags.
+ * The first east attempt intentionally ignores the Mending light.
+ */
+import {browser} from './chromium.mjs'
+import assert from 'node:assert/strict'
+import {mkdirSync} from 'node:fs'
+const url=process.env.URL||'http://127.0.0.1:5173/'
+assert(!new URL(url).search)
+const dir='tmp/ward-ui'
+mkdirSync(dir,{recursive:true})
+const b=await browser()
+const p=await b.newPage({viewport:{width:900,height:1200},hasTouch:true})
+const start=Date.now(),errors=[]
+const t=()=>+((Date.now()-start)/1000).toFixed(2)
+const log=(...args)=>console.log(t(),...args)
+p.setDefaultTimeout(10000)
+p.on('pageerror',e=>errors.push(e.message))
+p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))})
+const act=id=>p.locator('button[data-act="'+id+'"]:visible').first()
+const tap=id=>act(id).tap()
+const shot=id=>p.locator('#stage').screenshot({path:dir+'/'+id+'.png'})
+const battle=p.locator('.ao-inBattle:visible').first()
+const party=()=>p.locator('.ao-pname small').allTextContents()
+const battleEnd=()=>battle.waitFor({state:'hidden',timeout:105000})
+const route=async id=>{
+  await tap('all');await tap('panel:map');await tap('route:'+id)
+  await p.locator('.ao-speaker:visible,.ao-inBattle:visible').first().waitFor({timeout:24000})
+  log('Reached',id,(await p.locator('.ao-goal').allTextContents()).join(' '),await party())
+}
+const pick=async(...choices)=>{for(const n of choices)await tap('choose:'+(n-1))}
+const target=async id=>{await tap('panel:targets');await tap('targetOrder:'+id)}
+const art=async(hero,id,foe)=>{
+  await tap('select:'+hero)
+  const btn=act('skill:'+id)
+  assert(!(await btn.getAttribute('class')).includes('is-muted'),'Unavailable '+id)
+  await btn.tap()
+  if(foe)await target(foe)
+}
+async function orders(foe){
+  await tap('all')
+  await target(foe)
+  await art('mio','rain',foe)
+  await art('ren','oath')
+  await art('nagi','thread',foe)
+  await tap('queue')
+  await art('nagi','gale',foe)
+  await art('ren','clapper',foe)
+  await tap('queue')
+  await tap('panel:orders')
+  const list=await p.locator('.ao-sheet .ao-line').allTextContents()
+  log('Orders',list)
+  assert(['Glass Rain','Hold Fast','Bellbreaker','Red Thread','Crosswind'].every(a=>list.join(' ').includes(a)))
+  await tap('back');await tap('all')
+}
+try{
+  await p.goto(url,{waitUntil:'domcontentloaded',timeout:35000})
+  await p.locator('#play').waitFor({timeout:35000})
+  await p.tap('#play')
+  await p.locator('.ao-hud:visible').waitFor()
+  await tap('panel:orders')
+  assert.match(await p.locator('.ao-sheet').innerText(),/Voyage/)
+  await tap('back')
+  await route('itsuki');await pick(1,1,1,1)
+  await route('ume');await pick(1,1)
+  await route('ledger');await battle.waitFor()
+  await tap('pause');await battleEnd()
+  assert(!(await act('retry').count()))
+  await route('ledger');await pick(1,1)
+  await route('ume');await pick(1,3)
+  await route('toGarden');await pick(1)
+  await route('reedEast');await battle.waitFor()
+  await p.waitForTimeout(700)
+  assert.match(await p.locator('.ao-goal').innerText(),/Mending light/)
+  const initial=await party()
+  await shot('linked')
+  await tap('panel:targets')
+  const list=await p.locator('.ao-sheet').innerText()
+  log('Telegraph',list.replaceAll('\n',' '))
+  assert.match(list,/80% damage reduction/)
+  assert.match(list,/Mending pulse/)
+  await shot('target-list')
+  await tap('back')
+  await orders('e1')
+  await shot('plan')
+  await tap('pause')
+  const blind=t()
+  await p.waitForTimeout(5700)
+  log('Linked guard still standing',await p.locator('.ao-target').allTextContents(),await party())
+  assert(await battle.count())
+  await shot('guard-still-linked')
+  await act('retry').waitFor({timeout:105000})
+  log('Defeat after',+(t()-blind).toFixed(2),'seconds of resumed time')
+  await shot('defeat')
+  await tap('retry');await battle.waitFor()
+  assert.deepEqual(await party(),initial)
+  assert.match(await p.locator('.ao-clock').innerText(),/tactical/i)
+  await tap('panel:targets')
+  assert.equal(await p.locator('.ao-sheet').innerText(),list)
+  await tap('back')
+  await orders('e2')
+  await shot('counter')
+  await tap('pause')
+  const smart=t()
+  await p.waitForTimeout(3800)
+  log('After breaking the link',await p.locator('.ao-target').allTextContents(),await party())
+  await shot('broken')
+  await battleEnd()
+  assert.equal(await act('retry').count(),0)
+  log('Victory after',+(t()-smart).toFixed(2),'seconds of resumed time',await party())
+  await route('reedEast')
+  assert(await p.locator('.ao-speaker:visible').count())
+  await shot('at-reed')
+  assert.deepEqual(errors,[])
+  log('PASS fresh normal-clock Voyage · guard-first defeat, paused retry, light-first win and reed reached')
+}catch(e){
+  console.error(String(e.stack).slice(0,1000),errors.slice(0,3))
+  await shot('failure').catch(()=>{})
+  process.exitCode=1
+}finally{await b.close()}

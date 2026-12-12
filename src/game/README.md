@@ -23,6 +23,20 @@ Each hero can queue five commands. Holding ground keeps an ally in place and red
 
 Use Glass Rain to mark a group and Crosswind to break the marks. Use Bellbreaker on a caster during a warning. Aftertone interrupts a marked foe. A timed interruption or a broken mark contributes toward Refrain, which restores standing party members. Basic attacks differ by damage type. Inspect the target to see its resistances. When an enemy is outside the view, the enemy panel can still target it.
 
+## Encounter decisions
+
+Time stops at first contact by default, including any warning already on the ground. Open the enemy panel or the offscreen Target list button to aim an art. Inspect a foe to read the effect of its current link. Change difficulty in Orders, including while paused after a retry. Last checkpoint returns to the previous exploration save.
+
+| Crossing | Threat | Response |
+| --- | --- | --- |
+| Kite Quay | A compact group of husks | Open with Glass Rain and Crosswind. |
+| West reed | Hush drains focus and slows the rear ally. The hunter pursues a distant target. | Move out of the violet circle. Use Hold Fast when the hunter is close to Ren. |
+| East reed | The Mending light projects a cyan link to the Mooring guard. The guard absorbs 80% of damage on Voyage and Tactician, or 32% on Story. | Stun the light with Bellbreaker or a marked Aftertone to temporarily cut the link and strip the barrier. Destroy the light to stop it returning. |
+| North crossing and ferrymen | A gold link joins two lanterns. The pair shields front-line guards and opens with two overlapping blasts. | Stun or defeat either voice before impact. Moving the party out of both circles also prevents the opening damage. |
+| Lower Post | The Wax light marks the floor near the Post warden. Stamped allies take 25% extra damage. | Use ranged attacks outside the stamp or stop the Wax light. |
+| Upper Post | The Dead letter’s first blue pulse can bring back guards who fell inside the ring. | Interrupt the Dead letter or pull guards away from the ring. Later pulses only heal the living. Experience is paid once at victory. |
+| Hollow Belfry | Two Brass seals reduce damage to the Keeper by 65%. The second toll targets every party member. | Use the enemy panel to focus one seal at a time, then spread out or interrupt the Keeper. |
+
 ## Module boundaries
 
 | Module | Responsibility |
@@ -51,10 +65,11 @@ The browser stores progress locally on the current origin. A changed domain, bro
 
 ## Test commands
 
-Run from the repository root with dependencies installed. The legacy-save test requires the original release commit in the checkout history. It extracts the published source only to a disposable folder inside this project.
+Run from the repository root with dependencies installed. The save tests require the initial release and release 05 commits in the checkout history. The commands extract this project’s own previous source snapshots into disposable folders.
 
 ~~~bash
-mkdir -p tmp/legacy
+mkdir -p tmp/legacy tmp/release05-gameplay
+git archive f1ef8e65e0c7903ac8275b3791f85c134f524217 src/game src/maps.ts src/types.ts | tar -x -C tmp/release05-gameplay
 git archive 6781f90d83355182a5da36d1a8be9226108b4666 src/game src/maps.ts src/types.ts | tar -x -C tmp/legacy
 npm run check
 node tools/measure.mjs navigation node --import tsx tools/verify-navigation.ts
@@ -63,10 +78,14 @@ node tools/measure.mjs crossings node --import tsx tools/verify-crossings.ts
 node tools/measure.mjs balance node --import tsx tools/verify-balance.ts
 node tools/measure.mjs saves node --import tsx tools/verify-saves.ts
 node tools/measure.mjs tactics node --import tsx tools/verify-tactics.ts
+node tools/measure.mjs encounterRules node --import tsx tools/verify-counters.ts
+node tools/measure.mjs channelSaves node --import tsx tools/verify-encounter-saves.ts
 node tools/measure.mjs camera node --import tsx tools/verify-camera.ts
 ~~~
 
 The campaign simulation uses public Game commands and writes serialized end-of-route save fixtures in tmp/ending-fixtures. The alternate crossings test covers all formations, both peaceful rewards, a one-verse crossing, a deferred rescue and a return visit. A seventh crossing route fights the sentries before finding the orders. It checks the memorial dialogue and one-time reward on return. The balance test creates controlled encounter fixtures to compare three command strategies. The tactics test isolates a single opponent and exercises frozen timers, command ordering, resource limits, interrupt timing, save and reload during a cast, revival, tea and Refrain. These tests use a deterministic simulation clock. They do not estimate human reading or first-play duration.
+
+The counters test compares the same five opening arts aimed at different roles. These controlled fights continue on automatic basic attacks without further orders. Separate assertions check movement, interception, retargeting six seconds into a failed approach, interrupts and revival. The prepared party can have different equipment and rank for different crossings. Each comparison holds equipment and rank fixed for the two plans. The channel-save test checks that a paused cast and a later stun both survive reload. It also loads an in-progress release 05 fight without restarting contact.
 
 For browser checks start the development server on port 5173 separately. The tools use Chromium and an opt-in local development interface for deterministic clock stepping. The ending test requires the campaign fixtures. The alternate mobile test discovers the folded dispatch through the map and a physical interaction. Only one heavy browser process should hold the shared test lock at a time on the development host.
 
@@ -74,9 +93,18 @@ For browser checks start the development server on port 5173 separately. The too
 flock -w 180 tmp/gpu.lock node tools/measure.mjs gameplayUI node tools/verify-hud.mjs
 flock -w 180 tmp/gpu.lock node tools/measure.mjs compactCombat node tools/verify-layout.mjs
 flock -w 180 tmp/gpu.lock node tools/measure.mjs mobileRoute node tools/verify-mobile.mjs
+WARD=1 flock -w 180 tmp/gpu.lock node tools/measure.mjs wardMobile node tools/verify-mobile.mjs
 WATCH=1 flock -w 180 tmp/gpu.lock node tools/measure.mjs mobileDispatch node tools/verify-mobile.mjs
 flock -w 180 tmp/gpu.lock node tools/measure.mjs tableaux node tools/verify-epilogues.mjs
 ~~~
+
+For a **normal-clock** test, run the following with a WebGPU-capable Chromium session. It starts from a clean profile and uses only visible controls. The default address is the local development server. Set URL to a different build without query parameters to repeat there.
+
+~~~bash
+flock -w 180 tmp/gpu.lock node tools/measure.mjs wardUI node tools/verify-ward-ui.mjs
+~~~
+
+The normal-clock route deliberately targets the protected guard until defeat. Retry restores the contact. It then directs the same five arts at the Mending light, with no equipment or difficulty change. The 2026-12-12 development run reached defeat after 38.11 seconds of resumed time and then won in 11.39 seconds with 115, 179 and 57 health. The whole test process took 133.007 seconds, including browser launch, Quay traversal, command entry and screenshots. Host load, rendering and input latency affect wall time. This result describes one automated run.
 
 The host can select an explicit WebGL development renderer with BACKEND=webgl. Independent release walkthroughs are documented in agent/reviews. They exercise the public build without time stepping. Logs in tmp/measure contain command runtimes and one-second host samples. Browser checks are Chromium emulation and do not certify physical phones, other engines, keyboard-only navigation, assistive technologies or sustained performance on other hardware.
 

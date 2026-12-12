@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import {Ink, type P, PI, TAU, seeded} from './ink'
 import {lantern, plaster, slate, lacquer, timber, brass, gold, porcelain, bell} from './architecture'
 import {grass} from './gardens'
+import {ferrySteps} from './ferrySteps'
 import {rim} from './ground'
 
 /** Distant trees are asymmetrical, with the upwind side flattened by the sea. */
@@ -128,7 +129,7 @@ function dock(a:Ink,x:number,z:number,yaw:number,len:number,wide:number,broken=f
       const h=-.3-.123*Math.min(4,j)
       a.box(j%2?'#ad7154':'#bc835a',broken?.11*Math.sin(j):0,h,j*.493,wide-.091*Math.cos(j),.211,.465)
       if(j%4===0||j===len-1)for(const s of [-1,1]){
-        a.stick('#533e43',[s*(wide*.5-.078),-4.116,j*.493],[s*(wide*.5-.078),h+.653,j*.493],.119,.113,7)
+        a.stick('#533e43',[s*(wide*.5-.078),-7.412,j*.493],[s*(wide*.5-.078),h+.653,j*.493],.119,.113,7)
         a.stick(brass,[s*(wide*.5-.078),h+.478,j*.493],[s*(wide*.5-.078),h+.573,j*.493],.147,.148,7)
       }
     }
@@ -154,15 +155,16 @@ function garland(a:Ink,p:P,q:P,seed:number){
 }
 
 function wharf(a:Ink){
+  ferrySteps(a)
   dock(a,-14.53,8.12,-PI*.5,15,2.83)
   dock(a,14.55,3.166,PI*.5,14,2.44)
   dock(a,14.55,-6.727,PI*.5,8,3.45)
   dock(a,6.47,-16.533,PI,13,2.37)
   dock(a,-5.214,16.554,0,10,4.19)
-  dock(a,8.811,16.554,0,8,2.14)
+  dock(a,10.542,16.554,0,7,2.14)
   for(const s of [-1,1]){
     const x=16.29*s,z=6.22*s
-    a.stick(slate,[x,-1.319,z],[x,5.471,z],.092,.081,8)
+    a.stick(slate,[x,-7.234,z],[x,5.471,z],.092,.081,8)
     a.orb(brass,x,5.572,z,.137,.147,.137,8)
     for(let j=0;j<3;j++){
       const y=5.317-.528*j
@@ -172,7 +174,7 @@ function wharf(a:Ink){
   }
   garland(a,[-12.41,3.524,1.204],[-10.41,5.188,-6.697],5)
   garland(a,[10.19,4.119,-10.441],[14.89,3.76,-4.717],6)
-  a.stick(slate,[14.89,-1.241,-4.717],[14.89,3.947,-4.717],.111,.08,6)
+  a.stick(slate,[14.89,-7.226,-4.717],[14.89,3.947,-4.717],.111,.08,6)
   for(const s of [-1,1]) {
     const x=s*8.079
     a.at([x,-.847,-17.431],s*.079,()=>{

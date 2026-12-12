@@ -131,7 +131,7 @@ export function steer(area:number,u:Unit,goal:Point,speed:number,dt:number){
     point=list[0]
   }
   const d=distance(u,point)
-  if(d<.001){ paths.delete(u);return false }
+  if(d<1e-8){ paths.delete(u);return false }
   const k=Math.min(1,speed*dt/d)
   u.yaw=Math.atan2(point.x-u.x,point.z-u.z)
   u.x+=(point.x-u.x)*k

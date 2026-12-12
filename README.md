@@ -8,15 +8,25 @@ This is a browser party RPG with real-time combat and tactical pause. One self-c
 
 Choose **Begin voyage** and speak with Itsuki, the scribe in blue. Select one traveler with 1, 2 or 3, or the whole party with 4. Tap the ground to move. Drag to orbit the camera. Press Space or tap Pause to study enemy intentions. Choose an art, choose its target and resume. The map can route the party to people and landmarks. The log keeps the next objective available.
 
+## Explore the islands
+
+Open **View island** from the Journey menu or press **V**. Drag or use the arrow keys to orbit the real region. Turn the wheel to zoom. Tap once, use Return or press Escape to restore the tactical camera. An orbit drag never issues an order. The game clock, selection, orders and previous pause state stay intact. With camera motion turned off, the view stays still until you move it.
+
+At first contact, Mio’s Glass Rain marks groups for Nagi’s Crosswind. Ren’s Hold Fast can draw a hunter away from a vulnerable ally. Target names include stable letters when several enemies look alike. An arrow during tactical pause opens the target list when an active foe is off screen.
+
 ## Download the cast
+
+[Open the interactive cast gallery](https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/gallery.html) · [Watch the 20-second turntable](https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/models/Aoi-Turntable-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-Showcase.mp4?rev=i06) · [Ten recorded milestones with credits and time metadata](https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/Aoi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-Milestones.zip)
+
+The gallery supports orbit, zoom, a motion scrubber and six animation clips per character. The four downloads include an armature and clips for idle, run, attack, cast, hurt and fall.
 
 Each character is available as an original procedural GLB. The cast showcase includes creator credits. The game itself uses its own live skinned meshes and procedural animation.
 
-- [Nagi](https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/models/Aoi-Nagi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS.glb)
-- [Ren](https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/models/Aoi-Ren-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS.glb)
-- [Mio](https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/models/Aoi-Mio-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS.glb)
-- [The Keeper](https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/models/Aoi-Keeper-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS.glb)
-- [Cast showcase](https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/models/Aoi-Cast-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-Showcase.glb)
+- [Nagi](https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/models/Aoi-Nagi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS.glb?rev=i06)
+- [Ren](https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/models/Aoi-Ren-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS.glb?rev=i06)
+- [Mio](https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/models/Aoi-Mio-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS.glb?rev=i06)
+- [The Keeper](https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/models/Aoi-Keeper-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS.glb?rev=i06)
+- [Cast showcase](https://ecooxai.github.io/the-bell-that-forgot-the-sea-gpt-6-3-astra/media/models/Aoi-Cast-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-Showcase.glb?rev=i06)
 
 ## Run locally
 
@@ -32,6 +42,10 @@ The drawing buffer is initially 900 × 1200. The CSS canvas has the same dimensi
 - The browser harness uses Playwright Core and an installed Chromium. Supply `CHROME_PATH` if necessary. The Linux development host uses the Intel Vulkan driver by default. Select `GPU=nvidia` for the tested NVIDIA WebGL path.
 
 For reproduced CPU tests run `node tools/measure.mjs campaign node --import tsx tools/verify-campaign.ts`. Reserve the GPU with `flock -w 180 tmp/gpu.lock` on shared Linux systems before launching any renderer test. For a deployed site, set URL before running npm test. Development instrumentation is excluded from the production build.
+
+## Build the optional gallery assets
+
+Git tracks the model generators and the game source. Large generated media files live in the static Pages deployment. For a complete local gallery after a fresh clone, copy the published files under media/models into public/media/models with the same filenames. You can also regenerate the cast from the checked-in geometry and animation sources using the model tools. The game constructs all actors and scenery directly and works without those optional downloads.
 
 ## Creation
 

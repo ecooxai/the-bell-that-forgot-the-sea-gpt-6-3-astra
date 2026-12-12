@@ -25,6 +25,18 @@ for(const [i,m] of MAPS.entries()){
   }
 }
 console.log('PASS · '+count+' continuous routes · '+corners+' clipped corners · all maps and heroes')
+// Ren must reach the exact grid corner around this circular garden ruin.
+// Stopping less than a millimetre short can still block the next segment.
+{
+  const ren=makeUnit({kind:'ren',id:'ren',x:7.024707805626012,z:-10.357854374295874},1)
+  const target=resolve(1,{x:17.954517748206854,z:-8.718576626852155},ren.r)
+  for(let n=0;n<200&&distance(ren,target)>.22;n++){
+    assert(steer(1,ren,target,ren.speed,1/30),'stopped short of the tangent waypoint')
+    assert(valid(1,ren,ren.r))
+  }
+  assert(distance(ren,target)<=.22)
+  console.log('PASS · clipped command around northeast garden ruin')
+}
 const game=new Game()
 const step=(n:number)=>{for(let i=0;i<n;i++)game.advance(1/30)}
 game.move({x:0,z:-6})
