@@ -38,6 +38,9 @@ add('choir','ending','A fork in the story','Four possible endings','tmp/epilogue
 add('story-camera','quay','A closer look','Conversations at eye level')
 add('crane','puzzle','The paper crane','A clue in the plum tree','tmp/review2/release05/quay-plum.png')
 add('gallery','cast','The cast gallery','Six motions per character','tmp/atelier/gallery/webgpu-1366-nagi.png')
+add('architecture','quay','A harbor in the sky','The ferry below the quay','tmp/reel/portraits/KiteQuay-wide.png')
+add('bonds','ren','A promise to keep','Ren chooses a lasting oath','tmp/bond-ui/ren-phone.png')
+add('ferry','letter','The lower landing','A letter under the rope','tmp/landing/letter-390.png')
 const data=JSON.stringify(frames,null,2)+'\n'
 writeFileSync(folder+'/index.json',data)
 writeFileSync('agent/evidence/milestones.json',data)

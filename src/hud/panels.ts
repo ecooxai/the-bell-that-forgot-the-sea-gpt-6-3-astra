@@ -41,7 +41,7 @@ function dialogue(g:Game){
     d.options.some(o=>o.next==='mioQuiet')?'Choose one permanent song'+(f.mioBond?'':' · +12 max focus'):''
   const choices=d.options.map((o,i)=>row('choose:'+i,o.label,o.note??'','<kbd>'+(i+1)+'</kbd>')).join('')
   return box('<div class="ao-speaker">'+icon('star')+'<b>'+esc(d.speaker)+'</b></div><p class="ao-lineText">'+esc(d.line)+'</p>'+
-    (prompt?subtitle(prompt):'')+'<div class="ao-choices">'+choices+'</div>','ao-dialogue')
+    (prompt?subtitle(prompt):'')+'<div class="ao-choices">'+choices+'</div>',prompt?'ao-dialogue ao-bondChoice':'ao-dialogue')
 }
 function tableau(g:Game){
   const e=g.epilogue()

@@ -16,7 +16,7 @@ export async function createStudio(backend,width,height){
   scene.add(stage)
   let world
   let actors=[]
-  return async ({subject,angle,motion,time,distance,cam,dialogue})=>{
+  return async ({subject,angle,motion,time,distance,cam,dialogue,anchor,frames})=>{
     for(const a of actors)a.dispose()
     actors=[]
     world?.dispose()
@@ -50,7 +50,7 @@ export async function createStudio(backend,width,height){
         const u=makeUnit({id:kind+j,kind,x:1.45*(j-(kinds.length-1)*.5),z:0,yaw:angle},0)
         u.anim=motion;u.animTime=time
         if(motion==='dead')u.hp=0
-        for(let frame=0;frame<16;frame++)actor.update(u,state,1/60)
+        for(let frame=0;frame<(frames||16);frame++)actor.update(u,state,1/60)
       }
       const r=distance||Math.max(4.55,kinds.length*3.42*height/width)*(subject==='warden'?1.92:1)
       const y=subject==='warden'?1.9:distance&&distance<2?1.64:1.01
@@ -58,8 +58,9 @@ export async function createStudio(backend,width,height){
       camera.lookAt(0,y,0)
     }
     if(cam){
-      camera.position.set(cam[0],cam[1],cam[2])
-      camera.lookAt(cam[3],cam[4],cam[5])
+      const focus=anchor?actors[0].root.getObjectByName(anchor).getWorldPosition(new T.Vector3()):new T.Vector3()
+      camera.position.set(cam[0],cam[1],cam[2]).add(focus)
+      camera.lookAt(cam[3]+focus.x,cam[4]+focus.y,cam[5]+focus.z)
       camera.fov=cam[6]||30
       camera.updateProjectionMatrix()
     }

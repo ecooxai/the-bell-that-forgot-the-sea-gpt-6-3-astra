@@ -32,6 +32,19 @@ try{
     await page.click('#reset')
     await page.click('#rotate')
     await page.click('#rotate')
+    if(process.env.CHECK_RUN){
+      // Read the active clip duration from the actual downloaded rig.
+      for(const [hero,seconds] of [['Nagi',2.15/4.6],['Ren',2.15*1.08/4.3],['Mio',2.15*.963*.94/4.4]]){
+        await page.locator('#characters').getByText(hero,{exact:true}).click()
+        await page.waitForSelector('#clips button')
+        await page.locator('#clips').getByText('Run',{exact:true}).click()
+        const actual=Number(await page.locator('#scrub').getAttribute('max'))
+        assert(Math.abs(actual-seconds)<.0002,hero+' missed the gameplay cadence by '+(actual-seconds))
+        const source=await page.locator('#original').getAttribute('href')
+        assert(source.includes('Aoi-'+hero+'-')&&source.endsWith('?rev='+process.env.CHECK_RUN))
+        console.log(width,hero,actual)
+      }
+    }
     await page.locator('#characters').getByText('Keeper',{exact:true}).click()
     await page.waitForSelector('#clips button')
     await page.getByText('Cast',{exact:true}).click()

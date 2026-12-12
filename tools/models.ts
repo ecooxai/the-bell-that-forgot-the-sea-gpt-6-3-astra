@@ -6,7 +6,7 @@ import * as T from 'three/webgpu'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {makeUnit, initialState, NAMES} from '../src/game/codex'
-import {Actor} from '../src/world/actors'
+import {Actor,strideLength} from '../src/world/actors'
 import {inkMaterial} from '../src/world/ink'
 import {createRenderer} from '../src/renderer'
 import type {Kind,Anim} from '../src/types'
@@ -24,6 +24,13 @@ const clips:{name:string,anim:Anim,duration:number,steps:number,loop?:boolean}[]
   {name:'Hurt',anim:'hurt',duration:.4333,steps:23},
   {name:'Fall',anim:'dead',duration:1.41,steps:50}
 ]
+// Individual downloads use the character's actual unmodified cadence.
+// The single four-actor clip needs one common duration for all tracks.
+function specsFor(kind?:Kind){
+  if(!kind||kind==='warden')return clips
+  const speed=makeUnit({id:kind,kind,x:0,z:0},0).speed
+  return clips.map(spec=>spec.anim==='run'?{...spec,duration:strideLength(kind)/speed}:spec)
+}
 const label=(kind:Kind)=>kind==='warden'?'Keeper':NAMES[kind]
 const key=(kind:Kind,bone:string)=>label(kind)+'_'+bone.replace(/-1$/,'_R').replace(/1$/,'_L')
 const skin=(g:T.Group)=>g.children.find((o:any)=>o.isSkinnedMesh) as T.SkinnedMesh
@@ -74,7 +81,7 @@ function motion(kind:Kind,spec:typeof clips[number]){
   const unit=makeUnit({id:kind,kind,x:0,z:0,yaw:0},0)
   const {name,anim,duration,steps,loop}=spec
   const dt=duration/steps
-  if(anim==='run')unit.speed=2.15*actor.root.scale.y/duration
+  if(anim==='run')unit.speed=strideLength(kind)/duration
   const joints=skin(actor.root).skeleton.bones
   const sample=joints.map(b=>({
     name:key(kind,b.name),
@@ -169,7 +176,7 @@ async function send(file:string,body:ArrayBuffer|Blob){
   if(!response.ok)throw new Error('Could not store '+file)
 }
 function inspect(scene:T.Group,animations:T.AnimationClip[]){
-  const report:{name:string,vertices:number,triangles:number,bones:number}[]=[]
+  const report:{name:string,vertices:number,triangles:number,bones:number,blended:number}[]=[]
   const joints=new Set<string>()
   scene.traverse(node=>{
     if((node as any).isBone)joints.add(node.name)
@@ -177,16 +184,49 @@ function inspect(scene:T.Group,animations:T.AnimationClip[]){
     const skinned=node as T.SkinnedMesh
     const attr=skinned.geometry.attributes
     if(!attr.color||!attr.skinWeight||!attr.skinIndex)throw new Error('Missing skin attributes')
-    report.push({name:node.name,vertices:attr.position.count,triangles:skinned.geometry.index!.count/3,bones:skinned.skeleton.bones.length})
+    let blended=0
+    for(let j=0;j<attr.position.count;j++){
+      let sum=0
+      for(let c=0;c<4;c++){
+        const index=attr.skinIndex.getComponent(j,c),weight=attr.skinWeight.getComponent(j,c)
+        if(weight<0||index<0||index>=skinned.skeleton.bones.length)throw new Error('Unbound skin vertex')
+        sum+=weight
+      }
+      if(Math.abs(sum-1)>.0001)throw new Error('Non-normalised joint weights')
+      if(attr.skinWeight.getX(j)>.001&&attr.skinWeight.getY(j)>.001)blended++
+    }
+    if(/^(Mio|Nagi)_/.test(node.name)&&!blended)throw new Error('Lost knuckle deformation')
+    report.push({name:node.name,vertices:attr.position.count,triangles:skinned.geometry.index!.count/3,bones:skinned.skeleton.bones.length,blended})
     for(const k in attr)for(const c of attr[k].array)if(!Number.isFinite(c))throw new Error('Nonfinite vertex '+k)
   })
   if(!report.length||animations.length!==clips.length)throw new Error('Lost rig or animation')
+  const expected=specsFor(report.length===1?subjects.find(k=>report[0].name===label(k)+'_Body'):undefined)
   const summaries=animations.map((clip,i)=>{
-    if(clip.name!==clips[i].name||Math.abs(clip.duration-clips[i].duration)>.0001)throw new Error('Incorrect clip timing')
+    if(clip.name!==expected[i].name||Math.abs(clip.duration-expected[i].duration)>.0001)throw new Error('Incorrect clip timing')
     for(const track of clip.tracks){
       const joint=track.name.split('.')[0]
       if(!joints.has(joint))throw new Error('No bone for '+track.name)
       if(!track.validate())throw new Error('Invalid track '+track.name)
+    }
+    if(clip.name==='Cast'||clip.name==='Run'){
+      for(const mesh of report)if(mesh.blended){
+        for(const finger of ['thumb','fingers','tips']){
+          const key=mesh.name.replace('_Body','_'+finger)+'.quaternion'
+          const track=clip.tracks.find(t=>t.name===key)
+          const rest=animations[0].tracks.find(t=>t.name===key)
+          if(!track||!rest)throw new Error('Missing animated hand '+key)
+          // A running thumb remains curled for the duration of the stride.
+          // Constant tracks can optimise to two keys. Measure their actual
+          // rotation against Idle rather than demanding redundant keys.
+          const bind=new T.Quaternion().fromArray(rest.values)
+          const turn=new T.Quaternion()
+          let arc=0
+          for(let j=0;j<track.values.length;j+=4){
+            arc=Math.max(arc,bind.angleTo(turn.fromArray(track.values,j)))
+          }
+          if(arc<.045)throw new Error('Lost '+clip.name+' hand angle '+key+' '+arc)
+        }
+      }
     }
     return {name:clip.name,duration:+clip.duration.toFixed(4),tracks:clip.tracks.length}
   })
@@ -211,7 +251,10 @@ export async function buildModels(){
     })
     if(showcase)root.add(placard(kinds.length>1?9.84:kinds[0]==='warden'?4.11:3.07,title==='Cast'?game:title))
     root.updateMatrixWorld(true)
-    const animations=clips.map((spec,i)=>new T.AnimationClip(spec.name,spec.duration,kinds.flatMap(k=>library.get(k)![i].tracks)))
+    const specs=specsFor(kinds.length===1?kinds[0]:undefined)
+    const animations=specs.map((spec,i)=>spec.duration!==clips[i].duration?
+      motion(kinds[0],spec):
+      new T.AnimationClip(spec.name,spec.duration,kinds.flatMap(k=>library.get(k)![i].tracks)))
     const buffer=await new GLTFExporter().parseAsync(root,{binary:true,trs:true,onlyVisible:false,animations}) as ArrayBuffer
     const reloaded=await new GLTFLoader().parseAsync(buffer,'')
     const summary=inspect(reloaded.scene,reloaded.animations)
@@ -306,6 +349,23 @@ export async function reviewModels(options:ReviewOptions){
       pose(model,.637,1.379,5)
       frame(4.196,name==='Ren'?.849:.43,name==='Keeper'?.62:.315)
       await save(name+'-Fall.png')
+    }
+    // Inspect the round-tripped skin, not a fresh in-memory character.
+    for(const who of ['Nagi','Ren','Mio']){
+      const loaded=await acquire(who)
+      for(const index of who==='Ren'?[0]:[0,1,3]){
+        scene.clear()
+        const grip=who==='Ren'||index===0&&who==='Nagi'
+        pose(loaded,grip?-1.53:0,index===1?.217:index===3?.34:.98,index)
+        const joint=loaded.model.getObjectByName(who+(grip?'_item_R':'_fingers'))!
+        const focus=joint.getWorldPosition(new T.Vector3())
+        if(!grip)focus.y-=.023
+        frame(.419,focus.y)
+        camera.position.set(grip?-.41:.529,.113,.515).add(focus)
+        camera.lookAt(focus)
+        camera.updateMatrixWorld(true)
+        await save(who+'-Hand-'+clips[index].name+'.png')
+      }
     }
   }else if(action==='film'){
     const party=await Promise.all(['Nagi','Ren','Mio'].map(n=>acquire(n)))

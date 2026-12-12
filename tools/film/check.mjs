@@ -16,7 +16,7 @@ for(const format of formats)for(const [suffix,label] of [['','original'],['-Show
   check.equal(v.codec_name,'h264');check.equal(v.avg_frame_rate,'24/1');check.equal(+v.nb_frames,1440)
   check.equal(+v.duration,60);check.equal(a.codec_name,'aac');check.equal(+a.sample_rate,48000)
   check.equal(a.channels,2);check.ok(Math.abs(+a.duration-60)<.05)
-  const shots=[.5,3,5,9.9,10.5,12.5,16,20,24.4,26.7,29.7,31.4,34,36.9,41.5,43.9,45.8,49,51.6,53.2,55,57.2,57.9,59.3]
+  const shots=[.5,3,5,7.35,10.5,12.5,16,20,24.4,26.7,29.7,31.4,34,37.4,41.5,43.9,45.8,49,51.6,53.2,55,57.2,57.9,59.3]
   const sheet=dir+'/'+format+'-'+label+'.jpg'
   const choose="select='"+shots.map(t=>'eq(n,'+Math.floor(t*24)+')').join('+')+"'"
   const scale=width>height?'scale=416:260':'scale=280:336'

@@ -18,7 +18,7 @@ for(const path of files){
   const sha256=hash(local)
   const model=path.endsWith('.glb')
   const url=origin+'media/'+path
-  const publicURL=url+(path.startsWith('models/')?'?rev=i06':'?r='+revision.slice(0,9))
+  const publicURL=url+(path.startsWith('models/')?'?rev=i08':'?r='+revision.slice(0,9))
   const target=dir+'/'+path.split('/').at(-1)
   const size=execFileSync('curl',['--silent','--show-error','--fail','--location','--retry','2','--max-time','100','--output',target,'--write-out','%{http_code} %{size_download}',publicURL],{encoding:'utf8'})
   check.equal(size,'200 '+local.length,url)

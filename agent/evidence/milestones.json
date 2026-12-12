@@ -128,5 +128,44 @@
     "sha256": "42f5cb0f5380006c696a0fff24c3030e0f3fee200d998352899a8cadbc5cbd90",
     "source": "tmp/atelier/gallery/webgpu-1366-nagi.png",
     "clock": "original file time"
+  },
+  {
+    "tag": "architecture",
+    "title": "quay",
+    "label": "A harbor in the sky",
+    "hint": "The ferry below the quay",
+    "utc": "2026-12-12T01:00:45.921Z",
+    "minutes": 126.249,
+    "file": "11-architecture.png",
+    "credit": "11-architecture-Showcase.png",
+    "sha256": "ac569b790c0fdb81b0759074a2b384a935525007159a22aee48e41e49c510709",
+    "source": "tmp/reel/portraits/KiteQuay-wide.png",
+    "clock": "original file time"
+  },
+  {
+    "tag": "bonds",
+    "title": "ren",
+    "label": "A promise to keep",
+    "hint": "Ren chooses a lasting oath",
+    "utc": "2026-12-12T01:05:43.523Z",
+    "minutes": 131.209,
+    "file": "12-bonds.png",
+    "credit": "12-bonds-Showcase.png",
+    "sha256": "369447bffa6666c19680a2cdf9322821f8427961506c7393a2eda62043972e02",
+    "source": "tmp/bond-ui/ren-phone.png",
+    "clock": "original file time"
+  },
+  {
+    "tag": "ferry",
+    "title": "letter",
+    "label": "The lower landing",
+    "hint": "A letter under the rope",
+    "utc": "2026-12-12T01:17:18.869Z",
+    "minutes": 142.798,
+    "file": "13-ferry.png",
+    "credit": "13-ferry-Showcase.png",
+    "sha256": "50c8268013306a9cd6dadf3719792cce45d361c12e972d08086a2ecd5351556c",
+    "source": "tmp/landing/letter-390.png",
+    "clock": "original file time"
   }
 ]

@@ -1,5 +1,5 @@
 /** Repeated, in-engine articulation checks. Reports signed floor distance in
- * model metres, sampling the full rigid skin at sixty steps per second. */
+ * model metres, sampling the full weighted skin at sixty steps per second. */
 import * as T from 'three/webgpu'
 import {initialState,makeUnit} from '../src/game/codex'
 import {Actor} from '../src/world/actors'
@@ -18,6 +18,7 @@ export function contact(){
       const {bones,boneInverses}=figure.skeleton
       const index=figure.geometry.getAttribute('skinIndex')
       const points=figure.geometry.getAttribute('position')
+      const weight=figure.geometry.getAttribute('skinWeight'),other=new T.Vector3()
       const transform=bones.map(()=>new T.Matrix4())
       const low=bones.map(()=>1000),at=bones.map(()=>-1)
       const current=low.slice()
@@ -39,6 +40,8 @@ export function contact(){
         for(let j=0;j<points.count;j++){
           const k=index.getX(j)
           p.fromBufferAttribute(points,j).applyMatrix4(transform[k])
+          const w=weight.getY(j)
+          if(w)p.lerp(other.fromBufferAttribute(points,j).applyMatrix4(transform[index.getY(j)]),w)
           if(p.y<current[k])current[k]=p.y
         }
         for(let j=0;j<bones.length;j++){

@@ -5,7 +5,7 @@ import {mkdirSync,writeFileSync} from 'node:fs'
 const [subjects='nagi', angles='0', label='study', motion='idle', distance='0'] = process.argv.slice(2)
 const width=Number(process.env.W||820),height=Number(process.env.H||820)
 const backend=process.env.BACKEND||'webgpu'
-const chrome=await browser()
+const chrome=await browser(process.env.GPU||'intel')
 const dir='tmp/atelier'
 mkdirSync(dir,{recursive:true})
 try {
@@ -26,7 +26,7 @@ try {
   const poses=process.env.POSES?JSON.parse(process.env.POSES):[[motion,Number(process.env.TIME||1.91)]]
   for(const subject of subjects.split(',')) for(const angle of angles.split(',')) for(const [act,time] of poses){
     const options={dialogue:process.env.SPEAKER,subject,angle:Number(angle),motion:act,distance:Number(distance),time,
-      cam:process.env.CAM?.split(',').map(Number)}
+      anchor:process.env.ANCHOR,frames:Number(process.env.FRAMES),cam:process.env.CAM?.split(',').map(Number)}
     const stats=await page.evaluate(options=>window.studio(options),options)
     const file=dir+'/'+label+'-'+subject+'-'+angle+(poses.length>1?'-'+act+'-'+time:'')
     await page.screenshot({path:file+'.png',type:'png'})

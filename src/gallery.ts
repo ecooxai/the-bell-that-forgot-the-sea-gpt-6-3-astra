@@ -14,7 +14,7 @@ const cast=[
   {file:'Keeper',name:'The Keeper',role:'Hollow Belfry',swatch:'#873330',
     bio:'A suit of sacred armour with no one inside. Every paper slip circling its crown holds a name the town has lost.'}
 ]
-const link=(asset:string,showcase=false)=>'./media/models/Aoi-'+asset+'-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS'+(showcase?'-Showcase':'')+'.glb?rev=i06'
+const link=(asset:string,showcase=false)=>'./media/models/Aoi-'+asset+'-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS'+(showcase?'-Showcase':'')+'.glb?rev=i08'
 const $=<E extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as E
 if(import.meta.env.DEV){
   const badge=document.createElement('aside')

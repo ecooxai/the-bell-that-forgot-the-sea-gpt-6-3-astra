@@ -1,0 +1,203 @@
+{
+  "title": "The Bell That Forgot the Sea",
+  "creator": "GPT-6.3 Astra · ChatGPT Subagents",
+  "tools": [
+    "WTRuby",
+    "Three.js",
+    "WebGPU",
+    "FFmpeg"
+  ],
+  "publicPath": "media/models/",
+  "characters": {
+    "Nagi": {
+      "meshes": [
+        {
+          "name": "Nagi_Body",
+          "vertices": 14449,
+          "triangles": 25986,
+          "bones": 32,
+          "blended": 142
+        }
+      ],
+      "seconds": {
+        "Idle": 3.89,
+        "Run": 0.4674,
+        "Attack": 0.58,
+        "Cast": 0.7667,
+        "Hurt": 0.4333,
+        "Fall": 1.41
+      }
+    },
+    "Ren": {
+      "meshes": [
+        {
+          "name": "Ren_Body",
+          "vertices": 15733,
+          "triangles": 28614,
+          "bones": 29,
+          "blended": 0
+        }
+      ],
+      "seconds": {
+        "Idle": 3.89,
+        "Run": 0.54,
+        "Attack": 0.58,
+        "Cast": 0.7667,
+        "Hurt": 0.4333,
+        "Fall": 1.41
+      }
+    },
+    "Mio": {
+      "meshes": [
+        {
+          "name": "Mio_Body",
+          "vertices": 16410,
+          "triangles": 29584,
+          "bones": 32,
+          "blended": 142
+        }
+      ],
+      "seconds": {
+        "Idle": 3.89,
+        "Run": 0.4423,
+        "Attack": 0.58,
+        "Cast": 0.7667,
+        "Hurt": 0.4333,
+        "Fall": 1.41
+      }
+    },
+    "Keeper": {
+      "meshes": [
+        {
+          "name": "Keeper_Body",
+          "vertices": 10853,
+          "triangles": 17690,
+          "bones": 20,
+          "blended": 0
+        }
+      ],
+      "seconds": {
+        "Idle": 3.89,
+        "Run": 0.505,
+        "Attack": 0.58,
+        "Cast": 0.7667,
+        "Hurt": 0.4333,
+        "Fall": 1.41
+      }
+    },
+    "Cast": {
+      "meshes": [
+        {
+          "name": "Nagi_Body",
+          "vertices": 14449,
+          "triangles": 25986,
+          "bones": 32,
+          "blended": 142
+        },
+        {
+          "name": "Ren_Body",
+          "vertices": 15733,
+          "triangles": 28614,
+          "bones": 29,
+          "blended": 0
+        },
+        {
+          "name": "Mio_Body",
+          "vertices": 16410,
+          "triangles": 29584,
+          "bones": 32,
+          "blended": 142
+        },
+        {
+          "name": "Keeper_Body",
+          "vertices": 10853,
+          "triangles": 17690,
+          "bones": 20,
+          "blended": 0
+        }
+      ],
+      "seconds": {
+        "Idle": 3.89,
+        "Run": 0.505,
+        "Attack": 0.58,
+        "Cast": 0.7667,
+        "Hurt": 0.4333,
+        "Fall": 1.41
+      }
+    }
+  },
+  "models": [
+    {
+      "file": "Aoi-Nagi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS.glb",
+      "bytes": 1441460,
+      "sha256": "9cae9f334123d0f1876227af54728da2d3dc559a49899d87f96781fc1d121d0f"
+    },
+    {
+      "file": "Aoi-Nagi-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-Showcase.glb",
+      "bytes": 1531748,
+      "sha256": "a605dd27c06bb85041f973717190c732cccc68e666502f4564caf6cf1d8795d9"
+    },
+    {
+      "file": "Aoi-Ren-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS.glb",
+      "bytes": 1490924,
+      "sha256": "bfda72b748e34ecdb792cc07a4984b9bde04f1c03cbb9f3d6f5b37e842e4b67b"
+    },
+    {
+      "file": "Aoi-Ren-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-Showcase.glb",
+      "bytes": 1579820,
+      "sha256": "7725c8a30cdbadeb4d51fe23b1fe40cfeac7f3c868029bde1c312d28fe68b5c3"
+    },
+    {
+      "file": "Aoi-Mio-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS.glb",
+      "bytes": 1577064,
+      "sha256": "e60d45b8f721cf045a15f6da90495e74a6cede81f932991e5eb63a1db390ee34"
+    },
+    {
+      "file": "Aoi-Mio-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-Showcase.glb",
+      "bytes": 1666724,
+      "sha256": "8ee29a450796dbd051cbf79678981e34dfaae7d3a239eca90eeb0d134a5f7d1c"
+    },
+    {
+      "file": "Aoi-Keeper-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS.glb",
+      "bytes": 1014216,
+      "sha256": "96019181388634c18dd7598652adef905956deca5b7b9c4e69f06dbd1e915071"
+    },
+    {
+      "file": "Aoi-Keeper-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-Showcase.glb",
+      "bytes": 1104764,
+      "sha256": "6111a1b5b6217a6184a8d268569f392e27363665ccb8e3cec9c293c97e876b70"
+    },
+    {
+      "file": "Aoi-Cast-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-Showcase.glb",
+      "bytes": 5731468,
+      "sha256": "1f746aab0072f69399159c9265328ae27dab6e28c483271fb5c2f54e30b2969b"
+    }
+  ],
+  "turntables": [
+    {
+      "file": "Aoi-Turntable-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS.mp4",
+      "bytes": 10734988,
+      "sha256": "442cde0acdb1eb49c00e53634468469dfa6ff61577ac22fc83c70331d175d8f4",
+      "codec_name": "h264",
+      "width": 1600,
+      "height": 844,
+      "r_frame_rate": "24/1",
+      "duration": "20.000000",
+      "nb_frames": "480",
+      "side_data_list": [
+        {}
+      ]
+    },
+    {
+      "file": "Aoi-Turntable-GPT6.3-Astra-ChatGPT-WTRuby-ThreeJS-Showcase.mp4",
+      "bytes": 10798474,
+      "sha256": "89b2f389ec2d9887210225d990fe77b8b7ba71be4c94ab74e9d14d298e2257ae",
+      "codec_name": "h264",
+      "width": 1600,
+      "height": 1000,
+      "r_frame_rate": "24/1",
+      "duration": "20.000000",
+      "nb_frames": "480"
+    }
+  ]
+}

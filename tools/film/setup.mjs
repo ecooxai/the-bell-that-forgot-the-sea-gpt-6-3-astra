@@ -1,4 +1,4 @@
-export const lengths={title:4,coast:3,quay:3,heroes:5,walk:3.5,choice:3,battle:7,post:3.5,keeper:5.5,ending:5,finale:2.5,garden:4}
+export const lengths={title:3,coast:2,ferry:5,quay:3,heroes:5,walk:3,choice:3,bond:5,battle:7,post:3,keeper:5,ending:4.5,finale:2.5,garden:4}
 export const filmStyle='#iteration{display:none!important}#hud{bottom:108px!important}#shell .front{padding-bottom:calc(4cqh + 108px)}#shell :focus-visible{outline:none!important}'
 
 /** This function is serialized by Playwright and runs on the local developer page. */

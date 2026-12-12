@@ -12,7 +12,7 @@ try{
     writeFileSync('tmp/reel/score.wav',body)
     await route.fulfill({status:200,body:'ok'})
   })
-  await p.goto('http://127.0.0.1:5173/tools/record.html')
+  await p.goto((process.env.FILM_URL||'http://127.0.0.1:5173/')+'tools/record.html')
   await p.evaluate(async()=>{
     const {Orchestra,beatSeconds}=await import('/src/shell/music.ts')
     const rate=48000,duration=60,offline=new OfflineAudioContext(2,duration*rate,rate)
@@ -32,13 +32,13 @@ try{
     passage('belfry',10,12.1)
     passage('walk',12.1,24.85)
     passage('ending',25,29.77,18)
-    passage('quay',30,36.35,48)
-    passage('battle',36.5,43.36)
-    passage('post',43.5,46.93)
-    passage('boss',47,52.36)
-    passage('sails',52.5,58.86)
+    passage('quay',30,37.85,48)
+    passage('battle',38,44.86)
+    passage('post',45,47.93)
+    passage('boss',48,52.86)
+    passage('sails',53,58.86)
     for(const [name,time] of [['gate',0],['page',10],['page',12],['rank',24.95],['gate',30],
-      ['pause',36.5],['magic',38.55],['shield',40.05],['gate',43.5],['danger',47],['gate',52.5],['victory',57.5]]){
+      ['page',35.5],['shield',36.8],['pause',38],['magic',40.05],['shield',41.55],['gate',45],['danger',48],['gate',53],['victory',57.5]]){
       events.push({time,play:()=>band.cue(name,time)})
     }
     events.sort((a,b)=>a.time-b.time)

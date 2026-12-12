@@ -34,7 +34,7 @@ if(proof){
 }else{
   addClip('title')
   addClip('coast',['Kite Quay','A harbor high above the sea'])
-  addClip('quay',['Ten winters late','A letter washes ashore'])
+  addClip('ferry')
   milestone(first,'First iteration','The opening scene',48,true)
   const edits=history
   if(!edits.length||edits[0].tag!=='i01')throw new Error('Every edit begins with iteration one')
@@ -48,7 +48,7 @@ if(proof){
   }
   addClip('heroes',['Final iteration','Nagi, Ren and Mio'])
   addClip('walk',['Glassreed Walk','Explore the garden under salt'])
-  addClip('choice')
+  addClip('bond')
   addClip('battle')
   addClip('post',['The Sunken Post','Follow a hidden route below the quay'])
   addClip('keeper',['The Hollow Belfry','Face the Keeper of the last bell'])
@@ -86,7 +86,8 @@ for(const [i,shot] of shots.entries()){
     common.push('scale='+w+':'+(h-108)+':force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos',
       'pad='+w+':'+h+':(ow-iw)/2:(oh-108-ih)/2:color=0x122844')
   }
-  common.push('setsar=1','format=yuv420p')
+  common.push('setsar=1','scale=iw:ih:in_range=auto:out_range=tv:out_color_matrix=bt709','format=yuv420p',
+    'setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709')
   if(shot.card){
     common.push('drawbox=x=0:y=0:w=iw:h=ih:c=0x0e243e@0.88:t=fill',
       text(shot.caption[0],'(w-tw)/2','h*.40',69,'white','Liberation Serif'),
@@ -97,6 +98,12 @@ for(const [i,shot] of shots.entries()){
       'drawbox=x=36:y=40:w=5:h=116:c=0xf1be56:t=fill',
       text(shot.caption[0],64,57,40,'white','Liberation Serif'),
       text(shot.caption[1],65,112,23,'0xf7d893'))
+  }
+  if(shot.scene==='bond'){
+    // This note appears only once the input recording verifies the ward.
+    const show=":enable='gte(n,96)'"
+    common.push('drawbox=x=iw/2-158:y=ih*.166:w=316:h=66:c=0x10283e@0.92:t=fill'+show,
+      text('Nagi   +18 ward','(w-tw)/2','h*.166+17',31,'0xf8cf7b','Liberation Sans',show))
   }
   if(!proof&&i===shots.length-1)common.push('fade=t=out:start_frame='+(shot.frames-14)+':nb_frames=14')
   const graph='[0:v]'+common.join(',')+',split=2[clean][copy];[copy]'+creditLines(shot.minutes,hours).join(',')+'[credit]'
