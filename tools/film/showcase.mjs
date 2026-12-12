@@ -67,7 +67,8 @@ ${motion('Cast turntable',[1600,1000],'Turntable',true)}
 <section id="islands"><p class="over">Views from the game</p><h2>Four islands above the sea</h2><p>Each original is a 900 × 1200 PNG from the island camera. The credited copies add a black strip below the image.</p>
 <div class="islands">${islands}</div></section>
 <section id="source"><p class="over">Behind the chapter</p><h2>Source &amp; development</h2>
-<p>The game builds its 3D world and music from code. Read the <a href="${repo}">project and controls</a> for local setup and evidence. Generated media is available separately on this page.</p>
+<p>The game builds its 3D world and music from code. Read the <a href="${repo}">project and controls</a> for local setup and evidence. The source ZIP includes the playable game code. The optional films, exported models and stills are in the separate <a href="${repo}/archive/refs/heads/gh-pages.zip">site and media ZIP</a> (about 215 MiB).</p>
+<p>With both archives extracted, copy <code>media/</code> from the site into <code>public/media/</code> under the source. A full Git clone can instead restore those files with <code>npm run media</code> from its local Pages history.</p>
 <div class="get archive"><a href="${repo}/archive/refs/heads/gpt-6.3-astra-legendary-rpg.zip">Source ZIP</a>${download('14 milestones ZIP',prefix+'-Milestones.zip')}${download('Art studies ZIP',prefix+'-Evidence.zip')}</div>
 <details class="notes"><summary>Opening screen and party controls · PNG</summary>
 <div class="get">${download('Title',prefix+'-Title.png')}${download('Credited title',prefix+'-Title-Showcase.png')}${download('Party controls',prefix+'-Party.png')}${download('Credited controls',prefix+'-Party-Showcase.png')}</div>

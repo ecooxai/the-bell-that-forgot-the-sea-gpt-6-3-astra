@@ -46,7 +46,7 @@ for(const entry of entries){
   }else{
     assert.equal(mode,'restore','Missing '+dir+file)
     try{execFileSync('git',['cat-file','-e',blob],{stdio:'pipe'})}
-    catch{throw Error('Media object missing for '+file+'. Use a full Git clone with origin/gh-pages. See README.md.')}
+    catch{throw Error('Media object missing for '+file+'. Use a full clone with origin/gh-pages. For a source ZIP, copy media/ from the separate site ZIP into public/media/. See README.md.')}
     missing.push(entry)
   }
 }

@@ -88,7 +88,7 @@ For reproduced CPU tests run `node tools/measure.mjs campaign node --import tsx 
 
 A full Git clone includes the original media on the separate gh-pages branch. Run `npm run media` from the source branch to copy the exact files named in the [release manifest](agent/media-manifest.json) into public/media. The command reads local Git objects, checks SHA-256 for every file and leaves local edits intact. Run it before `npm run build` for a complete local copy. A single-branch clone may first need `git fetch origin refs/heads/gh-pages:refs/remotes/origin/gh-pages`.
 
-The source ZIP has no Git history. To add media to a ZIP checkout, copy the media directory of the [corresponding public distribution](https://github.com/ecooxai/the-bell-that-forgot-the-sea-gpt-6-3-astra/tree/gh-pages) into public/media and run `npm run media` to check it. The game itself constructs the scenery, actors and music from source without these optional files. The [model guide](agent/model-notes.md) explains how to regenerate the cast.
+The source ZIP has no Git history. To add media to a ZIP checkout, copy the media directory of the [site and media ZIP](https://github.com/ecooxai/the-bell-that-forgot-the-sea-gpt-6-3-astra/archive/refs/heads/gh-pages.zip) into public/media and run `npm run media` to check it. The game itself constructs the scenery, actors and music from source without these optional files. The [model guide](agent/model-notes.md) explains how to regenerate the cast.
 
 ## Creation
 

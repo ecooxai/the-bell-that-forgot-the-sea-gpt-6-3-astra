@@ -22,9 +22,16 @@ try{
   execFileSync('tar',['-xf','-','-C',dir],{input:sourceTar})
   assert(!readdirSync(dir+'/public').includes('media'))
   const run=(...args)=>spawnSync('node',['tools/media.mjs',...args],{cwd:dir,encoding:'utf8'})
+  const archiveOnly=()=>spawnSync('node',['tools/media.mjs'],{
+    cwd:dir,encoding:'utf8',env:{...process.env,GIT_CEILING_DIRECTORIES:process.cwd()}
+  })
+  const missing=archiveOnly()
+  assert.notEqual(missing.status,0)
+  assert.match(missing.stderr,/For a source ZIP/)
   const restore=execFileSync('npm',['run','media'],{cwd:dir,encoding:'utf8'})
   assert(restore.includes(expected.length+' restored.'))
   assert.equal(run('verify').status,0)
+  assert.equal(archiveOnly().status,0,'Archive with all media should verify without Git history')
   const second=run()
   assert(second.stdout.includes('0 restored.'))
   const target=dir+'/public/media/'+expected[0].file
