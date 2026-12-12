@@ -1,7 +1,7 @@
 import {unitLabel} from './foeNames'
 import type {HudHooks,Point,Hero} from '../types'
 import {MAPS} from '../maps'
-import {group,wakeHint,hasSeals,priority,isSupport,linkWard} from '../game/encounters'
+import {group,battleCue,hasSeals,priority,isSupport,linkWard} from '../game/encounters'
 import {PARTY,NAMES,heroSkills,PROP_NAMES,COLORS,distance,skillById,clamp} from '../game/codex'
 import {button,esc,icon} from './glyph'
 import type {PanelModel} from './panels'
@@ -62,6 +62,14 @@ export class SceneUI{
     this.actions=get('.ao-controls');this.extras=get('.ao-extras')
     this.callout=get('.ao-callout')
   }
+  private obscured(p:Point|null){
+    const {width:w,height:h}=this.m
+    if(!p||p.x<0||p.x>w||p.z<26||p.z>h)return true
+    if(h<480&&w<=550&&p.x<190&&p.z<86)return true
+    if(w>550)return false
+    const sideButtons=w>365&&h>480
+    return p.x>w-95&&p.z<(sideButtons?136:64)
+  }
   private distantFoe(){
     const m=this.m,s=m.game.state
     if(!s.combat)return ''
@@ -73,9 +81,8 @@ export class SceneUI{
       const w=m.width,h=m.height
       // A target tucked behind the compact menu needs the same alternative
       // as a target beyond the camera edge.
-      const marker=p&&p.x>w-100?m.hooks.project(u,u.kind==='wisp'?1.96:2.13):undefined
-      const underMenu=marker&&marker.z<66
-      if(p&&!underMenu&&p.x>=0&&p.z>=0&&p.x<w&&p.z<h)continue
+      const marker=m.hooks.project(u,u.kind==='warden'?3.72:u.id==='b1'||u.id==='b2'?2.24:u.kind==='wisp'?1.96:2.13)
+      if(p&&!this.obscured(marker)&&p.x>=0&&p.z>=0&&p.x<w&&p.z<h)continue
       const angle=p?Math.atan2(p.z-h*.5,p.x-w*.5):Math.PI*.5
       const arrow=['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(angle*4/Math.PI)+8)%8]
       const name=unitLabel(u)
@@ -94,9 +101,11 @@ export class SceneUI{
     replace(this.zones,esc(title))
     replace(this.goal,esc(quest.text))
     this.all.classList.toggle('is-selected',s.selected.length>1)
+    this.all.setAttribute('aria-pressed',String(s.selected.length>1))
     for(let i=0;i<3;i++){
       const el=this.party[i],u=g.unit(PARTY[i])!
       el.classList.toggle('is-selected',s.selected.includes(u.id))
+      el.setAttribute('aria-pressed',String(s.selected.includes(u.id)))
       el.classList.toggle('is-fallen',u.hp===0)
       el.classList.toggle('is-hurt',u.hp/u.maxHp<.32)
       el.style.setProperty('--hp',scale(u.hp,u.maxHp))
@@ -133,7 +142,8 @@ export class SceneUI{
     replace(this.extras,button('tea','Tide tea · heal or revive selected ally',icon('tea')+'<span>'+(s.itemsCD>0?Math.ceil(s.itemsCD)+'s':s.story.tonics)+'</span>','ao-tea')+
       (s.combat||s.paused?button('queue','Append orders (Shift)',icon('queue')+'<span>Queue</span>','ao-queue '+(m.queue||m.shift?'is-active':'')):button('camp','Camp',icon('camp')+'<span>Camp</span>','ao-camp'))+
       button('panel:orders','Tactical orders',icon(s.formation)+'<span>Orders</span>','ao-orders'))
-    const target=g.unit(s.target)??(s.combat?g.enemies(true)[0]:undefined)
+    const chosen=g.unit(s.target)
+    const target=chosen?.active&&chosen.hp>0?chosen:s.combat?g.enemies(true)[0]:undefined
     const queued=m.queue||m.shift
     const focused=target?.active&&target.hp>0
     let context=''
@@ -156,21 +166,14 @@ export class SceneUI{
         (m.activeSkill?button('cancel','Cancel targeting',icon('close'),'ao-round'):'')+'</div>')
     }else if(s.combat&&s.paused){
       const foe=focused?target:g.enemies(true)[0]
-      let hint=wakeHint[group(foe?.id??'')]??'Give each ally an order.'
-      if(s.area===2&&!hasSeals(s))hint='Spread out. Ren’s Bellbreaker can interrupt.'
-      const urgent=priority(s)
-      if(s.hazards.length&&!urgent)hint='Step clear or use Ren’s Bellbreaker.'
-      if(urgent){
-        if(urgent.id==='e1')hint='The link is down. Strike the guard now.'
-        if(urgent.id==='e2')hint='Tap the target panel for the Mending light.'
-        if(urgent.id==='d3')hint='Interrupt with Bellbreaker or Aftertone.'
-      }else if(s.area!==2&&s.area!==0&&!s.hazards.length){
-        hint=foe?.kind==='wisp'?'Close in with steel attacks.':'Use echo arts against armoured guards.'
-      }
+      const hint=battleCue(s,foe)
       const queued=g.party().filter(u=>u.orders.length).map(u=>u.name+' · '+u.orders.length)
       const distant=this.distantFoe()
       const summary=queued.length?queued.join('   /   '):distant?'':'Choose an ally and an art, then resume.'
-      replace(this.callout,'<div class="ao-tip ao-tactic"><div><b>'+esc(hint)+'</b>'+
+      const cue=s.area===0&&group(foe?.id??'')==='q'&&!s.hazards.length
+        ?button('quickGuide','Learn how to combine arts · G','<b>'+esc(hint)+'</b><span>?</span>','ao-lesson')
+        :'<b>'+esc(hint)+'</b>'
+      replace(this.callout,'<div class="ao-tip ao-tactic"><div>'+cue+
         (summary?'<small>'+summary+'</small>':'')+distant+'</div></div>')
     }else if(!s.story.flags.commission&&s.area===0&&s.time<14&&!s.combat){
       replace(this.callout,'<div class="ao-hint">Tap Itsuki to talk · Drag to orbit</div>')
@@ -186,22 +189,10 @@ export class SceneUI{
       if(p.z<top&&(p.x<w*.34||p.x>w*.72))return
       if(p.z>h-(h<480?84:w<550?125:156))return
     }
-    this.currentSet.add(id)
-    let e=this.nodes.get(id)
-    if(!e){
-      e=document.createElement(action?'button':'span')
-      if(action)e.dataset.act=action
-      this.nodes.set(id,e);this.labels.appendChild(e)
-    }
-    if(e.className!==cls)e.className=cls
-    replace(e,content)
+    const previous=this.used.length
     let x=p.x,y=p.z
     if(width){
       x=clamp(x,width/2+2,w-width/2-2)
-      if(cls.includes('hostile')&&y<66&&w<=550){
-        x=Math.min(x,w-58-width/2)
-        y=Math.max(y,30)
-      }
       const d=h<400?18:w<550?21:26
       for(let n=0;n<3;n++){
         if(this.used.some(([a,b,c])=>Math.abs(y-b)<d&&Math.abs(x-a)<(c+width)/2+2)){
@@ -210,6 +201,19 @@ export class SceneUI{
       }
       this.used.push([x,y,width,d])
     }
+    if(cls.includes('hostile')&&this.obscured({x,z:y})){
+      if(this.used.length>previous)this.used.pop()
+      return
+    }
+    let e=this.nodes.get(id)
+    if(!e){
+      e=document.createElement(action?'button':'span')
+      if(action)e.dataset.act=action
+      this.nodes.set(id,e);this.labels.appendChild(e)
+    }
+    if(e.className!==cls)e.className=cls
+    replace(e,content)
+    this.currentSet.add(id)
     e.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) translate(-50%,-100%)'
   }
   private drawLabels(){
@@ -221,7 +225,7 @@ export class SceneUI{
       const party=u.faction==='party',foe=u.faction==='foe',friend=u.faction==='friend'
       const upper=u.kind==='warden'?3.72:u.id==='b1'||u.id==='b2'?2.24:u.kind==='wisp'?1.96:u.kind==='ren'?2.32:2.13
       const p=project(u,u.hp<=0?.72:upper)
-      if(!p)continue
+      if(!p||foe&&s.combat&&this.obscured(p))continue
       if(u.hp<=0){
         if(party)this.label('ko'+u.id,p,u.name+' · KO','ao-ko','unit:'+u.id,70)
         continue
@@ -273,7 +277,13 @@ export class SceneUI{
         const k=Math.min(left/(Math.abs(x)||1),Math.max(20,y<0?top:bottom)/(Math.abs(y)||1),1)
         const angle=5*Math.round(Math.atan2(x,-y)*36/Math.PI)
         const label='name' in goal?unitLabel(goal):PROP_NAMES[goal.id]
-        if(k<1&&label)this.label('nav_'+objective,{x:w/2+x*k,z:h/2+y*k},
+        let tx=w/2+x*k,ty=h/2+y*k
+        const compact=w<550
+        if(w>=365&&h>480&&ty<(compact?155:215)&&tx>w-(compact?124:174)){
+          tx=Math.min(tx,w-(compact?134:177))
+          ty=Math.max(ty,compact?136:154)
+        }
+        if(k<1&&label)this.label('nav_'+objective,{x:tx,z:ty},
           '<span style="transform:rotate('+angle+'deg)">'+icon('navigate')+'</span>'+esc(label),
           'ao-waypoint','unit:'+objective)
       }
@@ -287,7 +297,8 @@ export class SceneUI{
     }
     for(const a of s.hazards){
       const p=project(a,.22)
-      if(p)this.label('ha'+a.id,p,(a.kind==='mend'?'Heal ':'')+a.left.toFixed(1),'ao-count'+(a.kind==='mend'?' ao-mending':''))
+      const recall=a.owner==='d3'&&g.unit('d3')?.cooldowns.recall
+      if(p)this.label('ha'+a.id,p,(a.kind==='mend'?(recall?'Recall ':'Heal '):'')+a.left.toFixed(1),'ao-count'+(a.kind==='mend'?' ao-mending':''))
     }
     for(const [id,node]of this.nodes)if(!this.currentSet.has(id)){node.remove();this.nodes.delete(id)}
     if(s.paused&&!this.m.panel){

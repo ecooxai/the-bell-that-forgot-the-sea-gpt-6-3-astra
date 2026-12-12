@@ -376,3 +376,12 @@
 @container (max-height:480px){
   .ao-shell .ao-tip .ao-distant{margin-top:.21em;min-height:2em}
 }
+.ao-shell:focus{outline:none}
+.ao-shell .ao-tip .ao-lesson{justify-content:space-between;gap:.45em;text-align:left;font-weight:inherit}
+.ao-shell .ao-lesson span{font-weight:700;color:white;background:#176875;min-width:1.52em;line-height:1.52em;border-radius:50%;text-align:center}
+.ao-shell .ao-art.is-active,.ao-shell .ao-extras button.is-active{background:#4e3f25;color:#fff0b9;box-shadow:inset 0 0 0 2px #ffc35a}
+.ao-shell .ao-art.is-active small{color:#fff4d7}
+.ao-shell .ao-person.is-selected{border-color:#ffda8a;box-shadow:inset 0 0 0 1px #ffda8a}
+.ao-shell :focus-visible{outline:3px solid #ffe071;outline-offset:1px;box-shadow:0 0 0 5px #112a44}
+#stage:not(.keyboard) .ao-modal button:focus-visible{outline:0;box-shadow:none}
+.ao-sheet button{scroll-margin-block:.6em}

@@ -65,6 +65,7 @@ export function deserialize(raw:string):Save|null{
     s.props=MAPS[s.area].props.map(p=>({...p,active:!s.story.flags['used_'+p.id]}))
     for(const u of s.units){
       const profile=PROFILES[u.id]
+      if(profile&&(u.id==='t0'||u.id==='t3'))u.name=profile.name
       if(profile&&d.schema===1&&!s.combat){
         u.hp=u.hp>0?Math.ceil(u.hp/u.maxHp*profile.hp):0
         u.maxHp=profile.hp;u.power=profile.power;u.name=profile.name

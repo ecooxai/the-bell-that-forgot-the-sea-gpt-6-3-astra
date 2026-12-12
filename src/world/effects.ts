@@ -3,6 +3,7 @@ import {attribute} from 'three/tsl'
 import type {FX, GameState} from '../types'
 import {PI,TAU} from './ink'
 import {isSeal} from '../game/encounters'
+import {cascades} from './spillways'
 import {MAPS} from '../maps'
 import {onCauseway} from './post'
 
@@ -222,6 +223,18 @@ export class Effects {
         }
       }
     }else if(state.area===1){
+      for(const l of cascades){
+        for(let j=0;j<13;j++){
+          const p=(t*(.749+.106*(j%3))+j*.613)%1
+          const d=3.117+1.218*p,u=l.w*.389*Math.sin(j*2.318)
+          const x=l.x+l.dx*d+l.dz*u,z=l.z+l.dz*d-l.dx*u
+          const a=Math.sin(PI*p)*.919,y=-.633-5.989*p
+          this.shard(x,y,z,.027+.021*(j%2),.289+p*.77,j%2?tide:shine,a)
+        }
+        const x=l.x+4.216*l.dx,z=l.z+4.216*l.dz
+        const p=(t*.736)%1
+        this.ring(x,-6.673,z,.848+p*2.28,.054,shine,.73*(1-p),l.yaw-1.331,2.662)
+      }
       for(let k=-2;k<=2;k++){
         const x=k*6.92,top=11.59-Math.abs(k)*2.32
         for(let j=0;j<12;j++){

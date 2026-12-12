@@ -19,3 +19,14 @@ for(const [at,ids] of [['Tide lantern',['g2','g3','t0','t3']],['Oar bearer',['t1
 }
 for(const id of ['q3','d2','b1','b2','kami'])assert.equal(unitLabel({id,name:PROFILES[id].name}),PROFILES[id].name)
 console.log('PASS enemy letters remain stable after death and removal, including delayed spawns')
+
+import {deserialize,schema} from '../src/game/persistence'
+const trial = new Game()
+;(trial as any).travel(1)
+;(trial as any).route('trialStart')
+assert.equal(unitLabel(trial.unit('t0')!), 'Tide lantern C')
+trial.unit('t3')!.name='Lantern bearers'
+const restored=deserialize(JSON.stringify({schema,at:Date.now(),state:trial.state}))
+assert.ok(restored)
+assert.equal(unitLabel(restored.state.units.find(u=>u.id==='t3')!), 'Tide lantern D')
+console.log('PASS ferrymen and previous saves match the encounter cue')

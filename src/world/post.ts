@@ -2,6 +2,8 @@ import * as T from 'three/webgpu'
 import {Ink, TAU, PI, seeded, type P} from './ink'
 import {brass, gold, lacquer, slate, dark, plaster, timber, lantern, house, boat} from './architecture'
 import {grass} from './gardens'
+import {sortingOffice, freight, ceiling, type Depot} from './ropeway'
+import type {Skyline} from './drum'
 import type {AreaDef} from '../types'
 
 const plank='#775772',pine='#383956',water='#2385a2',glow='#9affea',
@@ -258,13 +260,15 @@ export function postSignal(base:Ink,top:Ink,id:string){
   }
 }
 
-export function underQuay(a:Ink, clusters?:{mesh:T.Mesh;x:number;z:number}[],mat?:T.Material) {
+export function underQuay(a:Ink, clusters?:Skyline[],mat?:T.Material) {
   // Tall stilt foundations and the underside of the harbour, with light
   // finding its way between the streets overhead.
   const rand=seeded(507)
+  const depots:Depot[]=[]
   for(let j=0;j<14;j++){
     const t=TAU*j/14+.15,rad=26+rand()*9
     const x=Math.sin(t)*rad,z=Math.cos(t)*rad,y=8.33+rand()*6.44
+    depots.push({x,y,z,t})
     const parent=a
     if(clusters)a=new Ink()
     a.at([x,0,z],t,()=>{
@@ -272,13 +276,14 @@ export function underQuay(a:Ink, clusters?:{mesh:T.Mesh;x:number;z:number}[],mat
       for(const h of [-.81,3.92,y-2.07])a.loft(brass,[[h,2.194],[h+.257,2.27]],8)
       a.loft(pine,[[y-.671,3.21],[y+.457,6.382],[y+.811,6.628]],8)
       a.loft('#5c6176',[[y+.673,6.612],[y+1.021,6.706]],8)
-      if(j%3===0)a.at([0,y+1,0],.17,()=>house(a,j),[1.778,1.419,1.418])
+
       for(const s of [-1,1]){
         a.stick(plank,[s*1.171,y-4.815,0],[s*5.841,y+.431,0],.327,.372,6)
         const lens=2.314+rand()*3.671
         a.stick(dark,[s*4.07,y+.343,0],[s*4.07,y-lens,0],.031,.029,5)
         lantern(a,s*4.07,y-lens-.55,0,.493,j%2===0)
       }
+      if(j%2===1)sortingOffice(a,y,j===7||j===1||j===11)
       if(j%2===0){
         for(let f=-2;f<=2;f++){
           a.lock(f%2?'#78cbe2':'#478dc1',[[f*.56,y+.917,-6.323,.333,.09],[f*.59,y+.344,-6.76,.367,.113],
@@ -286,9 +291,12 @@ export function underQuay(a:Ink, clusters?:{mesh:T.Mesh;x:number;z:number}[],mat
         }
       }
     })
+    ceiling(a,depots[j],j)
+    if(j===7||j===1)a.at([x,19.886,z],t,()=>house(a,j),[1.778,1.419,1.418])
     if(clusters&&mat)clusters.push({mesh:a.mesh(mat),x,z})
     a=parent
   }
+  if(clusters&&mat)freight(depots,clusters,mat)
   for(let j=0;j<9;j++){
     const t=TAU*j/9+.781
     a.at([19.527*Math.cos(t),-.149,21.31*Math.sin(t)],t,()=>{

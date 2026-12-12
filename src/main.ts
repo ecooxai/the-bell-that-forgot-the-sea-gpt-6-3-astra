@@ -22,6 +22,8 @@ if(icon)icon.href='data:image/svg+xml,'+encodeURIComponent(crest.replaceAll('cur
 const debug=import.meta.env.DEV && params.get('debug')==='1'
 const rig=new Rig()
 const arrival=new Arrival(stage)
+const discovered=new Set<number>()
+let lastRegionState:object|null=null
 const panorama=new Panorama(stage,leavePanorama)
 const game=new Game()
 const demo=new Game()
@@ -209,12 +211,13 @@ function openTitle(){
 }
 function begin(which:'new'|'resume'|'continue'){
   if(!ready)return
-  if(which==='new')game.newGame()
+  if(which==='new'){discovered.clear();game.newGame()}
   if(which==='continue'&&!game.continueGame()){
     show('confirm','<section class="sheet"><h2>Save unavailable</h2><p>The saved voyage could not be opened in this browser.</p><button id="keep" data-focus>Return to menu</button></section>')
     action('keep',openTitle);return
   }
   hasSession=true;inGame=true
+  discovered.add(game.state.area);lastRegionState=game.state
   show('play')
   rig.update(game.state,0,false,!prefs.motion)
   hud.render(0)
@@ -236,7 +239,10 @@ function closeSettings(){
   sound.volume(prefs.music,prefs.sfx)
   if(!ready)failure(prefs.backend,'No graphics device is active.')
   else if(inGame)show('play')
-  else openTitle()
+  else{
+    openTitle()
+    element('options').focus({preventScroll:true})
+  }
 }
 function openSettings(){
   const draft={...prefs}
@@ -245,13 +251,14 @@ function openSettings(){
     <input id="${key}" type="range" min="0" max="100" value="${draft[key]}"></label>`
   show('settings',`<section class="sheet" role="dialog" aria-modal="true" aria-label="Settings">
     <p class="eyebrow">Voyage settings</p><h2>Display & sound</h2>
-    <label>Renderer <select id="backend">${option('webgpu','WebGPU',draft.backend==='webgpu')}${option('webgl','WebGL 2',draft.backend==='webgl')}</select></label>
+    <label>Renderer <select id="backend" data-focus>${option('webgpu','WebGPU',draft.backend==='webgpu')}${option('webgl','WebGL 2',draft.backend==='webgl')}</select></label>
     <label>Resolution <select id="size">${sizes.map(({title},i)=>option(String(i),title,draft.size===i)).join('')}</select></label>
     <label>Orientation <select id="orientation">${option('portrait','Portrait',!draft.landscape)}${option('landscape','Landscape',draft.landscape)}</select></label>
     <small id="pixels"></small>
     <label for="antialias">Anti-aliasing <input type="checkbox" id="antialias" ${draft.antialias?'checked':''}></label>
     ${slider('music','Music')}${slider('sfx','Effects')}
     <label for="motion">Camera motion <input type="checkbox" id="motion" ${draft.motion?'checked':''}></label>
+    <label for="introductions">Island introductions <input type="checkbox" id="introductions" ${draft.introductions?'checked':''}></label>
     <label for="closeups">Dialogue close-ups <input type="checkbox" id="closeups" ${draft.closeups?'checked':''}></label>
     <div class="actions"><button id="back">Cancel</button><button id="apply" data-focus class="primary">Apply</button></div>
   </section>`)
@@ -262,6 +269,9 @@ function openSettings(){
     draft.landscape=value('orientation')==='landscape'
     draft.music=Number(value('music'));draft.sfx=Number(value('sfx'))
     draft.motion=element<HTMLInputElement>('motion').checked
+    const intro=element<HTMLInputElement>('introductions')
+    intro.disabled=!draft.motion
+    draft.introductions=intro.checked
     draft.antialias=element<HTMLInputElement>('antialias').checked
     draft.closeups=element<HTMLInputElement>('closeups').checked
     const [w,h]=dimensions(draft)
@@ -286,7 +296,18 @@ function openSettings(){
 }
 window.addEventListener('pointerdown',()=>stage.classList.remove('keyboard'),{capture:true})
 window.addEventListener('keydown',event=>{
-  if(event.key==='Tab')stage.classList.add('keyboard')
+  if(event.key==='Tab'||event.key==='Enter'||event.key==='Escape'||event.key.toLowerCase()==='k')stage.classList.add('keyboard')
+  if(event.key==='Tab'&&(mode==='settings'||mode==='confirm')){
+    const actions=Array.from(shell.querySelectorAll<HTMLElement>('button:not(:disabled),select:not(:disabled),input:not(:disabled)'))
+    const current=actions.indexOf(document.activeElement as HTMLElement)
+    if(actions.length){
+      event.preventDefault()
+      const step=event.shiftKey?-1:1
+      const target=actions[(current+step+actions.length)%actions.length]
+      target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'})
+    }
+    return
+  }
   if(event.defaultPrevented||event.repeat ||event.key!=='Escape')return
   if(mode==='settings')closeSettings()
   else if(mode==='confirm')openTitle()
@@ -310,6 +331,7 @@ let lastSize=''
 function frame(dt:number){
   if(!ready)return
   if(mode==='panorama'){
+    if(panorama.finished()){leavePanorama();return}
     const view=panorama.view(game.state,dt)
     world.update(view,dt,panorama.camera)
     panorama.depth(scene.fog)
@@ -319,7 +341,19 @@ function frame(dt:number){
   if(mode==='play'){
     if(!arrival.pending)game.advance(dt)
     const s=game.state
-    if(arrival.prepare(s.area,prefs.motion&&!screen.manual&&!s.ending&&!s.dialogue&&!s.combat&&!s.paused))return
+    const first=!discovered.has(s.area)&&s===lastRegionState
+    discovered.add(s.area)
+    lastRegionState=s
+    const free=prefs.motion&&!screen.manual&&!s.ending&&!s.dialogue&&!s.combat&&!s.paused
+    if(first&&free&&prefs.introductions){
+      // Establish the destination once per voyage. Use the ordinary travel
+      // camera immediately on resume, including after a skip or resize.
+      rig.update(s,0,false,!prefs.motion)
+      show('panorama')
+      panorama.open(rig.camera,s,true,true)
+      return
+    }
+    if(arrival.prepare(s.area,free))return
   }
   if(!inGame&&prefs.motion){
     demo.state.time+=dt

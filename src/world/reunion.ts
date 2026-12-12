@@ -19,7 +19,7 @@ function bucket(a:Ink){
 function knot(a:Ink,x:number,z:number,h:number){
   a.stick(timber,[x,-1.046,z],[x,h,z],.122,.116,8)
   a.stick(brass,[x,h-.029,z],[x,h+.031,z],.133,.132,8)
-  for(let j=0;j<3;j++)a.ring(rope,x,h-.186+j*.053,z,.129,.031,12,PI/2)
+  for(let j=0;j<3;j++)a.ring(rope,x,h-.186+j*.053,z,.129,.031,16,PI/2,PI)
 }
 function pier(a:Ink){
   for(let j=0;j<17;j++){
@@ -77,6 +77,9 @@ export class Reunion {
   private family=new T.Group()
   private raft:T.Mesh
   private rope:T.Mesh
+  private lead:T.Mesh
+  private coil:T.Mesh
+  private hand=new T.Vector3()
   private rings:T.Mesh[]=[]
   private dock:T.Mesh
   private landing:T.Mesh
@@ -96,6 +99,12 @@ export class Reunion {
     line.lock(rope,[[0,0,0,.026],[0,-.143,.31,.022],[0,-.156,.641,.022],[0,0,1,.025]],6)
     this.rope=line.mesh(material)
     this.rope.position.set(-.21,.546,.881)
+    this.lead=this.rope.clone()
+    const tail=new Ink()
+    for(let j=0;j<3;j++)tail.ring(rope,.011*j,-.119-j*.024,j*.021,.117+.027*j,.019,18)
+    tail.lock(rope,[[.028,0,.032,.019],[.124,-.174,.064,.02],[.089,-.38,.036,.012]],6)
+    this.coil=tail.mesh(material)
+    this.family.add(this.lead,this.coil)
     this.dock=wharf.mesh(material);this.raft=skiff.mesh(material)
     this.family.add(this.dock,this.raft,this.rope,this.ume.root)
     for(let j=0;j<3;j++){
@@ -151,6 +160,13 @@ export class Reunion {
     const dx=x-.588-this.rope.position.x,dz=z+.943-this.rope.position.z,dy=.141+bow-this.rope.position.y
     this.rope.rotation.set(-Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(dx,dz),0,'YXZ')
     this.rope.scale.z=Math.hypot(dx,dy,dz)
+    this.toma.grip(this.family,this.hand)
+    this.coil.position.copy(this.hand)
+    this.coil.rotation.z=.066*Math.sin(2.73*t)
+    this.lead.position.set(x-.588,.141+bow,z+.943)
+    const line=this.hand.sub(this.lead.position)
+    this.lead.rotation.set(-Math.atan2(line.y,Math.hypot(line.x,line.z)),Math.atan2(line.x,line.z),0,'YXZ')
+    this.lead.scale.z=line.length()
     this.rings.forEach((m,j)=>{
       const p=(j/3+t*.234)%1
       m.position.set(x,-.556+j*.004,z)
@@ -161,7 +177,7 @@ export class Reunion {
   }
   dispose(){
     this.ume.dispose();this.toma.dispose()
-    for(const m of [this.dock,this.raft,this.rope,this.landing,...this.rings])m.geometry.dispose()
+    for(const m of [this.dock,this.raft,this.rope,this.coil,this.landing,...this.rings])m.geometry.dispose()
     this.root.removeFromParent()
   }
 }

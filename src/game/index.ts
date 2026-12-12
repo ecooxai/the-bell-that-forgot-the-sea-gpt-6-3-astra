@@ -1,6 +1,6 @@
 import type {Point, Unit, Order, Formation, Hazard, Difficulty} from '../types'
 import {Campaign} from './campaign'
-import {DIFFICULTIES,group,isHunter,isMender,isSeal,isTwinned,hasHarmony,hasSeals,linkWard,wakeHint} from './encounters'
+import {DIFFICULTIES,group,isHunter,isMender,isSeal,isTwinned,hasHarmony,hasSeals,linkWard,battleCue} from './encounters'
 import {skillById,clamp,distance,COLORS,armor,makeUnit,PROP_NAMES} from './codex'
 import type {School,Skill} from './codex'
 import {visible,resolve,steer,separate} from './motion'
@@ -319,7 +319,7 @@ export class Game extends Campaign {
     // Start the warning before the encounter snapshot. Retry and load then
     // preserve both the decision and the entire time available to act.
     this.beginPattern(group(enemy.id))
-    const hint=wakeHint[group(enemy.id)]
+    const hint=battleCue(s,enemy)
     if(hint)this.log(hint,'tactic')
     if(first){
       // Capture activated foes and player orders so retry resumes in one press.

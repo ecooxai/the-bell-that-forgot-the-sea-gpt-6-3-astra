@@ -66,6 +66,11 @@ export class Actor {
       (this.reduced??=model(this.kind,true,this.seal,this.toma).geometry(true)):
       (this.full??=model(this.kind,false,this.seal,this.toma).geometry(true))
   }
+  /** A true joint attachment in a parent frame, independent of actor yaw. */
+  grip(frame:T.Object3D,target:T.Vector3) {
+    this.bones.item1.getWorldPosition(target)
+    return frame.worldToLocal(target)
+  }
   update(u:Unit,state:GameState,dt:number) {
     const B=this.bones,k=u.kind
     const speaker=state.dialogue?.speaker??''
@@ -90,6 +95,11 @@ export class Actor {
         look=Math.max(-.694,Math.min(.694,angle*.56))
         body+=angle-look
       }
+    }
+    const dock=state.dialogue?.key==='returnBrother'&&u.faction==='friend'
+    if(dock){
+      body+=(this.toma?1:-1)*.369
+      look+=(this.toma?1:-1)*.116
     }
     if(this.fresh){
       this.root.rotation.y=body
@@ -206,7 +216,9 @@ export class Actor {
     const lip=talk*(.41+.33*Math.sin(19.51*this.speaking)+.26*Math.sin(29.9*this.speaking))
     B.voice.scale.set(.78+.22*lip,Math.max(.001,lip),lip>.051?1:.001)
     B.voice.position.y=-.151-.006*lip
-    B.mouth.scale.x=1-.25*lip
+    B.mouth.scale.x=dock?.001:1-.25*lip
+    if(B.relief)B.relief.scale.setScalar(dock?1:.001)
+    if(B.tears)B.tears.scale.setScalar(dock?1:.001)
     B.mouth.position.y=-.149+.009*lip
     for(const s of [-1,1]) {
       const eye=B['eyes'+s]
@@ -265,17 +277,17 @@ export class Actor {
         open+=s*talk*.119
         elbow-=talk*(.719+.172*Math.sin(this.speaking*5.27))
       }
-      if(state.dialogue?.key==='returnBrother'&&npc){
+      if(dock){
         if(this.toma&&side){
           arm-=.771+.071*breath
           elbow-=1.637+.223*rest
           open-=.533
           yaw+=.128
         }else if(!this.toma&&!side){
-          arm-=.451+.062*breath
-          elbow-=1.964
-          open-=.502
-          yaw-=.816
+          arm-=.347+.034*breath
+          elbow-=1.92
+          open+=.245
+          yaw-=.644
         }else if(this.toma){
           arm-=.262
           elbow-=.337+.148*rest
@@ -293,7 +305,8 @@ export class Actor {
       if(item)wrist=mix(wrist,mio?.175:1.189,fall)
       pose('arm'+s,arm,yaw,open)
       pose('elbow'+s,elbow)
-      pose('hand'+s,0,0,-open*.25)
+      if(this.toma&&side&&dock)pose('hand'+s,-.381,-.637,.284+.163*rest)
+      else pose('hand'+s,0,0,-open*.25)
       pose('item'+s,wrist,side&&!mio&&!npc?mix(-.85-.934*m+.86*strike,(ren?-1.515:-1.942),fall):.085*s,
         item?-open*.72+(mio?.162:0):ren?-.18:0)
     }

@@ -16,6 +16,8 @@ export class Panorama{
   private ratio=1
   private moving=false
   private zoom=1
+  private introduction=false
+  private until=0
   private pointer?:{id:number;x:number;y:number;moved:boolean}
   constructor(private stage:HTMLElement,private leave:()=>void){
     const node=this.layer
@@ -54,7 +56,7 @@ export class Panorama{
     },{passive:false})
     window.addEventListener('keydown',e=>{
       if(node.hidden||e.ctrlKey||e.metaKey||e.altKey)return
-      if(['Escape','KeyV'].includes(e.code)){
+      if(this.introduction||['Escape','KeyV'].includes(e.code)){
         e.preventDefault();e.stopImmediatePropagation()
         if(!e.repeat)this.leave()
       }else if(e.key.startsWith('Arrow')){
@@ -75,11 +77,17 @@ export class Panorama{
   }
   resize(source:PerspectiveCamera){
     this.camera.copy(source)
+    this.camera.userData.islandView=true
     this.camera.fov=48
     this.camera.updateProjectionMatrix()
     this.ratio=this.stage.clientWidth/Math.max(1,this.stage.clientHeight)
   }
-  open(source:PerspectiveCamera,state:GameState,motion:boolean){
+  finished(){return this.introduction&&this.until>0&&performance.now()>=this.until&&!this.pointer}
+  open(source:PerspectiveCamera,state:GameState,motion:boolean,introduction=false){
+    this.introduction=introduction
+    this.until=0
+    this.exit.textContent=introduction?'Skip view  →':'← Return'
+    this.layer.querySelector('span')!.textContent=introduction?MAPS[state.area].subtitle:'Drag to orbit · Tap to return'
     this.layer.hidden=false
     this.layer.classList.remove('quiet')
     this.layer.querySelector('strong')!.textContent=MAPS[state.area].name
@@ -104,7 +112,8 @@ export class Panorama{
     fog.far=Math.max(fog.far,range+66)
   }
   view(state:GameState,dt:number){
-    if(this.moving&&!this.pointer)this.yaw+=dt*.053
+    if(this.introduction&&!this.until)this.until=performance.now()+1600
+    if(this.moving&&!this.pointer)this.yaw+=dt*(this.introduction?.104:.053)
     this.idle+=dt
     if(this.idle>4.25)this.layer.classList.add('quiet')
     if(!state.reducedMotion)this.elapsed+=dt

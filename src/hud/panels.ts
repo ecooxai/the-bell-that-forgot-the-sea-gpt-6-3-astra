@@ -218,6 +218,8 @@ const pages:Record<string,[string,string][]> = {
     ['Rest','Use Camp outside battle. The first meal in each area is free. Itsuki on the quay also offers rest and trade.']
   ],
   Combat:[
+    ['Start here','Select Mio and use Glass Rain on a group. Then use Nagi’s Crosswind on the same foes to consume the marks.'],
+    ['Keyboard','K opens the target list. Choose a hero and an art first to aim a spell. Use Tab and Enter in menus. Escape returns to the field.'],
     ['Pause','Press Space or tap the pause control. Choose an ally, then tap a foe to attack or the ground to move. Press Space again to resume.'],
     ['Arts','Use Q, E or R, then tap a foe, ally or spot. Homecoming can target a fallen party card. Focus refills over time.'],
     ['Tactics','Queue up to five actions with Shift or Queue. A queued attack strikes once before the next order. The last attack repeats.'],
@@ -232,7 +234,7 @@ const pages:Record<string,[string,string][]> = {
   Records:[
     ['Save','Open the menu to save. Autosaves occur after encounters, choices and travel. Browser storage is local to this device.'],
     ['Retry','After defeat, retry returns to first contact with time paused. Change your orders before you resume.'],
-    ['Shortcuts','Escape closes an overlay or opens the menu. Tab cycles allies. H toggles hold ground. X cancels orders. L opens recent events.'],
+    ['Shortcuts','Enter opens the menu from the field. Tab cycles allies on the field or moves through buttons in a menu. G opens combat help. H toggles hold ground. X cancels orders. L opens recent events.'],
     ['Keepsakes','Open a record to choose a mastery at rank 3. Use Pack to wear one keepsake per hero. Swap between encounters.']
   ]
 }

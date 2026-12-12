@@ -2,6 +2,8 @@ import * as T from 'three/webgpu'
 import {Ink, type P, PI, TAU, seeded} from './ink'
 import {lantern, plaster, slate, lacquer, timber, brass, gold, porcelain, bell} from './architecture'
 import {grass} from './gardens'
+import {soundingChamber} from './drum'
+import {breach,riverbed} from './spillways'
 import {ferrySteps} from './ferrySteps'
 import {rim} from './ground'
 
@@ -68,7 +70,9 @@ function garden(a:Ink){
       const exit=Math.max(0,1-Math.abs(x)*.431)
       const h=.362+.379*w+random()*.618-.61*exit
       const r=4.95+1.24*w+random()*1.352-2*exit
-      knots.push({sx:x,sz:z,dx:Math.sin(t),dz:Math.cos(t),h,r:Math.max(1.51,r)})
+      const gap=breach(x,z)
+      knots.push({sx:x,sz:z,dx:Math.sin(t),dz:Math.cos(t),
+        h:h*(1-gap)-.642*gap,r:Math.max(1.51,r)*(1-gap)+2.171*gap})
     }
   }
   const pos=(k:Lip,d:number,h:number):P=>[k.sx+k.dx*d,h,k.sz+k.dz*d]
@@ -84,6 +88,7 @@ function garden(a:Ink){
     a.quad('#537f80',pos(l,l.r,l.h-.142),pos(r,r.r,r.h-.142),pos(r,r.r*.892,-2.512),pos(l,l.r*.892,-2.512),true)
     a.quad('#497183',pos(l,l.r*.892,-2.512),pos(r,r.r*.892,-2.512),pos(r,1.437,-5.573),pos(l,1.437,-5.573),true)
     const [x,y,z]=pos(l,l.r*.715,l.h-.125)
+    if(breach(l.sx,l.sz)>.623)return
     if(j%3===0) {
       const outer=pos(l,l.r,l.h-.187)
       a.orb('#658477',outer[0],outer[1]-.433,outer[2],1.039,.817,1.139,7)
@@ -104,6 +109,7 @@ function garden(a:Ink){
       grass(a,xx,.05,zz,.284,.449,j*611,true)
     }
   })
+  riverbed(a)
   arch(a,-18.1,.01,-8.641,1.647,1.344)
   arch(a,18.04,.07,6.664,-1.472,1.076)
   arch(a,-6.714,.207,-19.898,-.307,1.363)
@@ -126,7 +132,7 @@ function crate(a:Ink,x:number,y:number,z:number,w:number){
 function dock(a:Ink,x:number,z:number,yaw:number,len:number,wide:number,broken=false){
   a.at([x,0,z],yaw,()=>{
     for(let j=0;j<len;j++) {
-      const h=-.3-.123*Math.min(4,j)
+      const h=broken?-.092-.037*Math.sin(j*1.33):-.3-.123*Math.min(4,j)
       a.box(j%2?'#ad7154':'#bc835a',broken?.11*Math.sin(j):0,h,j*.493,wide-.091*Math.cos(j),.211,.465)
       if(j%4===0||j===len-1)for(const s of [-1,1]){
         a.stick('#533e43',[s*(wide*.5-.078),-7.412,j*.493],[s*(wide*.5-.078),h+.653,j*.493],.119,.113,7)
@@ -190,6 +196,7 @@ function belfry(a:Ink){
   // A series of detached arc segments creates a circular silhouette and
   // a clear gap around the safe, playable platform.
   const pt=(t:number,r:number,y:number):P=>[Math.sin(t)*r,y,Math.cos(t)*r]
+  soundingChamber(a)
   // A sunken circular drum anchors the bell court. The paving terminates
   // above this lip and the procession of broken outer arcs hangs beyond it.
   a.loft('#4a3a55',[[-4.1,15.3],[-1.624,18.803],[-.816,19.482],[-.213,19.683]],64)
@@ -211,6 +218,11 @@ function belfry(a:Ink){
     for(let k=0;k<7;k++){
       const l=angle+k*span/7,q=angle+(k+1)*span/7
       a.quad('#714b62',pt(l,r,base),pt(q,r,base),pt(q,r+width,base),pt(l,r+width,base),true)
+      a.quad('#433749',pt(l,r,base-.978),pt(q,r,base-.978),pt(q,r+width,base-.978),pt(l,r+width,base-.978),true)
+      if(k===0||k===6){
+        const t=k===0?l:q
+        a.quad('#69516b',pt(t,r,base),pt(t,r+width,base),pt(t,r+width,base-.978),pt(t,r,base-.978),true)
+      }
       for(const d of [r,r+width]){
         a.quad('#4f405a',pt(l,d,base),pt(q,d,base),pt(q,d,base-.978),pt(l,d,base-.978),true)
         a.stick(brass,pt(l,d,base),pt(q,d,base),.088,.088,6)

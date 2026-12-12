@@ -1,3 +1,4 @@
+import {SheetFocus} from './focus'
 import type {HudHooks,Point,Hero,Formation,GameState,Difficulty,Afterword} from '../types'
 import type {Game} from '../game'
 import type {SaveSlot} from '../game/engine'
@@ -32,6 +33,7 @@ export class Hud{
   private pointers=new Map<number,Pointer>()
   private keys=new Set<string>()
   private scene:SceneUI
+  private focus:SheetFocus
   private modal:HTMLElement
   private modalKey=''
   private backStack:Panel[]=[]
@@ -50,6 +52,7 @@ export class Hud{
     mount.classList.add('ao-shell')
     mount.innerHTML='<div class="ao-scene"></div><div class="ao-modal" hidden></div>'
     this.modal=mount.querySelector('.ao-modal')!
+    this.focus=new SheetFocus(mount,this.modal)
     this.tooltip=document.createElement('div')
     this.tooltip.className='ao-commandTip';this.tooltip.hidden=true
     this.tooltip.setAttribute('role','status');mount.appendChild(this.tooltip)
@@ -229,6 +232,7 @@ export class Hud{
       case 'prepare':
         this.closePage();this.prepare(arg)
         break
+      case 'quickGuide':this.guide='Combat';this.page('guide');break
       case 'guide':this.guide=arg;this.invalidate();break
       case 'tea':this.closePage();g.tonic(arg);break
       case 'equip':
@@ -258,11 +262,15 @@ export class Hud{
       }
     }
     this.render(0)
+    if(e.detail>0&&this.active&&!this.blocking)this.focus.fieldFocus()
   }
   private keyDown(e:KeyboardEvent){
     if(!this.active||e.ctrlKey||e.metaKey||e.altKey)return
     const g=this.game,s=g.state
     this.shift=e.shiftKey
+    if(this.focus.cycle(e))return
+    const control=el(e.target)?.closest('button,input,select,textarea,a[href]')
+    if(control&&(['Space','Enter','Tab'].includes(e.code)||e.key.startsWith('Arrow')))return
     const key=e.code,number=Number(key.match(/^(?:Digit|Numpad)([1-9])$/)?.[1]??'0')
     if(e.repeat&&!keysToMove.includes(key))return
     if(s.dialogue){
@@ -286,6 +294,7 @@ export class Hud{
       e.preventDefault()
       if(this.panel)this.back()
       else if(this.activeSkill)this.cancelSkill()
+      else if(control)this.focus.fieldFocus()
       else this.page('menu')
       this.render(0);return
     }
@@ -305,6 +314,9 @@ export class Hud{
       const spell=heroSkills(g.leader().kind)[spellKeys.indexOf(key)]
       if(spell)this.prepare(spell.id)
     }else switch(key){
+      case 'Enter':this.action('panel:menu');break
+      case 'KeyK':if(s.combat)this.action('panel:targets');break
+      case 'KeyG':this.action('quickGuide');break
       case 'Space':this.action('pause');break
       case 'KeyM':this.action('panel:map');break
       case 'KeyJ':this.action('panel:journal');break
@@ -468,7 +480,9 @@ export class Hud{
     const g=this.game,s=g.state
     this.synchronize(s,dt)
     const key=(s.ending||s.dialogue?.key||(s.defeat?'defeat':this.panel))||'none'
-    if(this.modalKey!==key){
+    const changed=this.modalKey!==key
+    if(changed){
+      this.focus.remember()
       const saveScroll=this.modal.querySelector('.ao-sheet')?.scrollTop??0
       const modal=renderPanel(this)
       this.modalKey=key
@@ -484,5 +498,6 @@ export class Hud{
       if(modal)this.release()
     }
     this.scene.render()
+    if(changed)this.focus.restore(key,!this.modal.hidden)
   }
 }

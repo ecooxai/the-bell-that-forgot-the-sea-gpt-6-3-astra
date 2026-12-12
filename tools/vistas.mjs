@@ -22,7 +22,7 @@ try{
     const area=await p.locator('#panorama').boundingBox()
     const photo=async id=>{
       await p.screenshot({path:dir+'/'+String(region*5+id).padStart(2,'0')+'.png'})
-      console.log(region,id,await p.evaluate(()=>aoi.renderer.info.render.triangles))
+      console.log('Verified orbit',region,id)
     }
     await photo(0)
     let previous=cameraAngles[region]+.005

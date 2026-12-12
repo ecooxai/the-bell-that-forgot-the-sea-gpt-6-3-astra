@@ -3,6 +3,8 @@ import {abs, cameraPosition,max,mix, positionLocal, positionWorld, uniform, vec3
 import { PI, TAU, Ink, inkMaterial, seeded, type P } from './ink'
 import { boat, tower, brass, gold, lacquer, slate, plaster, bell, lantern } from './architecture'
 import { underQuay } from './post'
+import {lowSea, chimes, type Skyline} from './drum'
+import { race } from './spillways'
 import { fringe, pine } from './fringe'
 import { rim } from './ground'
 
@@ -13,7 +15,7 @@ export const skies=[
   {zenith:'#20264e',haze:'#6977ac',cloud:'#aac5e8',sun:'#c3ffff',water:'#153662',shallow:'#26768e'}
 ]
 
-function field(area:number,mat:T.Material,clusters:{mesh:T.Mesh;x:number;z:number}[]) {
+function field(area:number,mat:T.Material,clusters:Skyline[]) {
   const a=new Ink(),random=seeded(33+area)
   const tone=skies[area]
   // Stratified cliffs keep the player island suspended above the salt sea.
@@ -53,7 +55,8 @@ function field(area:number,mat:T.Material,clusters:{mesh:T.Mesh;x:number;z:numbe
     const y=-3+random()*12
     a.at([Math.sin(t)*d,y,-Math.cos(t)*d],-t,()=>{
       const length=5+random()*9
-      for(let k=-2;k<=2;k++){
+      race(a)
+    for(let k=-2;k<=2;k++){
         const h=(k?1.1:2.7)+random()*1.46
         a.orb(tone.cloud,k*length*.382,-.23*Math.abs(k),random()*1.92,length*.41,h,2.95,8)
       }
@@ -86,6 +89,7 @@ function field(area:number,mat:T.Material,clusters:{mesh:T.Mesh;x:number;z:numbe
         }
       })
     }
+    race(a)
     for(let k=-2;k<=2;k++){
       const x=k*6.92,h=11.8-Math.abs(k)*2.32
       a.loft('#779ba4',[[-3,1.07,1.4,x,-34],[h-3,1.58,1.3,x,-34],[h,1.32,1.05,x,-34]],10)
@@ -95,16 +99,7 @@ function field(area:number,mat:T.Material,clusters:{mesh:T.Mesh;x:number;z:numbe
       }
     }
   } else {
-    for(let j=0;j<10;j++){
-      const t=j*TAU/10, x=Math.sin(t)*27,z=Math.cos(t)*27
-      const h=7+6*Math.cos(t)**2
-      a.loft('#4a485e',[[-6,1.667,1.667,x,z],[h-2,1.423,1.423,x,z],[h,1.72,1.72,x,z]],10)
-      a.loft(brass,[[h-1.217,1.713,1.713,x,z],[h-.883,1.791,1.791,x,z]],10)
-      bell(a,x,h+1.089,z,1.32)
-      const tx=Math.sin(t+TAU/10)*27,tz=Math.cos(t+TAU/10)*27,hh=7+6*Math.cos(t+TAU/10)**2
-      const p=(u:number):P=>[x+(tx-x)*u,h+(hh-h)*u-3.14*Math.sin(PI*u),z+(tz-z)*u]
-      for(let m=0;m<17;m++)a.stick(slate,p(m/17),p((m+1)/17),.114,.114,6)
-    }
+    chimes(clusters,mat)
     a.ring(brass,0,7,-28,11.62,.274,64)
     a.ring(gold,0,7,-28,11.13,.057,64)
   }
@@ -141,6 +136,7 @@ function foundations(index:number,mat:T.Material){
           lantern(a,x,1.014,z,.148,false)
         }
       }
+      if(index===2)continue
       const [x,_,z]=p((u+v)*.5,0,.982)
       a.loft('#506b80',[[-4-random()*2,.34,.394,x*.846,z*.864],[-1.309,1.24,1.218,x,z],[-.887,1.142,1.16,x,z]],6)
     }
@@ -151,12 +147,14 @@ function foundations(index:number,mat:T.Material){
 export class Horizon {
   root=new T.Group()
   private sky:T.Mesh
+  private underCamera:T.Mesh
   private distant:T.Mesh
+  private wide=uniform(0)
   private waterTime=uniform(0)
   private tint=uniform(new T.Color('#ffffff'))
   private shift=uniform(0)
   private boats:T.Mesh[]=[]
-  private clusters:{mesh:T.Mesh;x:number;z:number}[]=[]
+  private clusters:Skyline[]=[]
   private heading=new T.Vector3()
   constructor(public area:number,mat:T.Material){
     const palette=skies[area],tone=(c:string)=>{
@@ -174,7 +172,14 @@ export class Horizon {
     this.sky.renderOrder=12
     this.root.add(this.sky)
     const seaM=new T.MeshBasicNodeMaterial()
-    const p=positionWorld, phase=this.waterTime
+    // The island camera deliberately cuts off nearby scenery. A second
+    // sea disc, projected beyond that near plane, fills only the strip of
+    // water lost below a low, distant orbit. Reconstruct the same wave
+    // coordinates on both planes so their crests meet across the join.
+    const seaY=area===3?-.226:area===2?lowSea:-6.71
+    const eyeRay=positionWorld.sub(cameraPosition)
+    const project=positionWorld.y.lessThan(seaY-.5)
+    const p=project.select(cameraPosition.add(eyeRay.mul(.4)),positionWorld),phase=this.waterTime
     const swell=sin(p.x.mul(.31).add(phase)).add(cos(p.z.mul(.42).sub(phase))).mul(.221).add(.5)
     const tide=sin(p.x.mul(.58).sub(p.z.mul(.91)).add(phase.mul(.81)))
     const short=sin(p.x.mul(2.14).add(phase.mul(1.241)).add(cos(p.z.mul(1.624))))
@@ -186,7 +191,13 @@ export class Horizon {
     // Let the opaque stage fill depth first, keeping wave calculations
     // out of pixels already covered by land. Transparent VFX still follow.
     sea.renderOrder=11
-    sea.rotation.x=-PI/2;sea.position.y=area===3?-.226:-6.71
+    sea.rotation.x=-PI/2;sea.position.y=seaY
+    const lipM=new T.MeshBasicNodeMaterial({fog:false})
+    lipM.colorNode=seaM.colorNode
+    this.underCamera=new T.Mesh(new T.CircleGeometry(1,44),lipM)
+    this.underCamera.renderOrder=11.5
+    this.underCamera.rotation.x=-PI/2
+    this.root.add(this.underCamera)
     // Extend the view ray through every high, off-map fragment down to
     // sea level. If it lands on a playable tile the fragment is a foreground
     // obstruction (for example the underside of a pier on a phone).
@@ -195,7 +206,9 @@ export class Horizon {
     const drop=positionWorld.y.div(max(rayToFragment.y.negate(),.001))
     const landing=positionWorld.add(rayToFragment.mul(drop))
     const outside=max(abs(landing.x).sub(16.55),abs(landing.z).sub(18.55))
-    backdrop.maskNode=positionWorld.y.lessThan(.135).or(rayToFragment.y.greaterThanEqual(0)).or(outside.greaterThan(0))
+    backdrop.maskNode=positionWorld.y.greaterThanEqual(seaY-.006).and(
+      this.wide.greaterThan(.5).or(positionWorld.y.lessThan(.135)).or(rayToFragment.y.greaterThanEqual(0)).or(outside.greaterThan(0))
+    )
     this.distant=field(area,backdrop,this.clusters)
     this.root.add(sea,foundations(area,mat),this.distant,fringe(area,backdrop))
     for(const c of this.clusters)this.root.add(c.mesh)
@@ -214,14 +227,24 @@ export class Horizon {
   }
   update(camera:T.Camera,time:number){
     this.sky.position.copy(camera.position)
+    this.wide.value=camera.userData.islandView?1:0
+    const near=(camera as T.PerspectiveCamera).near
+    const seaY=this.area===3?-.226:this.area===2?lowSea:-6.71
+    this.underCamera.visible=!!this.wide.value&&near>camera.position.y-seaY
+    if(this.underCamera.visible){
+      const p=camera.position
+      this.underCamera.position.set(p.x,p.y+2.5*(seaY-p.y),p.z)
+      this.underCamera.scale.setScalar(3.97*near)
+    }
     this.distant.visible=this.area!==0||camera.position.y>=-2
-    if(this.clusters.length){
+    if(this.clusters.length||this.boats.length){
       camera.getWorldDirection(this.heading)
       this.heading.y=0;this.heading.normalize()
       for(const c of this.clusters){
         // Remove whole foreground roofs, including the fascia beyond the
         // near dock. They return as an unbroken skyline when viewed in orbit.
-        c.mesh.visible=this.heading.x*c.x+this.heading.z*c.z>-13
+        c.mesh.visible=this.heading.x*c.x+this.heading.z*c.z>-13&&
+          (c.x2===undefined||this.heading.x*c.x2+this.heading.z*c.z2!>-13)
       }
     }
     this.waterTime.value=time*.62
@@ -229,6 +252,9 @@ export class Horizon {
       m.position.set([-11,19.6,-19.9,2.49][j]+Math.sin(time*.24+j)*.81,
         [5.49,.138,.159,3.9][j]+.283*Math.sin(time*.82+j),[-25.5,6.931,3.494,26.8][j]+.59*Math.sin(time*.15+j))
       m.rotation.z=Math.sin(time*.87+j)*.051
+      // Cull a foreground skiff as one rigid object. The terrain mask by
+      // itself would leave a mastless hull behind at low camera angles.
+      m.visible=this.heading.x*m.position.x+this.heading.z*m.position.z>-12.25
     })
   }
 }

@@ -401,7 +401,6 @@ export class Campaign extends Engine {
         s.dialogue=null;s.paused=false
         for(const [i,x] of [-6.3,-2.3,2.3,6.3].entries()){
           const u=makeUnit({kind:i===0||i===3?'wisp':'wraith',id:'t'+i,x,z:i===0||i===3?-11:-9.65,yaw:Math.PI},2)
-          u.name=i===0||i===3?'Lantern bearers':'Oar bearer'
           s.units.push(u);this.fx('burst',u,'#b7e8ff',1.6,1)
         }
         this.log('The old ferrymen rise.','battle')

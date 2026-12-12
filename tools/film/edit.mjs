@@ -42,7 +42,7 @@ if(proof){
   for(const [i,cut] of edits.entries()){
     const source=history.find(s=>s.tag===cut.tag&&s.title===cut.title)
     if(!source)throw new Error('Unknown capture '+cut.tag+' '+cut.title)
-    const frames=Math.round((i+1)*312/edits.length)-n
+    const frames=3*Math.round((i+1)*104/edits.length)-n
     n+=frames
     milestone(source,String(i+1).padStart(2,'0')+'   /   '+cut.label,cut.hint,frames)
   }
