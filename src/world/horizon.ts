@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import {FERRY} from '../ferry'
 import {abs, cameraPosition,max,mix, positionLocal, positionWorld, uniform, vec3, dot, smoothstep, sin, cos} from 'three/tsl'
 import { PI, TAU, Ink, inkMaterial, seeded, type P } from './ink'
 import { boat, tower, brass, gold, lacquer, slate, plaster, bell, lantern } from './architecture'
@@ -240,8 +241,18 @@ export class Horizon {
       this.underCamera.scale.setScalar(3.97*near)
     }
     this.distant.visible=this.area!==0||camera.position.y>=-2
+    let overFerry=false
     if(this.clusters.length||this.boats.length){
       camera.getWorldDirection(this.heading)
+      // This skiff floats above the outlying pier, beyond the ordinary
+      // island mask. A westward close orbit can put the eye in its sail.
+      // Hide the whole craft on a downward view of the ferry, preserving
+      // the full ship in island views and leaving the player's orbit intact.
+      if(this.area===0&&!this.wide.value&&this.heading.y<-.25){
+        const p=camera.position
+        const t=(FERRY.y-p.y)/this.heading.y
+        overFerry=t>0&&p.z+t*this.heading.z>FERRY.top.z0
+      }
       this.heading.y=0;this.heading.normalize()
       for(const c of this.clusters){
         // Remove whole foreground roofs, including the fascia beyond the
@@ -257,7 +268,7 @@ export class Horizon {
       m.rotation.z=Math.sin(time*.87+j)*.051
       // Cull a foreground skiff as one rigid object. The terrain mask by
       // itself would leave a mastless hull behind at low camera angles.
-      m.visible=this.heading.x*m.position.x+this.heading.z*m.position.z>-12.25
+      m.visible=!(j===3&&overFerry)&&this.heading.x*m.position.x+this.heading.z*m.position.z>-12.25
     })
   }
 }
